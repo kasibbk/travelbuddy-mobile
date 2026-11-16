@@ -170,6 +170,8 @@ export type MessageData = {
   attachmentName: string | null;
   attachmentMimeType: string | null;
   isForwarded: boolean;
+  sharedProfileId?: string | null;
+  sharedRideId?: string | null;
   attachmentUrl?: string | null;
   deliveryStatus?: MessageDeliveryStatus;
 };
@@ -1010,7 +1012,7 @@ export async function loadMessages(
   const clearedAt = settings?.cleared_at ?? null;
   const messages = await localFirst(userId, `messages:${conversationId}`, async () => {
     let query = supabase.from("messages")
-      .select("id, sender_id, body, created_at, reply_to_message_id, attachment_path, attachment_name, attachment_mime_type, is_forwarded")
+      .select("id, sender_id, body, created_at, reply_to_message_id, attachment_path, attachment_name, attachment_mime_type, is_forwarded, shared_profile_id, shared_ride_id")
       .eq("conversation_id", conversationId)
       .order("created_at", { ascending: true });
     if (clearedAt) query = query.gt("created_at", clearedAt);
@@ -1026,6 +1028,8 @@ export async function loadMessages(
       attachmentName: message.attachment_name,
       attachmentMimeType: message.attachment_mime_type,
       isForwarded: message.is_forwarded,
+      sharedProfileId: message.shared_profile_id,
+      sharedRideId: message.shared_ride_id,
     }));
   }, { force });
   const visibleMessages = clearedAt
@@ -1157,7 +1161,7 @@ export async function syncMessages(conversationId: string, userId: string): Prom
     return;
   }
   const last = stored[stored.length - 1]?.createdAt;
-  let query = supabase.from("messages").select("id, sender_id, body, created_at, reply_to_message_id, attachment_path, attachment_name, attachment_mime_type, is_forwarded").eq("conversation_id", conversationId).order("created_at", { ascending: true });
+  let query = supabase.from("messages").select("id, sender_id, body, created_at, reply_to_message_id, attachment_path, attachment_name, attachment_mime_type, is_forwarded, shared_profile_id, shared_ride_id").eq("conversation_id", conversationId).order("created_at", { ascending: true });
   if (clearedAt) query = query.gt("created_at", clearedAt);
   if (last) query = query.gte("created_at", last);
   const { data, error } = await query;
@@ -1173,6 +1177,8 @@ export async function syncMessages(conversationId: string, userId: string): Prom
     attachmentName: message.attachment_name,
     attachmentMimeType: message.attachment_mime_type,
     isForwarded: message.is_forwarded,
+    sharedProfileId: message.shared_profile_id,
+    sharedRideId: message.shared_ride_id,
   }));
   const combined = [...stored, ...fresh].sort((left, right) => left.createdAt.localeCompare(right.createdAt));
   await acknowledgeMessagesDelivered(conversationId, userId, fresh);
@@ -1193,6 +1199,8 @@ export async function sendMessage(
     attachmentName?: string | null;
     attachmentMimeType?: string | null;
     isForwarded?: boolean;
+    sharedProfileId?: string | null;
+    sharedRideId?: string | null;
     resolveImageUrl?: (path: string) => Promise<string>;
   } = {},
 ): Promise<MessageData> {
@@ -1208,8 +1216,10 @@ export async function sendMessage(
       attachment_name: options.attachmentName ?? null,
       attachment_mime_type: options.attachmentMimeType ?? null,
       is_forwarded: options.isForwarded ?? false,
+      shared_profile_id: options.sharedProfileId ?? null,
+      shared_ride_id: options.sharedRideId ?? null,
     })
-    .select("id, sender_id, body, created_at, reply_to_message_id, attachment_path, attachment_name, attachment_mime_type, is_forwarded")
+    .select("id, sender_id, body, created_at, reply_to_message_id, attachment_path, attachment_name, attachment_mime_type, is_forwarded, shared_profile_id, shared_ride_id")
     .single();
   if (error) throw error;
   const message: MessageData = {
@@ -1222,6 +1232,8 @@ export async function sendMessage(
     attachmentName: data.attachment_name,
     attachmentMimeType: data.attachment_mime_type,
     isForwarded: data.is_forwarded,
+    sharedProfileId: data.shared_profile_id,
+    sharedRideId: data.shared_ride_id,
     attachmentUrl: data.attachment_path
       && getAttachmentKind(data.attachment_mime_type, data.attachment_name, data.attachment_path) === "image"
       ? await (options.resolveImageUrl ?? getMessageImageUrl)(data.attachment_path)
