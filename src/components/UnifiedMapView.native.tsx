@@ -7,6 +7,7 @@ import type { CameraRef, MapRef } from "@maplibre/maplibre-react-native";
 import { PageScrollLockContext } from "./page-shell";
 import type { AppCoords } from "../services/location/types";
 import { USE_GOOGLE_MAPS } from "../services/location";
+import { colors } from "./theme";
 
 const OPENFREEMAP_STYLE = "https://tiles.openfreemap.org/styles/liberty";
 const EMPTY_FRIEND_MARKERS: { id: string; location: AppCoords; title: string }[] = [];
@@ -264,19 +265,19 @@ export function UnifiedMapView({ userLocation, currentLocation = null, currentLo
           });
         }
       }} onRegionChangeComplete={(nextRegion) => { googleZoom.current = zoomFromLongitudeDelta(nextRegion.longitudeDelta); }} onPress={selectionMode ? (event) => onLocationSelect?.({ lat: event.nativeEvent.coordinate.latitude, lng: event.nativeEvent.coordinate.longitude }) : onMapPress ? () => onMapPress() : undefined}>
-        {userLocation && <Marker coordinate={{ latitude: userLocation.lat, longitude: userLocation.lng }} title={userLocationTitle} />}
-        {currentLocation && <Marker coordinate={{ latitude: currentLocation.lat, longitude: currentLocation.lng }} title={currentLocationTitle} pinColor="#276EF1" />}
-        {destinationLocation && <Marker coordinate={{ latitude: destinationLocation.lat, longitude: destinationLocation.lng }} title={destinationTitle} />}
+        {userLocation && <Marker coordinate={{ latitude: userLocation.lat, longitude: userLocation.lng }} title={userLocationTitle} pinColor={colors.mapStart} />}
+        {currentLocation && <Marker coordinate={{ latitude: currentLocation.lat, longitude: currentLocation.lng }} title={currentLocationTitle} pinColor={colors.mapMe} />}
+        {destinationLocation && <Marker coordinate={{ latitude: destinationLocation.lat, longitude: destinationLocation.lng }} title={destinationTitle} pinColor={colors.mapEnd} />}
         {routePoints.length >= 2 && routeProgress !== null && routeProgress !== undefined
           ? (() => {
             const split = splitRouteAtProgress(routePoints, Math.max(0, Math.min(1, routeProgress)));
             return <>
-              {split.remaining.length >= 2 && <Polyline coordinates={split.remaining.map(({ lat, lng }) => ({ latitude: lat, longitude: lng }))} strokeColor="#1F5B45" strokeWidth={5} />}
-              {split.travelled.length >= 2 && <Polyline coordinates={split.travelled.map(({ lat, lng }) => ({ latitude: lat, longitude: lng }))} strokeColor="#89968E" strokeWidth={5} />}
+              {split.remaining.length >= 2 && <Polyline coordinates={split.remaining.map(({ lat, lng }) => ({ latitude: lat, longitude: lng }))} strokeColor={colors.mapRoute} strokeWidth={5} />}
+              {split.travelled.length >= 2 && <Polyline coordinates={split.travelled.map(({ lat, lng }) => ({ latitude: lat, longitude: lng }))} strokeColor={colors.mapRouteDone} strokeWidth={5} />}
             </>;
           })()
-          : routePoints.length >= 2 && <Polyline coordinates={routePoints.map(({ lat, lng }) => ({ latitude: lat, longitude: lng }))} strokeColor="#1F5B45" strokeWidth={4} />}
-        {friendMarkers.map((friend) => <Marker key={friend.id} coordinate={{ latitude: friend.location.lat, longitude: friend.location.lng }} title={friend.title} onPress={() => onFriendMarkerPress?.(friend.id)} />)}
+          : routePoints.length >= 2 && <Polyline coordinates={routePoints.map(({ lat, lng }) => ({ latitude: lat, longitude: lng }))} strokeColor={colors.mapRoute} strokeWidth={4} />}
+        {friendMarkers.map((friend) => <Marker key={friend.id} coordinate={{ latitude: friend.location.lat, longitude: friend.location.lng }} title={friend.title} pinColor={colors.mapFriend} onPress={() => onFriendMarkerPress?.(friend.id)} />)}
       </MapView>
       : <MapLibreMap ref={mapLibreRef} key={`open-${mapKey}`} mapStyle={OPENFREEMAP_STYLE} style={StyleSheet.absoluteFill} pointerEvents={readOnly ? "none" : "auto"} onDidFinishLoadingMap={() => setMapReady(true)} onPress={selectionMode ? (event) => {
         const [lng, lat] = event.nativeEvent.lngLat;
@@ -284,16 +285,16 @@ export function UnifiedMapView({ userLocation, currentLocation = null, currentLo
       } : onMapPress ? () => onMapPress() : undefined}>
         <Camera ref={cameraRef} initialViewState={routeViewport ? { bounds: routeViewport.bounds, padding: { top: 28, right: 28, bottom: 28, left: 28 } } : { center: center ? [center.lng, center.lat] : [0, 20], zoom: center ? 10 : 2 }} />
         <GeoJSONSource id="route-source" data={routeData}>
-          <Layer id="route-line-remaining" type="line" source="route-source" filter={["==", ["get", "segment"], "remaining"]} layout={{ "line-cap": "round", "line-join": "round" }} paint={{ "line-color": "#1F5B45", "line-width": 5 }} />
-          <Layer id="route-line-travelled" type="line" source="route-source" filter={["==", ["get", "segment"], "travelled"]} layout={{ "line-cap": "round", "line-join": "round" }} paint={{ "line-color": "#89968E", "line-width": 5 }} />
-          <Layer id="route-line-full" type="line" source="route-source" filter={["==", ["get", "segment"], "full"]} layout={{ "line-cap": "round", "line-join": "round" }} paint={{ "line-color": "#1F5B45", "line-width": 4 }} />
+          <Layer id="route-line-remaining" type="line" source="route-source" filter={["==", ["get", "segment"], "remaining"]} layout={{ "line-cap": "round", "line-join": "round" }} paint={{ "line-color": colors.mapRoute, "line-width": 5 }} />
+          <Layer id="route-line-travelled" type="line" source="route-source" filter={["==", ["get", "segment"], "travelled"]} layout={{ "line-cap": "round", "line-join": "round" }} paint={{ "line-color": colors.mapRouteDone, "line-width": 5 }} />
+          <Layer id="route-line-full" type="line" source="route-source" filter={["==", ["get", "segment"], "full"]} layout={{ "line-cap": "round", "line-join": "round" }} paint={{ "line-color": colors.mapRoute, "line-width": 4 }} />
         </GeoJSONSource>
         <GeoJSONSource id="location-markers" data={markerData} hitbox={{ top: 12, right: 12, bottom: 12, left: 12 }} onPress={(event) => {
           const feature = event.nativeEvent.features.find((item) => item.properties?.kind === "friend");
           const friendId = feature?.properties?.friendId;
           if (typeof friendId === "string") onFriendMarkerPress?.(friendId);
         }}>
-          <Layer id="location-circles" type="circle" source="location-markers" paint={{ "circle-radius": 7, "circle-color": ["match", ["get", "kind"], "friend", "#1F5B45", "current", "#276EF1", "#E2A93B"], "circle-stroke-color": "#FFFFFF", "circle-stroke-width": 2 }} />
+          <Layer id="location-circles" type="circle" source="location-markers" paint={{ "circle-radius": 7, "circle-color": ["match", ["get", "kind"], "friend", colors.mapFriend, "current", colors.mapMe, "destination", colors.mapEnd, "start", colors.mapStart, "self", colors.mapStart, colors.mapEnd], "circle-stroke-color": "#FFFFFF", "circle-stroke-width": 2 }} />
           <Layer id="friend-labels" type="symbol" source="location-markers" filter={["==", ["get", "kind"], "friend"]} layout={{ "text-field": ["get", "title"], "text-font": ["Noto Sans Regular"], "text-size": 11, "text-offset": [0, 1.3], "text-anchor": "top", "text-allow-overlap": true }} paint={{ "text-color": "#14302A", "text-halo-color": "#FFFFFF", "text-halo-width": 1 }} />
           {showUserLocationTitle && <Layer id="self-label" type="symbol" source="location-markers" filter={["==", ["get", "kind"], "self"]} layout={{ "text-field": ["get", "title"], "text-font": ["Noto Sans Regular"], "text-size": 11, "text-offset": [0, 1.3], "text-anchor": "top", "text-allow-overlap": true }} paint={{ "text-color": "#14302A", "text-halo-color": "#FFFFFF", "text-halo-width": 1 }} />}
           {currentLocation && <Layer id="current-location-label" type="symbol" source="location-markers" filter={["==", ["get", "kind"], "current"]} layout={{ "text-field": ["get", "title"], "text-font": ["Noto Sans Regular"], "text-size": 11, "text-offset": [0, 1.3], "text-anchor": "top", "text-allow-overlap": true }} paint={{ "text-color": "#14302A", "text-halo-color": "#FFFFFF", "text-halo-width": 1 }} />}

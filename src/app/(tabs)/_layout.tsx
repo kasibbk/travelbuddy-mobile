@@ -102,8 +102,8 @@ const styles = StyleSheet.create({
   activeRideIcon: { width: 36, height: 36, borderRadius: 20, alignItems: "center", justifyContent: "center", backgroundColor: colors.paleGreen },
   activeRideCopy: { flex: 1, minWidth: 0, gap: 1 },
   activeRideEyebrow: { flexDirection: "row", alignItems: "center", gap: 5 },
-  liveDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.lime },
-  activeRideLabel: { color: colors.lime, fontSize: 8, fontWeight: "800", letterSpacing: 0.6 },
+  liveDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: colors.success },
+  activeRideLabel: { color: colors.success, fontSize: 8, fontWeight: "800", letterSpacing: 0.6 },
   activeRideTitle: { color: "#FFFFFF", fontSize: 13, fontWeight: "800" },
   activeRideRoute: { color: "#DCE7DE", fontSize: 9, fontWeight: "500" },
 });

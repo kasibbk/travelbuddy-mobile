@@ -83,7 +83,7 @@ export function AppHeader({ title, showLocation = false }: AppHeaderFullProps) {
         </View>
       </View>
       {showLocation && <Pressable accessibilityRole="button" accessibilityLabel={profile?.homeCity ? `Location ${profile.homeCity}. Change` : "Set your location"} onPress={() => { haptic.light(); router.push("/profile"); }} style={styles.location}>
-        <MapPin color={colors.accentDeep} size={18} />
+        <MapPin color={colors.info} size={18} />
         <Text style={styles.locationText}>{profile?.homeCity ?? "Set your location"}</Text>
         <ChevronRight color={colors.ink} size={16} />
       </Pressable>}

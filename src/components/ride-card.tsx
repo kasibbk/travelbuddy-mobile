@@ -113,7 +113,7 @@ function CompactRideCard({ ride, chips = [], onViewDetails, onViewMap, bannerUri
       <View style={styles.compactCopy}>
         <Text numberOfLines={1} style={styles.compactTitle}>{ride.title}</Text>
         <View style={styles.infoRow}><CalendarDays color={colors.muted} size={17} /><Text numberOfLines={1} style={styles.infoText}>{ride.date}  ·  </Text><Clock3 color={colors.muted} size={16} /><Text numberOfLines={1} style={styles.infoText}>{ride.time}</Text></View>
-        <View style={styles.infoRow}><MapPin color={colors.muted} size={17} /><Text numberOfLines={1} style={[styles.infoText, styles.flexText]}>{ride.route}</Text></View>
+        <View style={styles.infoRow}><MapPin color={colors.info} size={17} /><Text numberOfLines={1} style={[styles.infoText, styles.flexText]}>{ride.route}</Text></View>
         {chips.length > 0 && <View style={styles.chips}>{chips.map((chip) => <StatusChip key={chip.label} label={chip.label} tone={chip.tone} />)}</View>}
       </View>
       <ChevronRight color={colors.muted} size={22} />
@@ -137,8 +137,8 @@ const styles = StyleSheet.create({
   routeBlock: { marginTop: 12 },
   routeRow: { flexDirection: "row", alignItems: "center", gap: 14 },
   routeText: { flex: 1, color: colors.ink, fontSize: 12 },
-  dotFilled: { width: 12, height: 12, borderRadius: 6, backgroundColor: colors.forest },
-  dotHollow: { width: 12, height: 12, borderRadius: 6, borderWidth: 2.5, borderColor: colors.forest },
+  dotFilled: { width: 12, height: 12, borderRadius: 6, backgroundColor: colors.mapStart },
+  dotHollow: { width: 12, height: 12, borderRadius: 6, borderWidth: 2.5, borderColor: colors.mapEnd },
   routeLine: { width: 2, height: 16, marginLeft: 5, marginVertical: 3, backgroundColor: colors.line },
   metrics: { marginTop: 16, flexDirection: "row", alignItems: "center" },
   metric: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7 },

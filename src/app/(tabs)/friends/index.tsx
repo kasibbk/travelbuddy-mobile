@@ -195,10 +195,10 @@ export default function FriendsScreen() {
   }
 
   return <PageShell refreshing={refreshing} onRefresh={refreshData} showFloatingActions showAppTopBar><AppHeader title="Friends" />
-    {tab === "Nearby" && <View style={styles.locationCard}><View style={styles.locationIcon}><MapPin color={colors.leaf} size={17} /></View><View style={styles.locationCopy}><Text style={styles.locationTitle}>Nearby riders</Text><Text style={styles.locationSubtitle}>Location-based results from riders who opted in.</Text></View></View>}
+    {tab === "Nearby" && <View style={styles.locationCard}><View style={styles.locationIcon}><MapPin color={colors.info} size={19} /></View><View style={styles.locationCopy}><Text style={styles.locationTitle}>Nearby riders</Text><Text style={styles.locationSubtitle}>Location-based results from riders who opted in.</Text></View></View>}
     {tab === "Friends" && <View style={[styles.locationCard, styles.liveLocationCard]}>
       <View style={styles.liveSharingRow}>
-        <View style={styles.locationIcon}><MapPin color={colors.leaf} size={17} /></View>
+        <View style={styles.locationIcon}><MapPin color={colors.info} size={19} /></View>
         <View style={styles.locationCopy}>
           <Text style={styles.locationTitle}>Share live location</Text>
           <Text style={styles.locationSubtitle}>You and your accepted friends must turn this on to see each other on the map.</Text>
@@ -208,7 +208,7 @@ export default function FriendsScreen() {
             value={liveSharingEnabled}
             disabled={!userId}
             onValueChange={(enabled) => void changeLiveLocationSharing(enabled)}
-            trackColor={{ false: "#D6DDD3", true: colors.leaf }}
+            trackColor={{ false: "#D6DDD3", true: colors.success }}
             thumbColor={colors.surface}
           />}
       </View>
@@ -259,7 +259,7 @@ export default function FriendsScreen() {
 }
 
 const styles = StyleSheet.create({
-  locationCard: { marginHorizontal: 16, marginBottom: 16, padding: 14, borderRadius: 22, backgroundColor: "#E4EFE6", flexDirection: "row", alignItems: "center", gap: 12 },
+  locationCard: { marginHorizontal: 16, marginBottom: 16, padding: 14, borderRadius: 22, backgroundColor: colors.infoTint, flexDirection: "row", alignItems: "center", gap: 12 },
   liveLocationCard: { flexDirection: "column", alignItems: "stretch" },
   liveSharingRow: { width: "100%", flexDirection: "row", alignItems: "center", gap: 10 },
   locationIcon: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", backgroundColor: "#F8F9F3" }, locationCopy: { flex: 1, gap: 3 }, locationTitle: { color: colors.ink, fontSize: 12, fontWeight: "700" }, locationSubtitle: { color: colors.muted, fontSize: 10 },
@@ -270,5 +270,5 @@ const styles = StyleSheet.create({
   tabs: { marginHorizontal: 20, marginBottom: 12, borderBottomWidth: 1, borderBottomColor: colors.line, flexDirection: "row", justifyContent: "space-between", gap: 12 }, tab: { paddingBottom: 9 }, tabActive: { borderBottomWidth: 2, borderBottomColor: colors.forest }, tabText: { color: colors.muted, fontSize: 10, fontWeight: "600" }, tabTextActive: { color: colors.forest, fontWeight: "800" },
   search: { display: "none" }, searchInput: { flex: 1, color: colors.ink, fontSize: 10 },
   listHeader: { marginHorizontal: 20, marginBottom: 10, flexDirection: "row", justifyContent: "space-between", alignItems: "center" }, eyebrow: { color: colors.muted, fontSize: 10, fontWeight: "600" }, count: { color: colors.subtle, fontSize: 10 },
-  peopleList: { marginHorizontal: 16, paddingHorizontal: 16, borderRadius: 24, backgroundColor: colors.surface }, personCard: { minHeight: 84, paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line, flexDirection: "row", alignItems: "center", gap: 14 }, personInfo: { flex: 1, gap: 4 }, personName: { color: colors.ink, fontSize: 13, fontWeight: "700" }, personNote: { marginTop: 2, color: colors.muted, fontSize: 10 }, statusText: { color: colors.muted, fontSize: 10, fontWeight: "500" }, actions: { flexDirection: "row", gap: 5 }, actionButton: { minWidth: 44, height: 40, paddingHorizontal: 16, borderRadius: 999, alignItems: "center", justifyContent: "center" }, addButton: { minWidth: 78, backgroundColor: colors.paleGreen }, acceptButton: { backgroundColor: colors.paleGreen }, chatButton: { backgroundColor: "#EAF0DF" }, declineButton: { backgroundColor: "#FBEDE8" }, actionDisabled: { opacity: 0.55 }, actionError: { color: "#9B493C", fontSize: 7, lineHeight: 10 }, loader: { marginVertical: 22 },
+  peopleList: { marginHorizontal: 16, paddingHorizontal: 16, borderRadius: 24, backgroundColor: colors.surface }, personCard: { minHeight: 84, paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line, flexDirection: "row", alignItems: "center", gap: 14 }, personInfo: { flex: 1, gap: 4 }, personName: { color: colors.ink, fontSize: 13, fontWeight: "700" }, personNote: { marginTop: 2, color: colors.muted, fontSize: 10 }, statusText: { color: colors.muted, fontSize: 10, fontWeight: "500" }, actions: { flexDirection: "row", gap: 5 }, actionButton: { minWidth: 44, height: 40, paddingHorizontal: 16, borderRadius: 999, alignItems: "center", justifyContent: "center" }, addButton: { minWidth: 78, backgroundColor: colors.paleGreen }, acceptButton: { backgroundColor: colors.successTint }, chatButton: { backgroundColor: "#EAF0DF" }, declineButton: { backgroundColor: "#FBEDE8" }, actionDisabled: { opacity: 0.55 }, actionError: { color: "#9B493C", fontSize: 7, lineHeight: 10 }, loader: { marginVertical: 22 },
 });

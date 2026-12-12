@@ -31,7 +31,7 @@ export function PillButton({ label, onPress, tone = "primary", size = "medium", 
   </Pressable>;
 }
 
-export type ChipTone = "green" | "amber" | "grey" | "red" | "live";
+export type ChipTone = "green" | "amber" | "grey" | "red" | "live" | "info";
 export function StatusChip({ label, tone = "grey" }: { label: string; tone?: ChipTone }) {
   return <View style={[styles.chip, chipTones[tone].box]}>
     {tone === "live" && <View style={styles.liveDot} />}
@@ -78,7 +78,7 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.75, transform: [{ scale: 0.98 }] },
   chip: { alignSelf: "flex-start", minHeight: 30, paddingHorizontal: 13, flexDirection: "row", alignItems: "center", gap: 6, borderRadius: 999 },
   chipText: { fontSize: 9, fontWeight: "700" },
-  liveDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: "#2F9E5B" },
+  liveDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: colors.success },
   search: { minHeight: 48, marginHorizontal: 16, paddingHorizontal: 14, flexDirection: "row", alignItems: "center", gap: 10, borderRadius: 16, backgroundColor: colors.track },
   searchInput: { flex: 1, minWidth: 0, paddingVertical: 10, color: colors.ink, fontSize: 12 },
   filters: { gap: 8, paddingHorizontal: 16 },
@@ -99,9 +99,10 @@ const toneStyles = {
 const spinnerFor: Record<Tone, string> = { primary: colors.surface, tint: colors.forest, ghost: colors.forest, danger: colors.danger };
 
 const chipTones = {
-  green: StyleSheet.create({ box: { backgroundColor: "#E3F1E4" }, text: { color: "#1F6B3A" } }),
-  amber: StyleSheet.create({ box: { backgroundColor: "#FBEFD9" }, text: { color: "#9A6410" } }),
+  green: StyleSheet.create({ box: { backgroundColor: colors.successTint }, text: { color: colors.onSuccessTint } }),
+  amber: StyleSheet.create({ box: { backgroundColor: colors.attentionTint }, text: { color: colors.onAttentionTint } }),
   grey: StyleSheet.create({ box: { backgroundColor: "#ECEFEA" }, text: { color: colors.muted } }),
   red: StyleSheet.create({ box: { backgroundColor: "#FBEDE8" }, text: { color: colors.danger } }),
-  live: StyleSheet.create({ box: { backgroundColor: "#E3F1E4" }, text: { color: "#1F6B3A" } }),
+  live: StyleSheet.create({ box: { backgroundColor: colors.successTint }, text: { color: colors.onSuccessTint } }),
+  info: StyleSheet.create({ box: { backgroundColor: colors.infoTint }, text: { color: colors.onInfoTint } }),
 } as const;

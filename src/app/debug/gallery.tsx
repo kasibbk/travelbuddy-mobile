@@ -184,6 +184,20 @@ function MessagesPreview({ long }: { long: boolean }) {
 
 function Parts() {
   return <View style={styles.parts}>
+    <SectionLabel>Colours and what they mean</SectionLabel>
+    <ListGroup style={styles.gapBottom}>
+      {[
+        [colors.forest, "Sea · actions", "Buttons, active tab, + button, links, map route"],
+        [colors.success, "Ground · go / live", "Live rides, Confirmed, Accept, start of a route"],
+        [colors.info, "Sky · places", "Location, Nearby, live-location cards, you on the map"],
+        [colors.attention, "Mud · waiting", "Pending, unread and request counts, destination"],
+        [colors.danger, "Red · destructive", "Delete, decline, errors (kept as a warning red)"],
+      ].map(([swatch, name, use], index, all) => <View key={name} style={[styles.row, index < all.length - 1 && styles.rowDivider]}>
+        <View style={[styles.colourDot, { backgroundColor: swatch }]} />
+        <View style={styles.rowCopy}><Text style={styles.rowTitle}>{name}</Text><Text style={styles.rowDetail}>{use}</Text></View>
+      </View>)}
+    </ListGroup>
+    <View style={styles.wrap}><StatusChip label="Live" tone="live" /><StatusChip label="Nearby" tone="info" /></View>
     <SectionLabel>Buttons</SectionLabel>
     <View style={styles.wrap}>
       <PillButton label="Primary" onPress={() => haptic.success()} />
@@ -239,6 +253,8 @@ const styles = StyleSheet.create({
   unreadText: { color: colors.surface, fontSize: 9, fontWeight: "800" },
   rideMark: { position: "absolute", right: -4, bottom: -3, width: 24, height: 24, borderRadius: 12, alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: colors.surface, backgroundColor: colors.paleGreen },
   muted: { color: colors.muted, fontSize: 10 },
+  colourDot: { width: 40, height: 40, borderRadius: 20 },
+  gapBottom: { marginBottom: 16 },
   actions: { flexDirection: "row", gap: 6 },
   parts: { paddingTop: 8, gap: 6 },
   wrap: { paddingHorizontal: 16, marginBottom: 16, flexDirection: "row", flexWrap: "wrap", gap: 10 },
