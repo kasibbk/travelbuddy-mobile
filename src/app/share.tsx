@@ -1,7 +1,8 @@
 import { useCallback, useMemo, useState } from "react";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { ArrowLeft, Check, Forward, MessageCircle, Search, Users, X } from "lucide-react-native";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { AppText as Text, AppTextInput as TextInput } from "../components/app-text";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Avatar } from "../components/avatar";
 import { EmptyState } from "../components/empty-state";

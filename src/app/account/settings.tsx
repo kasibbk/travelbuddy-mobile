@@ -9,7 +9,8 @@ import { useAppFont } from "../../components/font-provider";
 import { colors } from "../../components/theme";
 import { BlockedUserData, getImagePublicUrl, loadBlockedUsers, unblockUser } from "../../lib/app-data";
 import { getAuthRedirectUrl } from "../../lib/auth-links";
-import { FONT_OPTIONS, type FontKey } from "../../lib/fonts";
+import { FONT_OPTIONS, TEXT_SCALES, type FontKey } from "../../lib/fonts";
+import { haptic } from "../../lib/haptics";
 import { clearStore } from "../../lib/local-store";
 import { supabase } from "../../lib/supabase";
 import { disableLiveLocationSharing, stopLiveLocationTracking } from "../../services/location/live-tracking";
@@ -19,7 +20,7 @@ type LifecycleAction = "deactivate" | "delete";
 export default function AccountSettingsScreen() {
   const router = useRouter();
   const { userId, userEmail, signOut } = useAuth();
-  const { fontKey, setFontKey } = useAppFont();
+  const { fontKey, setFontKey, textScale, setTextScale } = useAppFont();
   const [action, setAction] = useState<LifecycleAction | null>(null);
   const [password, setPassword] = useState("");
   const [confirmation, setConfirmation] = useState("");
@@ -35,7 +36,7 @@ export default function AccountSettingsScreen() {
   }, []);
 
   function chooseFont(next: FontKey) {
-    if (next !== fontKey) void setFontKey(next);
+    if (next !== fontKey) { haptic.selection(); void setFontKey(next); }
   }
 
   async function handleUnblock(userId: string) {
@@ -177,6 +178,19 @@ export default function AccountSettingsScreen() {
         </View>
       </View>
 
+      <View style={styles.actionCard}>
+        <Text style={styles.settingTitle}>Text size</Text>
+        <Text style={styles.settingDetail}>Adjusts text across the app. Your phone’s own Text Size setting is applied on top of this.</Text>
+        <View style={styles.scaleRow}>
+          {TEXT_SCALES.map((option) => {
+            const selected = textScale === option.key;
+            return <Pressable key={option.key} accessibilityRole="radio" accessibilityState={{ checked: selected }} onPress={() => { if (!selected) { haptic.selection(); void setTextScale(option.key); } }} style={[styles.scaleOption, selected && styles.scaleOptionActive]}>
+              <Text style={[styles.scaleLabel, selected && styles.scaleLabelActive]}>{option.label}</Text>
+            </Pressable>;
+          })}
+        </View>
+      </View>
+
       <Text style={styles.sectionTitle}>Blocked users</Text>
       <View style={styles.actionCard}>
         {blocked.length === 0 ? <Text style={styles.settingDetail}>You haven’t blocked anyone. Blocked users can still see you and your rides, but their direct messages, friend requests and join requests aren’t delivered to you.</Text> : blocked.map((user) => (
@@ -239,6 +253,11 @@ const styles = StyleSheet.create({
   settingTitle: { color: colors.ink, fontSize: 9, fontWeight: "700" },
   settingDetail: { marginTop: 4, color: colors.muted, fontSize: 8, lineHeight: 13 },
   fontList: { marginTop: 10, gap: 8 },
+  scaleRow: { marginTop: 12, padding: 4, flexDirection: "row", gap: 4, borderRadius: 12, backgroundColor: colors.paleGreen },
+  scaleOption: { flex: 1, minHeight: 38, alignItems: "center", justifyContent: "center", borderRadius: 9 },
+  scaleOptionActive: { backgroundColor: colors.surface, shadowColor: "#14302A", shadowOpacity: 0.08, shadowRadius: 4, shadowOffset: { width: 0, height: 1 }, elevation: 1 },
+  scaleLabel: { color: colors.muted, fontSize: 10, fontWeight: "600" },
+  scaleLabelActive: { color: colors.forest, fontWeight: "700" },
   fontRow: { minHeight: 62, paddingHorizontal: 12, paddingVertical: 10, flexDirection: "row", alignItems: "center", gap: 8, borderWidth: 1, borderColor: colors.line, borderRadius: 9, backgroundColor: colors.surface },
   fontRowActive: { borderColor: colors.forest, backgroundColor: colors.paleGreen },
   fontSample: { color: colors.ink, fontFamily: "Georgia", fontSize: 20 },

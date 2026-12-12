@@ -2,6 +2,9 @@ import { useCallback, useMemo, useState } from "react";
 import { MessageCircle, Search, Users, X } from "lucide-react-native";
 import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
 import { AppText as Text, AppTextInput as TextInput } from "../../../components/app-text";
+import { AppHeader } from "../../../components/app-header";
+import { SegmentedControl } from "../../../components/segmented-control";
+
 import { useFocusEffect, useRouter } from "expo-router";
 import { Avatar } from "../../../components/avatar";
 import { EmptyState } from "../../../components/empty-state";
@@ -50,14 +53,15 @@ export default function MessagesScreen() {
   }
 
   const visible = useMemo(() => conversations.filter((conversation) => {
-    const matchesTab = tab === "All" || conversation.kind === "ride";
+    const matchesTab = tab === "All" || (tab === "Ride chats" ? conversation.kind === "ride" : conversation.kind !== "ride");
     const query = search.trim().toLocaleLowerCase();
     return matchesTab && (!query || `${conversation.title} ${conversation.lastMessage} ${conversation.detail}`.toLocaleLowerCase().includes(query));
   }), [conversations, search, tab]);
 
   return <PageShell refreshing={refreshing} onRefresh={refreshConversations} showFloatingActions showAppTopBar>
+    <AppHeader title="Messages" />
     <View style={styles.searchBar}><Search color={colors.muted} size={17} /><TextInput value={search} onChangeText={setSearch} placeholder="Search chats" placeholderTextColor={colors.subtle} returnKeyType="search" style={styles.searchInput} />{!!search && <Pressable accessibilityRole="button" accessibilityLabel="Clear chat search" onPress={() => setSearch("")}><X color={colors.muted} size={17} /></Pressable>}</View>
-    <View style={styles.tabs}>{["All", "Ride chats"].map((item) => <Pressable key={item} onPress={() => setTab(item)} style={[styles.tab, tab === item && styles.tabActive]}><Text style={[styles.tabText, tab === item && styles.tabTextActive]}>{item}</Text></Pressable>)}</View>
+    <SegmentedControl style={styles.segments} value={tab} onChange={setTab} options={[{ key: "All", label: "All" }, { key: "Ride chats", label: "Ride chats" }, { key: "Direct", label: "Direct" }]} />
     {!!refreshError && <Text accessibilityRole="alert" style={styles.refreshError}>{refreshError}</Text>}
     {loading ? <ActivityIndicator color={colors.leaf} style={styles.loader} /> : error ? <EmptyState icon={MessageCircle} title="Messages couldn’t load" description={error} /> : visible.length ? <View style={styles.conversationList}>{visible.map((conversation) => { const initials = conversation.title.split(/\s+/).map((part) => part[0]).join("").slice(0, 2).toUpperCase(); const updatedAt = conversation.updatedAt ? new Date(conversation.updatedAt) : null; const showSenderTitle = conversation.kind !== "direct" || conversation.lastMessageSender === "You"; return <Pressable style={styles.conversation} key={conversation.id} onPress={() => router.push({ pathname: "/chat/[id]", params: { id: conversation.id } })}><View style={styles.avatarWrap}><Avatar initials={initials} imageUrl={conversation.kind === "direct" ? getImagePublicUrl("profile-images", conversation.avatarPath) : null} color={colors.leaf} size={42} />{conversation.kind !== "direct" && <View style={styles.groupMark}><Users color={colors.surface} size={9} /></View>}</View><View style={styles.conversationContent}><View style={styles.conversationTop}><Text numberOfLines={1} ellipsizeMode="tail" style={styles.conversationName}>{conversation.title}</Text>{showSenderTitle && conversation.lastMessageSender && <Text numberOfLines={1} ellipsizeMode="tail" style={styles.senderTitle}>{conversation.lastMessageSender}</Text>}<Text numberOfLines={1} ellipsizeMode="tail" style={styles.preview}>{conversation.lastMessage ?? "No messages yet"}</Text></View></View><View style={styles.conversationActions}><View style={styles.messageTimestamp}>{updatedAt && <><Text style={styles.time}>{updatedAt.toLocaleDateString()}</Text><Text style={styles.time}>{updatedAt.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}</Text></>}</View>{conversation.lastMessageStatus && <Text style={styles.deliveryStatus}>{conversation.lastMessageStatus[0].toUpperCase() + conversation.lastMessageStatus.slice(1)}</Text>}{conversation.unreadCount > 0 && <View style={styles.unreadBadge}><Text style={styles.unreadBadgeText}>{conversation.unreadCount > 99 ? "99+" : conversation.unreadCount}</Text></View>}</View></Pressable>; })}</View> : <EmptyState icon={tab === "All" ? MessageCircle : Users} title={search ? "No matching chats" : tab === "All" ? "No conversations yet" : "No ride chats yet"} description={search ? "Try another name or message." : tab === "All" ? "Ride chats and direct conversations available to your account will appear here." : "Ride chats appear once you’re approved for a ride or assigned as its admin."} />}
   </PageShell>;
@@ -66,6 +70,7 @@ export default function MessagesScreen() {
 const styles = StyleSheet.create({
   searchBar: { minHeight: 44, marginHorizontal: 16, marginTop: 10, marginBottom: 13, paddingHorizontal: 12, borderWidth: 1, borderColor: colors.line, borderRadius: 12, backgroundColor: colors.surface, flexDirection: "row", alignItems: "center", gap: 9 },
   searchInput: { flex: 1, minWidth: 0, paddingVertical: 8, color: colors.ink, fontSize: 11 },
+  segments: { marginBottom: 14 },
   tabs: { marginHorizontal: 20, marginBottom: 13, borderBottomWidth: 1, borderBottomColor: colors.line, flexDirection: "row", gap: 20 }, tab: { paddingBottom: 9 }, tabActive: { borderBottomWidth: 2, borderBottomColor: colors.forest }, tabText: { color: colors.muted, fontSize: 10, fontWeight: "600" }, tabTextActive: { color: colors.forest, fontWeight: "800" },
   refreshError: { marginHorizontal: 20, marginBottom: 8, color: "#9B493C", fontSize: 8, lineHeight: 12 },
   loader: { marginVertical: 24 },

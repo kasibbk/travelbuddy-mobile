@@ -1,19 +1,23 @@
 import type { ComponentRef, Ref } from "react";
 import { Text, TextInput, type TextInputProps, type TextProps } from "react-native";
 import { useAppFont } from "./font-provider";
-import { resolveFontStyle, type FontKey } from "../lib/fonts";
+import { resolveFontStyle, resolveSizeStyle, type FontKey } from "../lib/fonts";
 
-// Drop-in replacements for react-native's Text and TextInput that follow the font chosen in Settings.
+// Drop-in replacements for react-native's Text and TextInput.
+// They follow the font and text size chosen in Settings, map old tiny sizes onto Apple's type scale,
+// and grow with the phone's own Text Size / Dynamic Type setting (capped so layouts don't break).
 // `fontKey` previews a specific font (used by the font picker).
 type AppTextProps = TextProps & { fontKey?: FontKey; ref?: Ref<ComponentRef<typeof Text>> };
 type AppTextInputProps = TextInputProps & { fontKey?: FontKey; ref?: Ref<ComponentRef<typeof TextInput>> };
 
-export function AppText({ style, fontKey, ...props }: AppTextProps) {
+const MAX_DYNAMIC_TYPE = 1.6;
+
+export function AppText({ style, fontKey, maxFontSizeMultiplier = MAX_DYNAMIC_TYPE, ...props }: AppTextProps) {
   const font = useAppFont();
-  return <Text {...props} style={[style, resolveFontStyle(style, fontKey ?? font.fontKey, font.fontsReady)]} />;
+  return <Text {...props} maxFontSizeMultiplier={maxFontSizeMultiplier} style={[style, resolveSizeStyle(style, font.textScaleFactor), resolveFontStyle(style, fontKey ?? font.fontKey, font.fontsReady)]} />;
 }
 
-export function AppTextInput({ style, fontKey, ...props }: AppTextInputProps) {
+export function AppTextInput({ style, fontKey, maxFontSizeMultiplier = MAX_DYNAMIC_TYPE, ...props }: AppTextInputProps) {
   const font = useAppFont();
-  return <TextInput {...props} style={[style, resolveFontStyle(style, fontKey ?? font.fontKey, font.fontsReady)]} />;
+  return <TextInput {...props} maxFontSizeMultiplier={maxFontSizeMultiplier} style={[style, resolveSizeStyle(style, font.textScaleFactor), resolveFontStyle(style, fontKey ?? font.fontKey, font.fontsReady)]} />;
 }

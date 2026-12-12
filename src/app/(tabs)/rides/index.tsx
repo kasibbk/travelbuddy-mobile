@@ -4,6 +4,8 @@ import { CalendarDays, Check, ShieldCheck, UserPlus, X } from "lucide-react-nati
 import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
 import { AppText as Text } from "../../../components/app-text";
 import { AppHeader } from "../../../components/app-header";
+import { SegmentedControl } from "../../../components/segmented-control";
+
 import { Avatar } from "../../../components/avatar";
 import { AssignRideAdminModal } from "../../../components/assign-ride-admin-modal";
 import { EmptyState } from "../../../components/empty-state";
@@ -129,19 +131,18 @@ export default function MyRidesScreen() {
   }
 
   return <PageShell refreshing={refreshing} onRefresh={refreshData} showFloatingActions showAppTopBar onRideCreated={(ride) => setRides((current) => [ride, ...current.filter((item) => item.id !== ride.id)].sort((left, right) => left.startsAt.localeCompare(right.startsAt)))}>
-    <AppHeader eyebrow="YOUR ROUTES, YOUR CREW" title="My rides" subtitle="Everything you’re planning or taking the lead on." />
+    <AppHeader title="My rides" />
     <View style={styles.stats}>
-      <Stat value={String(activeRides.length).padStart(2, "0")} label="ACTIVE" />
-      <View style={styles.statDivider} />
-      <Stat value={String(requests.length).padStart(2, "0")} label="TO REVIEW" />
-      <View style={styles.statDivider} />
-      <Stat value={String(past.length).padStart(2, "0")} label="ENDED" />
+      <Stat value={String(activeRides.length)} label="Active" onPress={() => setTab("Active")} />
+      <Stat value={String(requests.length)} label="To review" onPress={() => setTab("Requests")} />
+      <Stat value={String(past.length)} label="Ended" onPress={() => setTab("Past")} />
     </View>
-    <View style={styles.tabs}>
-      {["Active", "Requests", "Past", "Admins"].map((item) => <Pressable key={item} style={[styles.tab, tab === item && styles.activeTab]} onPress={() => setTab(item)}>
-        <Text style={[styles.tabText, tab === item && styles.activeTabText]}>{item}{item === "Requests" && requests.length ? ` · ${requests.length}` : ""}</Text>
-      </Pressable>)}
-    </View>
+    <SegmentedControl style={styles.segments} value={tab} onChange={setTab} options={[
+      { key: "Active", label: "Active" },
+      { key: "Requests", label: "Requests", count: requests.length },
+      { key: "Past", label: "Past" },
+      { key: "Admins", label: "Admin" },
+    ]} />
 
     {loading ? <ActivityIndicator color={colors.leaf} style={styles.loader} /> : error ? <EmptyState icon={ShieldCheck} title="Your rides couldn’t load" description={error} /> : tab === "Requests" ? requests.length ? <View style={styles.requestPanel}>
       <View style={styles.requestHeader}><View><Text style={styles.eyebrow}>YOU’RE THE RIDE ADMIN</Text><Text style={styles.panelTitle}>Join requests</Text></View><ShieldCheck color={colors.leaf} size={21} /></View>
@@ -182,13 +183,14 @@ export default function MyRidesScreen() {
   </PageShell>;
 }
 
-function Stat({ value, label }: { value: string; label: string }) {
-  return <View style={styles.stat}><Text style={styles.statValue}>{value}</Text><Text style={styles.statLabel}>{label}</Text></View>;
+function Stat({ value, label, onPress }: { value: string; label: string; onPress?: () => void }) {
+  return <Pressable accessibilityRole="button" accessibilityLabel={`${value} ${label}`} onPress={onPress} style={({ pressed }) => [styles.stat, pressed && { opacity: 0.7 }]}><Text style={styles.statValue}>{value}</Text><Text style={styles.statLabel}>{label}</Text></Pressable>;
 }
 
 const styles = StyleSheet.create({
-  stats: { marginHorizontal: 20, marginBottom: 17, paddingVertical: 14, borderRadius: 12, backgroundColor: colors.surface, flexDirection: "row", alignItems: "center", justifyContent: "space-around" },
-  stat: { alignItems: "center", gap: 3 }, statValue: { color: colors.ink, fontFamily: "Georgia", fontSize: 21 }, statLabel: { color: colors.muted, fontSize: 7, fontWeight: "800", letterSpacing: 0.7 }, statDivider: { width: 1, height: 28, backgroundColor: colors.line },
+  stats: { marginHorizontal: 16, marginBottom: 16, flexDirection: "row", gap: 10 },
+  stat: { flex: 1, minHeight: 92, paddingVertical: 14, alignItems: "center", justifyContent: "center", gap: 2, borderRadius: 18, backgroundColor: "#E9EEE7" }, statValue: { color: colors.ink, fontSize: 30, fontWeight: "800", fontVariant: ["tabular-nums"] }, statLabel: { color: colors.muted, fontSize: 10, fontWeight: "500" },
+  segments: { marginBottom: 16 },
   tabs: { marginHorizontal: 20, marginBottom: 14, padding: 3, borderRadius: 9, backgroundColor: "#EAEEE6", flexDirection: "row" },
   tab: { flex: 1, minHeight: 34, borderRadius: 7, alignItems: "center", justifyContent: "center" }, activeTab: { backgroundColor: colors.surface }, tabText: { color: colors.muted, fontSize: 8, fontWeight: "600" }, activeTabText: { color: colors.forest, fontWeight: "800" },
   rideList: { gap: 12, paddingHorizontal: 16 },
