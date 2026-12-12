@@ -1,6 +1,6 @@
 import { createContext, PropsWithChildren, useCallback, useContext, useState } from "react";
 import { useFocusEffect, useRouter } from "expo-router";
-import { Bell, ChevronRight, MapPin } from "lucide-react-native";
+import { Bell, ChevronRight, MapPin, Settings } from "lucide-react-native";
 import { haptic } from "../lib/haptics";
 import { Pressable, StyleSheet, View } from "react-native";
 import { AppText as Text } from "./app-text";
@@ -74,6 +74,9 @@ export function AppHeader({ title, showLocation = false }: AppHeaderFullProps) {
             <Bell color={colors.ink} size={21} />
             {unreadCount > 0 && <View style={styles.notificationBadge}><Text maxFontSizeMultiplier={1.2} style={styles.notificationBadgeText}>{unreadCount > 9 ? "9+" : unreadCount}</Text></View>}
           </Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel="Settings" hitSlop={6} onPress={() => { haptic.light(); router.push("/account/settings"); }} style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}>
+            <Settings color={colors.ink} size={21} />
+          </Pressable>
           <Pressable accessibilityRole="button" accessibilityLabel="Open profile" hitSlop={6} onPress={() => { haptic.light(); router.push("/profile"); }} style={({ pressed }) => pressed && styles.pressed}>
             <Avatar initials={initials} imageUrl={getImagePublicUrl("profile-images", profile?.avatarPath ?? null)} size={44} />
           </Pressable>
@@ -92,7 +95,7 @@ const styles = StyleSheet.create({
   header: { paddingHorizontal: 20, paddingTop: 10, paddingBottom: 16 },
   titleRow: { flexDirection: "row", alignItems: "center", gap: 12 },
   title: { flex: 1, color: colors.ink, fontSize: 34, fontWeight: "800", letterSpacing: -0.6 },
-  actions: { flexDirection: "row", alignItems: "center", gap: 12 },
+  actions: { flexDirection: "row", alignItems: "center", gap: 10 },
   iconButton: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: "#E9EEE7" },
   pressed: { opacity: 0.6 },
   notificationBadge: { position: "absolute", top: 4, right: 3, minWidth: 17, height: 17, paddingHorizontal: 4, borderRadius: 9, alignItems: "center", justifyContent: "center", backgroundColor: colors.orange, borderWidth: 2, borderColor: colors.paper },

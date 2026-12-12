@@ -11,9 +11,10 @@ export function useTabBarMetrics() {
   const bottom = insets.bottom > 0 ? Math.max(10, insets.bottom - 8) : 12;
   return {
     bottom,
-    barRight: SIDE_GAP + FAB_SIZE + 10,
-    fabBottom: bottom + (TAB_BAR_HEIGHT - FAB_SIZE) / 2,
-    // Space a scrolling page needs at the end so the last item isn't hidden behind the bar.
-    contentPadding: bottom + TAB_BAR_HEIGHT + 28,
+    // The tab bar runs full width; the + button floats just above its right end.
+    barRight: SIDE_GAP,
+    fabBottom: bottom + TAB_BAR_HEIGHT + 12,
+    // Space a scrolling page needs at the end so the last item isn't hidden behind the bar and the + button.
+    contentPadding: bottom + TAB_BAR_HEIGHT + 12 + FAB_SIZE + 20,
   };
 }

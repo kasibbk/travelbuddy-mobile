@@ -3,7 +3,7 @@ import { Tabs, useRouter } from "expo-router";
 import { ChevronRight, Compass, MessageCircle, Route, Users } from "lucide-react-native";
 import { Pressable, StyleSheet, View } from "react-native";
 import { FloatingTabBar, type TabMeta } from "../../components/floating-tab-bar";
-import { TAB_BAR_HEIGHT, useTabBarMetrics } from "../../components/tab-bar-metrics";
+import { FAB_SIZE, SIDE_GAP, TAB_BAR_HEIGHT, useTabBarMetrics } from "../../components/tab-bar-metrics";
 import { haptic } from "../../lib/haptics";
 import { AppText as Text } from "../../components/app-text";
 import { useAuth } from "../../components/auth-provider";
@@ -70,7 +70,7 @@ export default function TabLayout() {
               accessibilityRole="button"
               accessibilityLabel={`Open live map for ${activeRideForUser.title}`}
               onPress={() => { haptic.light(); router.push({ pathname: "/rides/[id]/map", params: { id: activeRideForUser.id, source: "active-ride-banner" } }); }}
-              style={[styles.activeRideBanner, { bottom: bottom + TAB_BAR_HEIGHT + 10 }]}
+              style={[styles.activeRideBanner, { bottom: bottom + TAB_BAR_HEIGHT + 12, right: SIDE_GAP + FAB_SIZE + 10, minHeight: FAB_SIZE }]}
             >
               <View style={styles.activeRideIcon}><Route color={colors.forest} size={19} /></View>
               <View style={styles.activeRideCopy}>
@@ -98,7 +98,7 @@ export default function TabLayout() {
 }
 
 const styles = StyleSheet.create({
-  activeRideBanner: { position: "absolute", left: 16, right: 16, minHeight: 66, paddingHorizontal: 12, paddingVertical: 9, borderRadius: 18, flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: colors.forest },
+  activeRideBanner: { position: "absolute", left: 16, paddingHorizontal: 12, paddingVertical: 9, borderRadius: 18, flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: colors.forest },
   activeRideIcon: { width: 36, height: 36, borderRadius: 20, alignItems: "center", justifyContent: "center", backgroundColor: colors.paleGreen },
   activeRideCopy: { flex: 1, minWidth: 0, gap: 1 },
   activeRideEyebrow: { flexDirection: "row", alignItems: "center", gap: 5 },

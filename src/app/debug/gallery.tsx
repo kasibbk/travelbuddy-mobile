@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
-import { ArrowLeft, Bell, Check, MapPin, MessageCircle, Route, Users, X } from "lucide-react-native";
+import { ArrowLeft, Bell, Check, Settings, MapPin, MessageCircle, Route, Users, X } from "lucide-react-native";
 import { AppText as Text } from "../../components/app-text";
 import { Avatar } from "../../components/avatar";
 import { EmptyState } from "../../components/empty-state";
@@ -67,6 +67,7 @@ function TitleRow({ title }: { title: string }) {
   return <View style={styles.titleRow}>
     <Text style={styles.largeTitle}>{title}</Text>
     <View style={styles.bell}><Bell color={colors.ink} size={21} /></View>
+    <View style={styles.bell}><Settings color={colors.ink} size={21} /></View>
     <Avatar initials="S" size={44} />
   </View>;
 }
@@ -204,7 +205,7 @@ const styles = StyleSheet.create({
   states: { marginBottom: 8 },
   content: { paddingTop: 8, paddingBottom: 60 },
   loader: { marginTop: 60 },
-  titleRow: { paddingHorizontal: 20, paddingVertical: 10, flexDirection: "row", alignItems: "center", gap: 12 },
+  titleRow: { paddingHorizontal: 20, paddingVertical: 10, flexDirection: "row", alignItems: "center", gap: 10 },
   largeTitle: { flex: 1, color: colors.ink, fontSize: 34, fontWeight: "800", letterSpacing: -0.6 },
   bell: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: "#E9EEE7" },
   location: { marginHorizontal: 20, marginBottom: 14, flexDirection: "row", alignItems: "center", gap: 6 },
