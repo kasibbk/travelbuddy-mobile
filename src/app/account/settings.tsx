@@ -11,6 +11,8 @@ import { BlockedUserData, getImagePublicUrl, loadBlockedUsers, unblockUser } fro
 import { getAuthRedirectUrl } from "../../lib/auth-links";
 import { FONT_OPTIONS, TEXT_SCALES, type FontKey } from "../../lib/fonts";
 import { haptic } from "../../lib/haptics";
+import { reloadAppAsync } from "expo";
+import { activePalette, PALETTE_OPTIONS, savePalette, type PaletteKey } from "../../components/theme";
 import { clearStore } from "../../lib/local-store";
 import { supabase } from "../../lib/supabase";
 import { disableLiveLocationSharing, stopLiveLocationTracking } from "../../services/location/live-tracking";
@@ -34,6 +36,14 @@ export default function AccountSettingsScreen() {
     loadBlockedUsers().then((rows) => { if (active) setBlocked(rows); }).catch(() => undefined);
     return () => { active = false; };
   }, []);
+
+  function choosePalette(next: PaletteKey) {
+    if (next === activePalette) return;
+    haptic.selection();
+    savePalette(next);
+    // Screen styles are built once at startup, so the app restarts to pick up the new colours.
+    void reloadAppAsync("Colour palette changed").catch(() => setNotice("Close and reopen the app to apply the new palette."));
+  }
 
   function chooseFont(next: FontKey) {
     if (next !== fontKey) { haptic.selection(); void setFontKey(next); }
@@ -179,6 +189,21 @@ export default function AccountSettingsScreen() {
       </View>
 
       <View style={styles.actionCard}>
+        <Text style={styles.settingTitle}>Colour palette</Text>
+        <Text style={styles.settingDetail}>The app restarts to apply a new palette.</Text>
+        <View style={styles.fontList}>
+          {PALETTE_OPTIONS.map((option) => {
+            const selected = activePalette === option.key;
+            return <Pressable key={option.key} accessibilityRole="radio" accessibilityState={{ checked: selected }} accessibilityLabel={`${option.label} palette`} onPress={() => choosePalette(option.key)} style={[styles.fontRow, selected && styles.fontRowActive]}>
+              <View style={styles.swatches}>{option.swatches.map((swatch) => <View key={swatch} style={[styles.swatch, { backgroundColor: swatch }]} />)}</View>
+              <Text style={[styles.fontName, styles.paletteName]}>{option.label}</Text>
+              {selected && <Check color={colors.forest} size={18} />}
+            </Pressable>;
+          })}
+        </View>
+      </View>
+
+      <View style={styles.actionCard}>
         <Text style={styles.settingTitle}>Text size</Text>
         <Text style={styles.settingDetail}>Adjusts text across the app. Your phone’s own Text Size setting is applied on top of this.</Text>
         <View style={styles.scaleRow}>
@@ -261,6 +286,9 @@ const styles = StyleSheet.create({
   settingTitle: { color: colors.ink, fontSize: 9, fontWeight: "700" },
   settingDetail: { marginTop: 4, color: colors.muted, fontSize: 8, lineHeight: 13 },
   fontList: { marginTop: 10, gap: 8 },
+  swatches: { flexDirection: "row", gap: 4 },
+  swatch: { width: 22, height: 22, borderRadius: 11, borderWidth: 1, borderColor: "rgba(0,0,0,0.06)" },
+  paletteName: { flex: 1, marginTop: 0, color: colors.ink, fontSize: 12 },
   scaleRow: { marginTop: 12, padding: 4, flexDirection: "row", gap: 4, borderRadius: 20, backgroundColor: colors.paleGreen },
   scaleOption: { flex: 1, minHeight: 38, alignItems: "center", justifyContent: "center", borderRadius: 16 },
   scaleOptionActive: { backgroundColor: colors.surface, shadowColor: "#14302A", shadowOpacity: 0.08, shadowRadius: 4, shadowOffset: { width: 0, height: 1 }, elevation: 1 },

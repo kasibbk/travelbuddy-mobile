@@ -18,6 +18,7 @@ import { loadLiveRideMemberLocations } from "../../../services/location/live-tra
 import { useForegroundNavigationLocation } from "../../../services/location/use-foreground-navigation-location";
 import type { LiveFriendLocationData } from "../../../services/location/live-tracking";
 import type { LoadedRideRoute } from "../../../services/location/ride-route";
+import { demoRoute, isDemoId } from "../../../lib/demo-data";
 import type { AppCoords } from "../../../services/location/types";
 
 type CameraAction = "center" | "zoom-in" | "zoom-out" | "overview" | "north";
@@ -52,6 +53,10 @@ export default function RideMapScreen() {
 
   useEffect(() => {
     if (!ready || !userId || !rideId) return;
+    if (isDemoId(rideId)) {
+      setResult({ key: requestKey, route: demoRoute(rideId) });
+      return;
+    }
 
     let active = true;
     void loadRideRoute(rideId, userId)
@@ -71,7 +76,7 @@ export default function RideMapScreen() {
   }, [ready, requestKey, rideId, userId]);
 
   useFocusEffect(useCallback(() => {
-    if (!ready || !userId || !rideId) return;
+    if (!ready || !userId || !rideId || isDemoId(rideId)) return;
 
     let active = true;
     let refreshing = false;
@@ -181,22 +186,22 @@ export default function RideMapScreen() {
       onFriendMarkerPress={(memberId) => { if (memberId !== userId) setSelectedMemberId(memberId); }}
       style={styles.map}
     />}
-    <View style={[styles.topOverlay, { paddingTop: Math.max(6, insets.top + 6) }]}>
+    <View style={styles.topOverlay}>
       <View style={styles.topbarGroup}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={() => router.back()} style={styles.backButton}>
-          <ArrowLeft color={colors.ink} size={19} />
+        <Pressable accessibilityRole="button" accessibilityLabel="Back" hitSlop={6} onPress={() => router.back()} style={({ pressed }) => [styles.backButton, pressed && styles.pressed]}>
+          <ArrowLeft color={colors.ink} size={21} />
         </Pressable>
         <View style={styles.topbarCopy}>
-          <Text style={styles.eyebrow}>{rideStatus === "started" ? "LIVE RIDER MAP" : "RIDE ROUTE"}</Text>
-          <Text numberOfLines={1} style={styles.topTitle}>{route?.ride.title ?? "Ride route"}</Text>
+          <Text style={styles.eyebrow}>{rideStatus === "started" ? "Live ride map" : "Ride route"}</Text>
+          <Text numberOfLines={1} style={styles.topTitle}>{route?.ride.title ?? "Loading…"}</Text>
         </View>
       </View>
     </View>
     {rideStatus === "started" && <NavigationGuidanceCard
       guidance={navigationGuidance}
-      style={[styles.navigationGuidance, { top: insets.top + 58 }]}
+      style={[styles.navigationGuidance, { top: 82 }]}
     />}
-    {route && Platform.OS !== "web" && <View style={[styles.mapControls, { top: insets.top + 58 }]}>
+    {route && Platform.OS !== "web" && <View style={[styles.mapControls, { top: 82 }]}>
       {rideStatus !== "completed" && <Pressable accessibilityRole="button" accessibilityLabel="Center on current location" disabled={centering} onPress={() => { void centerOnCurrentLocation(); }} style={[styles.mapControl, centering && styles.mapControlDisabled]}>
         {centering ? <ActivityIndicator size="small" color={colors.forest} /> : <LocateFixed color={colors.forest} size={19} />}
       </Pressable>}
@@ -216,7 +221,7 @@ export default function RideMapScreen() {
       </Pressable>
     </View>}
     {(loading || error) && <View style={styles.messageCard}>
-      {loading ? <ActivityIndicator color={colors.leaf} /> : <Text accessibilityRole="alert" style={styles.error}>{error}</Text>}
+      {loading ? <View style={styles.loadingRow}><ActivityIndicator color={colors.forest} /><Text style={styles.loadingText}>Loading the route…</Text></View> : <Text accessibilityRole="alert" style={styles.error}>{error}</Text>}
     </View>}
     {route && <View style={[styles.routeCard, { paddingBottom: Math.max(14, insets.bottom + 10) }]}>
       <Text numberOfLines={1} style={styles.routeName}>{route.ride.route}</Text>
@@ -295,14 +300,18 @@ export default function RideMapScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1, overflow: "hidden", backgroundColor: colors.paper },
   map: { flex: 1, height: undefined, minHeight: 0, padding: 0, borderRadius: 0 },
-  topOverlay: { position: "absolute", top: 0, left: 0, right: 0, paddingHorizontal: 16, flexDirection: "row", alignItems: "center", gap: 10 },
+  topOverlay: { position: "absolute", top: 10, left: 0, right: 0, paddingHorizontal: 16, flexDirection: "row", alignItems: "center", gap: 10 },
   navigationGuidance: { position: "absolute", left: 14, right: 70 },
-  topbarGroup: { flexDirection: "row", alignItems: "center", gap: 10, paddingRight: 12, borderRadius: 18, backgroundColor: colors.surface, flexShrink: 1 },
-  backButton: { width: 36, height: 36, alignItems: "center", justifyContent: "center", borderRadius: 18, backgroundColor: "transparent" },
-  topbarCopy: { gap: 2, flexShrink: 1 },
-  eyebrow: { color: colors.muted, fontSize: 7, fontWeight: "800", letterSpacing: 0.8 },
-  topTitle: { color: colors.ink, fontSize: 15, fontWeight: "800" },
-  messageCard: { position: "absolute", top: 70, left: 16, right: 16, padding: 14, alignItems: "center", borderRadius: 18, backgroundColor: colors.surface },
+  // Rounded header pill: circular back button, then a small label over the ride name.
+  topbarGroup: { minHeight: 60, paddingLeft: 8, paddingRight: 22, paddingVertical: 8, flexDirection: "row", alignItems: "center", gap: 12, borderRadius: 30, backgroundColor: colors.surface, flexShrink: 1, shadowColor: "#14302A", shadowOpacity: 0.12, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 4 },
+  backButton: { width: 44, height: 44, alignItems: "center", justifyContent: "center", borderRadius: 22, backgroundColor: colors.track },
+  pressed: { opacity: 0.6 },
+  topbarCopy: { gap: 1, flexShrink: 1 },
+  eyebrow: { color: colors.muted, fontSize: 9, fontWeight: "600" },
+  topTitle: { color: colors.ink, fontSize: 13, fontWeight: "800" },
+  messageCard: { position: "absolute", top: 82, left: 16, right: 16, padding: 16, alignItems: "center", borderRadius: 22, backgroundColor: colors.surface, shadowColor: "#14302A", shadowOpacity: 0.08, shadowRadius: 10, elevation: 3 },
+  loadingRow: { flexDirection: "row", alignItems: "center", gap: 10 },
+  loadingText: { color: colors.muted, fontSize: 11, fontWeight: "500" },
   error: { color: "#9B493C", fontSize: 10, textAlign: "center" },
   mapControls: { position: "absolute", right: 12, padding: 4, alignItems: "center", gap: 3, borderWidth: 1, borderColor: colors.line, borderRadius: 13, backgroundColor: colors.surface, shadowColor: "#000000", shadowOpacity: 0.14, shadowRadius: 8, elevation: 4 },
   mapControl: { width: 40, height: 40, alignItems: "center", justifyContent: "center", borderRadius: 16 },

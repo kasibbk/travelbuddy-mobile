@@ -11,6 +11,7 @@ import { colors } from "../../components/theme";
 import { FilterChips, ListGroup, PillButton, SearchField, SectionLabel, StatusChip } from "../../components/ui";
 import type { RideCardData } from "../../lib/app-data";
 import { haptic } from "../../lib/haptics";
+import { demoBanner, demoRide } from "../../lib/demo-data";
 
 // Developer-only screen gallery (Settings > Developer). Every screen's main pieces rendered with
 // sample data in each state, so the design can be checked without real rides, friends or chats.
@@ -25,15 +26,11 @@ const STATES: { key: State; label: string }[] = [
   { key: "full", label: "With data" }, { key: "empty", label: "Empty" }, { key: "loading", label: "Loading" }, { key: "error", label: "Error" }, { key: "long", label: "Long text" },
 ];
 
-const banner = (seed: string) => `https://picsum.photos/seed/${seed}/900/450`;
-
+const banner = demoBanner;
+let demoCount = 0;
 function ride(overrides: Partial<RideCardData>): RideCardData {
-  return {
-    id: Math.random().toString(36).slice(2), creatorId: "someone", title: "Bengaluru to Coorg", route: "Hebbal, Bengaluru → Madikeri, Coorg",
-    date: "Sat 28 Nov", time: "6:00 am", distanceMeters: 243000, estimatedDurationMinutes: 310, startCoords: null, destinationCoords: null,
-    distance: "243 km", duration: "5 h 10 m", capacity: 8, host: "Sriram", description: "", bannerImagePath: null,
-    startsAt: new Date(Date.now() + 86400000).toISOString(), status: "open", ...overrides,
-  };
+  demoCount += 1;
+  return demoRide({ id: `demo-${demoCount}`, ...overrides });
 }
 
 const LONG = "Sunday sunrise loop through the Western Ghats with breakfast at the top and a long scenic way back";
@@ -80,8 +77,21 @@ function EmptyFor({ screen }: { screen: Screen }) {
 }
 
 function DiscoverPreview({ long }: { long: boolean }) {
+  const router = useRouter();
   const [search, setSearch] = useState("");
   const [when, setWhen] = useState("all");
+  // Request / Cancel really toggle here: a short "sending" spin, then the new state.
+  const [requests, setRequests] = useState<Record<string, "none" | "busy" | "pending">>({ "demo-b": "pending" });
+  const openMap = (id: string) => router.push({ pathname: "/rides/[id]/map", params: { id } });
+  const [shownPending, setShownPending] = useState<Record<string, boolean>>({ "demo-b": true });
+  const toggle = (id: string) => {
+    const next = requests[id] === "pending" ? "none" : "pending";
+    setTimeout(() => setShownPending((current) => ({ ...current, [id]: next === "pending" })), 700);
+    setRequests((current) => ({ ...current, [id]: "busy" }));
+    setTimeout(() => { setRequests((current) => ({ ...current, [id]: next })); if (next === "pending") haptic.success(); }, 700);
+  };
+  const stateOf = (id: string) => shownPending[id] ? { id: "r", rideId: id, status: "pending" as const } : undefined;
+  const cardProps = (id: string) => ({ onViewMap: () => openMap(id), onRequestSpot: () => toggle(id), onCancelRequest: () => toggle(id), actionPending: requests[id] === "busy", requestState: stateOf(id) });
   return <>
     <TitleRow title="Rides" />
     <View style={styles.location}><MapPin color={colors.accentDeep} size={18} /><Text style={styles.locationText}>Set your location</Text></View>
@@ -89,20 +99,21 @@ function DiscoverPreview({ long }: { long: boolean }) {
     <FilterChips value={when} onChange={setWhen} options={[{ key: "all", label: "All" }, { key: "today", label: "Today" }, { key: "week", label: "This week" }, { key: "weekend", label: "Weekend" }]} />
     <View style={styles.list}>
       <SectionLabel>Request (default)</SectionLabel>
-      <RideCard ride={ride(long ? { title: LONG, route: `${LONG} → ${LONG}` } : { title: "Coorg weekend run" })} bannerUri={banner("coorg")} onViewMap={() => undefined} onViewDetails={() => undefined} onRequestSpot={() => undefined} onCancelRequest={() => undefined} />
+      <RideCard ride={ride(long ? { id: "demo-a", title: LONG, route: `${LONG} → ${LONG}` } : { id: "demo-a", title: "Coorg weekend run" })} bannerUri={banner("coorg")} {...cardProps("demo-a")} />
       <SectionLabel>Request pending</SectionLabel>
-      <RideCard ride={ride({ title: "Nandi Hills sunrise" })} bannerUri={banner("nandi")} requestState={{ id: "r", rideId: "x", status: "pending" }} onViewMap={() => undefined} onRequestSpot={() => undefined} onCancelRequest={() => undefined} />
+      <RideCard ride={ride({ id: "demo-b", title: "Nandi Hills sunrise" })} bannerUri={banner("nandi")} {...cardProps("demo-b")} />
       <SectionLabel>Confirmed</SectionLabel>
-      <RideCard ride={ride({ title: "Hulimangala weekend loop" })} requestState={{ id: "r", rideId: "x", status: "approved" }} onViewMap={() => undefined} />
+      <RideCard ride={ride({ title: "Hulimangala weekend loop" })} requestState={{ id: "r", rideId: "x", status: "approved" }} onViewMap={() => router.push({ pathname: "/rides/[id]/map", params: { id: "demo-map" } })} />
       <SectionLabel>You host · Live now</SectionLabel>
-      <RideCard ride={ride({ title: "Sunday sunrise ride", status: "started" })} bannerUri={banner("sunrise")} viewerIsOwner onViewMap={() => undefined} />
+      <RideCard ride={ride({ title: "Sunday sunrise ride", status: "started" })} bannerUri={banner("sunrise")} viewerIsOwner onViewMap={() => router.push({ pathname: "/rides/[id]/map", params: { id: "demo-map" } })} />
       <SectionLabel>Button busy / error</SectionLabel>
-      <RideCard ride={ride({ title: "Malshej ghat dawn ride" })} bannerUri={banner("ghat")} actionPending actionError="Couldn’t send your request. Try again." onViewMap={() => undefined} onRequestSpot={() => undefined} />
+      <RideCard ride={ride({ title: "Malshej ghat dawn ride" })} bannerUri={banner("ghat")} actionPending actionError="Couldn’t send your request. Try again." onViewMap={() => router.push({ pathname: "/rides/[id]/map", params: { id: "demo-map" } })} onRequestSpot={() => undefined} />
     </View>
   </>;
 }
 
 function MyRidesPreview({ long }: { long: boolean }) {
+  const router = useRouter();
   const [tab, setTab] = useState("Active");
   return <>
     <TitleRow title="My rides" />
@@ -111,10 +122,10 @@ function MyRidesPreview({ long }: { long: boolean }) {
     </View>
     <SegmentedControl value={tab} onChange={setTab} options={[{ key: "Active", label: "Active" }, { key: "Requests", label: "Requests", count: 1 }, { key: "Past", label: "Past" }, { key: "Admins", label: "Admin" }]} style={styles.gap} />
     <View style={styles.list}>
-      <RideCard variant="compact" ride={ride({ title: long ? LONG : "Bengaluru to Coorg" })} bannerUri={banner("hills")} chips={[{ label: "Confirmed", tone: "green" }, { label: "Admin", tone: "grey" }]} onViewMap={() => undefined} />
-      <RideCard variant="compact" ride={ride({})} bannerUri={banner("sunset")} chips={[{ label: "Pending", tone: "amber" }]} onViewMap={() => undefined} />
-      <RideCard variant="compact" ride={ride({ title: "Night ride to Nandi", status: "started" })} chips={[{ label: "Live", tone: "live" }, { label: "Host", tone: "grey" }]} onViewMap={() => undefined} />
-      <RideCard variant="compact" ride={ride({ title: "Old ride", status: "cancelled" })} chips={[{ label: "Cancelled", tone: "red" }]} onViewMap={() => undefined} />
+      <RideCard variant="compact" ride={ride({ title: long ? LONG : "Bengaluru to Coorg" })} bannerUri={banner("hills")} chips={[{ label: "Confirmed", tone: "green" }, { label: "Admin", tone: "grey" }]} onViewMap={() => router.push({ pathname: "/rides/[id]/map", params: { id: "demo-map" } })} />
+      <RideCard variant="compact" ride={ride({})} bannerUri={banner("sunset")} chips={[{ label: "Pending", tone: "amber" }]} onViewMap={() => router.push({ pathname: "/rides/[id]/map", params: { id: "demo-map" } })} />
+      <RideCard variant="compact" ride={ride({ title: "Night ride to Nandi", status: "started" })} chips={[{ label: "Live", tone: "live" }, { label: "Host", tone: "grey" }]} onViewMap={() => router.push({ pathname: "/rides/[id]/map", params: { id: "demo-map" } })} />
+      <RideCard variant="compact" ride={ride({ title: "Old ride", status: "cancelled" })} chips={[{ label: "Cancelled", tone: "red" }]} onViewMap={() => router.push({ pathname: "/rides/[id]/map", params: { id: "demo-map" } })} />
     </View>
   </>;
 }
@@ -207,13 +218,13 @@ const styles = StyleSheet.create({
   loader: { marginTop: 60 },
   titleRow: { paddingHorizontal: 20, paddingVertical: 10, flexDirection: "row", alignItems: "center", gap: 10 },
   largeTitle: { flex: 1, color: colors.ink, fontSize: 34, fontWeight: "800", letterSpacing: -0.6 },
-  bell: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: "#E9EEE7" },
+  bell: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: colors.track },
   location: { marginHorizontal: 20, marginBottom: 14, flexDirection: "row", alignItems: "center", gap: 6 },
   locationText: { color: colors.ink, fontSize: 10, fontWeight: "500" },
   gap: { marginBottom: 14 },
   list: { gap: 14, paddingHorizontal: 16, paddingTop: 16 },
   stats: { marginHorizontal: 16, marginBottom: 16, flexDirection: "row", gap: 10 },
-  stat: { flex: 1, minHeight: 92, alignItems: "center", justifyContent: "center", gap: 2, borderRadius: 18, backgroundColor: "#E9EEE7" },
+  stat: { flex: 1, minHeight: 92, alignItems: "center", justifyContent: "center", gap: 2, borderRadius: 18, backgroundColor: colors.track },
   statValue: { color: colors.ink, fontSize: 30, fontWeight: "800" },
   statLabel: { color: colors.muted, fontSize: 10, fontWeight: "500" },
   row: { minHeight: 84, paddingVertical: 12, flexDirection: "row", alignItems: "center", gap: 14 },

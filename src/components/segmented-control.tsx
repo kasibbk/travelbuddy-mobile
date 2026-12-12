@@ -26,7 +26,7 @@ export function SegmentedControl<T extends string>({ options, value, onChange, s
 }
 
 const styles = StyleSheet.create({
-  track: { marginHorizontal: 16, padding: 4, flexDirection: "row", gap: 2, borderRadius: 16, backgroundColor: "#E9EEE7" },
+  track: { marginHorizontal: 16, padding: 4, flexDirection: "row", gap: 2, borderRadius: 16, backgroundColor: colors.track },
   segment: { flex: 1, minHeight: 40, paddingHorizontal: 6, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, borderRadius: 12 },
   segmentActive: { backgroundColor: colors.surface, shadowColor: "#14302A", shadowOpacity: 0.08, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 2 },
   label: { color: colors.muted, fontSize: 10, fontWeight: "600" },

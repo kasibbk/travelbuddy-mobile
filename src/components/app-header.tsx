@@ -96,7 +96,7 @@ const styles = StyleSheet.create({
   titleRow: { flexDirection: "row", alignItems: "center", gap: 12 },
   title: { flex: 1, color: colors.ink, fontSize: 34, fontWeight: "800", letterSpacing: -0.6 },
   actions: { flexDirection: "row", alignItems: "center", gap: 10 },
-  iconButton: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: "#E9EEE7" },
+  iconButton: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: colors.track },
   pressed: { opacity: 0.6 },
   notificationBadge: { position: "absolute", top: 4, right: 3, minWidth: 17, height: 17, paddingHorizontal: 4, borderRadius: 9, alignItems: "center", justifyContent: "center", backgroundColor: colors.orange, borderWidth: 2, borderColor: colors.paper },
   notificationBadgeText: { color: colors.onBadge, fontSize: 7, fontWeight: "800" },

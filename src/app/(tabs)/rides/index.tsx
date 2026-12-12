@@ -200,7 +200,7 @@ function Stat({ value, label, onPress }: { value: string; label: string; onPress
 
 const styles = StyleSheet.create({
   stats: { marginHorizontal: 16, marginBottom: 16, flexDirection: "row", gap: 10 },
-  stat: { flex: 1, minHeight: 92, paddingVertical: 14, alignItems: "center", justifyContent: "center", gap: 2, borderRadius: 18, backgroundColor: "#E9EEE7" }, statValue: { color: colors.ink, fontSize: 30, fontWeight: "800", fontVariant: ["tabular-nums"] }, statLabel: { color: colors.muted, fontSize: 10, fontWeight: "500" },
+  stat: { flex: 1, minHeight: 92, paddingVertical: 14, alignItems: "center", justifyContent: "center", gap: 2, borderRadius: 18, backgroundColor: colors.track }, statValue: { color: colors.ink, fontSize: 30, fontWeight: "800", fontVariant: ["tabular-nums"] }, statLabel: { color: colors.muted, fontSize: 10, fontWeight: "500" },
   segments: { marginBottom: 16 },
   tabs: { marginHorizontal: 20, marginBottom: 14, padding: 3, borderRadius: 16, backgroundColor: "#EAEEE6", flexDirection: "row" },
   tab: { flex: 1, minHeight: 34, borderRadius: 14, alignItems: "center", justifyContent: "center" }, activeTab: { backgroundColor: colors.surface }, tabText: { color: colors.muted, fontSize: 8, fontWeight: "600" }, activeTabText: { color: colors.forest, fontWeight: "800" },
