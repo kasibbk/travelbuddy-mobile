@@ -90,16 +90,16 @@ export default function TabLayout() {
       screenOptions={{ headerShown: false }}
     >
       <Tabs.Screen name="discover" options={{ title: "Discover" }} />
-      <Tabs.Screen name="rides" options={{ title: "My rides" }} />
-      <Tabs.Screen name="friends" options={{ title: "Friends" }} />
-      <Tabs.Screen name="messages" options={{ title: "Messages" }} />
+      <Tabs.Screen name="rides/index" options={{ title: "My rides" }} />
+      <Tabs.Screen name="friends/index" options={{ title: "Friends" }} />
+      <Tabs.Screen name="messages/index" options={{ title: "Messages" }} />
     </Tabs>
   );
 }
 
 const styles = StyleSheet.create({
   activeRideBanner: { position: "absolute", left: 16, right: 16, minHeight: 66, paddingHorizontal: 12, paddingVertical: 9, borderRadius: 18, flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: colors.forest },
-  activeRideIcon: { width: 36, height: 36, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: colors.paleGreen },
+  activeRideIcon: { width: 36, height: 36, borderRadius: 20, alignItems: "center", justifyContent: "center", backgroundColor: colors.paleGreen },
   activeRideCopy: { flex: 1, minWidth: 0, gap: 1 },
   activeRideEyebrow: { flexDirection: "row", alignItems: "center", gap: 5 },
   liveDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.lime },

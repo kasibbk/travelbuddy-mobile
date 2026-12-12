@@ -17,7 +17,8 @@ export function FloatingTabBar({ state, emitter, navigateToTab, tabs }: TabBarPr
   return <View pointerEvents="box-none" style={[styles.wrap, { bottom, right: barRight }]}>
     <View accessibilityRole="tablist" style={styles.bar}>
       {state.routes.map((route, index) => {
-        const meta = tabs[route.name];
+        // Folder tabs are named like "rides/index", so match on the first segment.
+        const meta = tabs[route.name] ?? tabs[route.name.split("/")[0]];
         if (!meta) return null;
         const focused = state.index === index;
         const { Icon, label, count = 0 } = meta;

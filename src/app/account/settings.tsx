@@ -191,6 +191,14 @@ export default function AccountSettingsScreen() {
         </View>
       </View>
 
+      {__DEV__ && <>
+        <Text style={styles.sectionTitle}>Developer</Text>
+        <Pressable accessibilityRole="button" onPress={() => { haptic.light(); router.push("/debug/gallery"); }} style={styles.actionCard}>
+          <Text style={styles.settingTitle}>Screen gallery</Text>
+          <Text style={styles.settingDetail}>Every screen in each state (with data, empty, loading, error, long text), plus buttons, chips and vibrations. Only shown in development builds.</Text>
+        </Pressable>
+      </>}
+
       <Text style={styles.sectionTitle}>Blocked users</Text>
       <View style={styles.actionCard}>
         {blocked.length === 0 ? <Text style={styles.settingDetail}>You haven’t blocked anyone. Blocked users can still see you and your rides, but their direct messages, friend requests and join requests aren’t delivered to you.</Text> : blocked.map((user) => (
@@ -243,7 +251,7 @@ const styles = StyleSheet.create({
   eyebrow: { color: colors.leaf, fontSize: 8, fontWeight: "800", letterSpacing: 0.7 },
   title: { marginTop: 7, color: colors.ink, fontFamily: "Georgia", fontSize: 27, fontWeight: "500" },
   subtitle: { maxWidth: 300, marginTop: 6, color: colors.muted, fontSize: 10, lineHeight: 15 },
-  accountCard: { marginTop: 20, paddingHorizontal: 14, paddingTop: 14, paddingBottom: 10, borderWidth: 1, borderColor: colors.line, borderRadius: 12, backgroundColor: colors.surface },
+  accountCard: { marginTop: 20, paddingHorizontal: 14, paddingTop: 14, paddingBottom: 10, borderWidth: 1, borderColor: colors.line, borderRadius: 20, backgroundColor: colors.surface },
   cardHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   fieldLabel: { color: colors.muted, fontSize: 7, fontWeight: "800", letterSpacing: 0.7 },
   email: { marginTop: 5, color: colors.ink, fontSize: 10, fontWeight: "700" },
@@ -253,38 +261,38 @@ const styles = StyleSheet.create({
   settingTitle: { color: colors.ink, fontSize: 9, fontWeight: "700" },
   settingDetail: { marginTop: 4, color: colors.muted, fontSize: 8, lineHeight: 13 },
   fontList: { marginTop: 10, gap: 8 },
-  scaleRow: { marginTop: 12, padding: 4, flexDirection: "row", gap: 4, borderRadius: 12, backgroundColor: colors.paleGreen },
-  scaleOption: { flex: 1, minHeight: 38, alignItems: "center", justifyContent: "center", borderRadius: 9 },
+  scaleRow: { marginTop: 12, padding: 4, flexDirection: "row", gap: 4, borderRadius: 20, backgroundColor: colors.paleGreen },
+  scaleOption: { flex: 1, minHeight: 38, alignItems: "center", justifyContent: "center", borderRadius: 16 },
   scaleOptionActive: { backgroundColor: colors.surface, shadowColor: "#14302A", shadowOpacity: 0.08, shadowRadius: 4, shadowOffset: { width: 0, height: 1 }, elevation: 1 },
   scaleLabel: { color: colors.muted, fontSize: 10, fontWeight: "600" },
   scaleLabelActive: { color: colors.forest, fontWeight: "700" },
-  fontRow: { minHeight: 62, paddingHorizontal: 12, paddingVertical: 10, flexDirection: "row", alignItems: "center", gap: 8, borderWidth: 1, borderColor: colors.line, borderRadius: 9, backgroundColor: colors.surface },
+  fontRow: { minHeight: 62, paddingHorizontal: 12, paddingVertical: 10, flexDirection: "row", alignItems: "center", gap: 8, borderWidth: 1, borderColor: colors.line, borderRadius: 16, backgroundColor: colors.surface },
   fontRowActive: { borderColor: colors.forest, backgroundColor: colors.paleGreen },
   fontSample: { color: colors.ink, fontFamily: "Georgia", fontSize: 20 },
   fontName: { marginTop: 3, color: colors.muted, fontSize: 10, fontWeight: "600" },
-  smallButton: { minWidth: 54, minHeight: 31, alignItems: "center", justifyContent: "center", borderRadius: 7, backgroundColor: colors.paleGreen },
+  smallButton: { minWidth: 54, minHeight: 31, alignItems: "center", justifyContent: "center", borderRadius: 14, backgroundColor: colors.paleGreen },
   smallButtonText: { color: colors.forest, fontSize: 8, fontWeight: "800" },
   sectionTitle: { marginTop: 22, marginBottom: 9, color: colors.ink, fontSize: 11, fontWeight: "800" },
-  actionCard: { marginBottom: 9, padding: 13, borderWidth: 1, borderColor: colors.line, borderRadius: 10, backgroundColor: colors.surface },
+  actionCard: { marginBottom: 9, padding: 13, borderWidth: 1, borderColor: colors.line, borderRadius: 18, backgroundColor: colors.surface },
   actionHeader: { flexDirection: "row", alignItems: "center", gap: 8 },
-  secondaryAction: { minHeight: 35, marginTop: 11, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: colors.line, borderRadius: 7 },
+  secondaryAction: { minHeight: 35, marginTop: 11, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: colors.line, borderRadius: 14 },
   secondaryActionText: { color: colors.forest, fontSize: 8, fontWeight: "800" },
-  deleteAction: { minHeight: 35, marginTop: 11, alignItems: "center", justifyContent: "center", borderRadius: 7, backgroundColor: "#FBF0EC" },
+  deleteAction: { minHeight: 35, marginTop: 11, alignItems: "center", justifyContent: "center", borderRadius: 14, backgroundColor: "#FBF0EC" },
   deleteActionText: { color: "#A25743", fontSize: 8, fontWeight: "800" },
   notice: { marginTop: 6, color: colors.forest, fontSize: 8, lineHeight: 13 },
   error: { color: "#A25743", fontSize: 8, lineHeight: 13 },
-  signOut: { minHeight: 44, marginTop: 9, paddingHorizontal: 12, borderWidth: 1, borderColor: "#EADFD8", borderRadius: 9, backgroundColor: "#FBF7F4", flexDirection: "row", alignItems: "center", gap: 8 },
+  signOut: { minHeight: 44, marginTop: 9, paddingHorizontal: 12, borderWidth: 1, borderColor: "#EADFD8", borderRadius: 16, backgroundColor: "#FBF7F4", flexDirection: "row", alignItems: "center", gap: 8 },
   signOutText: { color: "#9B684F", fontSize: 10, fontWeight: "700" },
   modalBackdrop: { flex: 1, justifyContent: "center", padding: 20, backgroundColor: "rgba(18, 29, 24, 0.48)" },
-  modalCard: { gap: 10, padding: 17, borderRadius: 12, backgroundColor: colors.surface },
+  modalCard: { gap: 10, padding: 17, borderRadius: 20, backgroundColor: colors.surface },
   modalTitle: { color: colors.ink, fontFamily: "Georgia", fontSize: 21 },
   modalCopy: { color: colors.muted, fontSize: 9, lineHeight: 14 },
   modalLabel: { marginTop: 3, color: colors.muted, fontSize: 7, fontWeight: "800", letterSpacing: 0.6 },
-  modalInput: { minHeight: 39, paddingHorizontal: 10, borderWidth: 1, borderColor: colors.line, borderRadius: 7, backgroundColor: "#FDFEFB", color: colors.ink, fontSize: 10 },
+  modalInput: { minHeight: 39, paddingHorizontal: 10, borderWidth: 1, borderColor: colors.line, borderRadius: 14, backgroundColor: "#FDFEFB", color: colors.ink, fontSize: 10 },
   modalActions: { flexDirection: "row", justifyContent: "flex-end", gap: 8, marginTop: 4 },
-  cancelButton: { minHeight: 38, minWidth: 75, alignItems: "center", justifyContent: "center", borderRadius: 7, backgroundColor: "#EEF0EA" },
+  cancelButton: { minHeight: 38, minWidth: 75, alignItems: "center", justifyContent: "center", borderRadius: 14, backgroundColor: "#EEF0EA" },
   cancelText: { color: colors.ink, fontSize: 8, fontWeight: "700" },
-  confirmButton: { minHeight: 38, minWidth: 100, alignItems: "center", justifyContent: "center", paddingHorizontal: 9, borderRadius: 7, backgroundColor: colors.forest },
+  confirmButton: { minHeight: 38, minWidth: 100, alignItems: "center", justifyContent: "center", paddingHorizontal: 9, borderRadius: 14, backgroundColor: colors.forest },
   confirmDelete: { backgroundColor: "#A25743" },
   confirmText: { color: colors.surface, fontSize: 8, fontWeight: "800" },
 });

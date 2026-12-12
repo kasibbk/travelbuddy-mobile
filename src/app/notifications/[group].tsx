@@ -97,7 +97,7 @@ const styles = StyleSheet.create({
   error: { marginHorizontal: 18, marginTop: 10, color: "#9B493C", fontSize: 9 },
   loader: { marginTop: 30 },
   list: { padding: 15, gap: 8 },
-  item: { minHeight: 77, padding: 12, borderWidth: 1, borderColor: colors.line, borderRadius: 10, backgroundColor: colors.surface, flexDirection: "row", alignItems: "flex-start", gap: 9 },
+  item: { minHeight: 77, padding: 12, borderWidth: 1, borderColor: colors.line, borderRadius: 18, backgroundColor: colors.surface, flexDirection: "row", alignItems: "flex-start", gap: 9 },
   unreadItem: { borderColor: "#DCE6D1", backgroundColor: "#F9FBF6" },
   unreadMark: { width: 7, height: 7, marginTop: 4, borderRadius: 4, backgroundColor: "transparent" },
   unreadMarkActive: { backgroundColor: colors.orange },

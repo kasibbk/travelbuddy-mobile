@@ -43,7 +43,7 @@ export function DateTimeField({ label, mode, value, onChange }: DateTimeFieldPro
         minHeight: 43,
         padding: "0 12px",
         border: `1px solid ${colors.line}`,
-        borderRadius: 8,
+        borderRadius: 14,
         backgroundColor: colors.surface,
         color: colors.ink,
         fontSize: 12,

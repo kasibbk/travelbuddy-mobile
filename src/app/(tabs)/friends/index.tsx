@@ -5,6 +5,8 @@ import { AppText as Text, AppTextInput as TextInput } from "../../../components/
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { AppHeader } from "../../../components/app-header";
 import { SegmentedControl } from "../../../components/segmented-control";
+import { SearchField } from "../../../components/ui";
+import { haptic } from "../../../lib/haptics";
 
 import { Avatar } from "../../../components/avatar";
 import { EmptyState } from "../../../components/empty-state";
@@ -212,14 +214,14 @@ export default function FriendsScreen() {
       </View>
       {!!liveSharingError && <Text accessibilityRole="alert" style={styles.liveSharingError}>{liveSharingError}</Text>}
     </View>}
+    <SearchField value={query} onChangeText={setQuery} placeholder={tab === "Search" ? "Search public profiles worldwide" : tab === "Nearby" ? "Filter nearby riders" : "Search friends"} style={styles.searchField} />
     <SegmentedControl style={styles.segments} value={tab} onChange={setTab} options={[
       { key: "Nearby", label: "Nearby" },
       { key: "Search", label: "Search" },
       { key: "Friends", label: "Friends" },
       { key: "Requests", label: "Requests", count: friendRequests.filter((friend) => friend.status === "pending").length },
     ]} />
-    <View style={styles.search}><Search color={colors.subtle} size={16} /><TextInput value={query} onChangeText={setQuery} maxLength={80} placeholder={tab === "Search" ? "Search public profiles worldwide" : tab === "Nearby" ? "Filter nearby riders" : "Search friends"} placeholderTextColor={colors.subtle} style={styles.searchInput} /></View>
-    <View style={styles.listHeader}><Text style={styles.eyebrow}>{tab === "Nearby" ? "RIDERS NEAR YOUR LOCATION" : tab === "Search" ? "PUBLIC PROFILES" : tab === "Friends" ? "ACCEPTED FRIENDS" : "PENDING FRIEND REQUESTS"}</Text><Text style={styles.count}>{tab === "Search" ? searchLoading ? "…" : searchResults.length : loading ? "…" : people.length}</Text></View>
+    <View style={styles.listHeader}><Text style={styles.eyebrow}>{tab === "Nearby" ? "Riders near you" : tab === "Search" ? "Public profiles" : tab === "Friends" ? "Your friends" : "Friend requests"}</Text><Text style={styles.count}>{tab === "Search" ? searchLoading ? "…" : searchResults.length : loading ? "…" : people.length}</Text></View>
     {tab === "Search" ? query.trim().length < 2
       ? <EmptyState icon={Search} title="Search all public profiles" description="Enter at least 2 characters to search riders worldwide." />
       : searchLoading ? <ActivityIndicator color={colors.leaf} style={styles.loader} />
@@ -232,12 +234,12 @@ export default function FriendsScreen() {
             ? relationship.direction === "outgoing" ? "Request sent" : "Respond in Requests"
             : null;
         return <View style={styles.personCard} key={person.id}>
-          <Avatar initials={person.name.split(/\s+/).map((part) => part[0]).join("").slice(0, 2).toUpperCase()} imageUrl={getImagePublicUrl("profile-images", person.avatarPath)} size={38} />
+          <Avatar initials={person.name.split(/\s+/).map((part) => part[0]).join("").slice(0, 2).toUpperCase()} imageUrl={getImagePublicUrl("profile-images", person.avatarPath)} size={52} />
           <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: "/users/[id]", params: { id: person.id } })} style={styles.personInfo}>
             <Text style={styles.personName}>{person.name}</Text><Text style={styles.personNote}>Public profile</Text>
             {!!actionErrors[person.id] && <Text accessibilityRole="alert" style={styles.actionError}>{actionErrors[person.id]}</Text>}
           </Pressable>
-          {status ? <Text style={styles.statusText}>{status}</Text> : <Pressable accessibilityLabel={`Send friend request to ${person.name}`} disabled={!!busyKey} onPress={() => sendRequest(person)} style={[styles.actionButton, styles.addButton, !!busyKey && styles.actionDisabled]}>{busyKey === person.id ? <ActivityIndicator size="small" color={colors.forest} /> : <UserPlus color={colors.forest} size={15} />}</Pressable>}
+          {status ? <Text style={styles.statusText}>{status}</Text> : <Pressable accessibilityLabel={`Send friend request to ${person.name}`} disabled={!!busyKey} onPress={() => { haptic.light(); sendRequest(person); }} style={[styles.actionButton, styles.addButton, !!busyKey && styles.actionDisabled]}>{busyKey === person.id ? <ActivityIndicator size="small" color={colors.forest} /> : <Text style={styles.addText}>Add</Text>}</Pressable>}
         </View>;
       })}</View> : <EmptyState icon={Users} title="No matching profiles" description="Try a different name. Only riders with public discovery enabled appear in search." />
       : loading ? <ActivityIndicator color={colors.leaf} style={styles.loader} /> : error ? <EmptyState icon={Users} title="Riders couldn’t load" description={error} /> : people.length ? <View style={styles.peopleList}>{people.map((person) => {
@@ -248,23 +250,25 @@ export default function FriendsScreen() {
       const status = isNearby ? relationship?.status === "accepted" ? "Friend" : relationship?.status === "pending" ? relationship.direction === "outgoing" ? "Request sent" : "Respond in Requests" : "Nearby" : detail;
       const actionKey = isNearby ? person.id : person.id;
       return <View style={styles.personCard} key={person.id}>
-        <Avatar initials={initials} imageUrl={getImagePublicUrl("profile-images", person.avatarPath)} size={38} />
+        <Avatar initials={initials} imageUrl={getImagePublicUrl("profile-images", person.avatarPath)} size={52} />
         <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: "/users/[id]", params: { id: isNearby ? person.id : person.otherUserId } })} style={styles.personInfo}><Text style={styles.personName}>{person.name}</Text><Text style={styles.personNote}>{detail}</Text>{!!actionErrors[actionKey] && <Text accessibilityRole="alert" style={styles.actionError}>{actionErrors[actionKey]}</Text>}</Pressable>
-        {tab === "Nearby" && isNearby && (!relationship || relationship.status === "declined") ? <Pressable accessibilityLabel={`Send friend request to ${person.name}`} disabled={!!busyKey} onPress={() => sendRequest(person)} style={[styles.actionButton, styles.addButton, !!busyKey && styles.actionDisabled]}>{busyKey === person.id ? <ActivityIndicator size="small" color={colors.forest} /> : <UserPlus color={colors.forest} size={15} />}</Pressable> : tab === "Requests" && !isNearby && person.direction === "incoming" ? <View style={styles.actions}><Pressable accessibilityLabel={`Accept friend request from ${person.name}`} disabled={!!busyKey} onPress={() => answerRequest(person, true)} style={[styles.actionButton, styles.acceptButton, !!busyKey && styles.actionDisabled]}>{busyKey === person.id ? <ActivityIndicator size="small" color={colors.forest} /> : <Check color={colors.forest} size={16} />}</Pressable><Pressable accessibilityLabel={`Decline friend request from ${person.name}`} disabled={!!busyKey} onPress={() => answerRequest(person, false)} style={[styles.actionButton, styles.declineButton, !!busyKey && styles.actionDisabled]}><X color="#9B684F" size={15} /></Pressable></View> : tab === "Friends" && !isNearby ? <Pressable accessibilityLabel={`Message ${person.name}`} disabled={!!busyKey} onPress={() => openChat(person)} style={[styles.actionButton, styles.chatButton, !!busyKey && styles.actionDisabled]}>{busyKey === person.id ? <ActivityIndicator size="small" color={colors.forest} /> : <MessageCircle color={colors.forest} size={15} />}</Pressable> : <Text style={styles.statusText}>{status}</Text>}
+        {tab === "Nearby" && isNearby && (!relationship || relationship.status === "declined") ? <Pressable accessibilityLabel={`Send friend request to ${person.name}`} disabled={!!busyKey} onPress={() => { haptic.light(); sendRequest(person); }} style={[styles.actionButton, styles.addButton, !!busyKey && styles.actionDisabled]}>{busyKey === person.id ? <ActivityIndicator size="small" color={colors.forest} /> : <Text style={styles.addText}>Add</Text>}</Pressable> : tab === "Requests" && !isNearby && person.direction === "incoming" ? <View style={styles.actions}><Pressable accessibilityLabel={`Accept friend request from ${person.name}`} disabled={!!busyKey} onPress={() => { haptic.success(); answerRequest(person, true); }} style={[styles.actionButton, styles.acceptButton, !!busyKey && styles.actionDisabled]}>{busyKey === person.id ? <ActivityIndicator size="small" color={colors.forest} /> : <Check color={colors.forest} size={16} />}</Pressable><Pressable accessibilityLabel={`Decline friend request from ${person.name}`} disabled={!!busyKey} onPress={() => { haptic.warning(); answerRequest(person, false); }} style={[styles.actionButton, styles.declineButton, !!busyKey && styles.actionDisabled]}><X color="#9B684F" size={15} /></Pressable></View> : tab === "Friends" && !isNearby ? <Pressable accessibilityLabel={`Message ${person.name}`} disabled={!!busyKey} onPress={() => openChat(person)} style={[styles.actionButton, styles.chatButton, !!busyKey && styles.actionDisabled]}>{busyKey === person.id ? <ActivityIndicator size="small" color={colors.forest} /> : <MessageCircle color={colors.forest} size={15} />}</Pressable> : <Text style={styles.statusText}>{status}</Text>}
       </View>;
     })}</View> : <EmptyState icon={tab === "Nearby" ? MapPin : Users} title={tab === "Nearby" ? "No nearby riders yet" : tab === "Friends" ? "No friends yet" : "No pending requests"} description={tab === "Nearby" ? "Nearby suggestions use live location. Turn on Nearby discovery in your profile to appear for other riders." : tab === "Friends" ? "Accepted friend connections will appear here." : "Incoming and outgoing requests involving your account will appear here."} />}
   </PageShell>;
 }
 
 const styles = StyleSheet.create({
-  locationCard: { marginHorizontal: 16, marginBottom: 16, padding: 12, borderRadius: 11, backgroundColor: "#E4EFE6", flexDirection: "row", alignItems: "center", gap: 10 },
+  locationCard: { marginHorizontal: 16, marginBottom: 16, padding: 14, borderRadius: 22, backgroundColor: "#E4EFE6", flexDirection: "row", alignItems: "center", gap: 12 },
   liveLocationCard: { flexDirection: "column", alignItems: "stretch" },
   liveSharingRow: { width: "100%", flexDirection: "row", alignItems: "center", gap: 10 },
-  locationIcon: { width: 32, height: 32, borderRadius: 9, alignItems: "center", justifyContent: "center", backgroundColor: "#F8F9F3" }, locationCopy: { flex: 1, gap: 3 }, locationTitle: { color: colors.ink, fontSize: 10, fontWeight: "700" }, locationSubtitle: { color: colors.muted, fontSize: 8 },
+  locationIcon: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", backgroundColor: "#F8F9F3" }, locationCopy: { flex: 1, gap: 3 }, locationTitle: { color: colors.ink, fontSize: 12, fontWeight: "700" }, locationSubtitle: { color: colors.muted, fontSize: 10 },
   liveSharingError: { marginTop: 7, color: "#9B493C", fontSize: 9, lineHeight: 13 },
-  segments: { marginBottom: 14 },
+  segments: { marginBottom: 18 },
+  searchField: { marginBottom: 14 },
+  addText: { color: colors.forest, fontSize: 11, fontWeight: "700" },
   tabs: { marginHorizontal: 20, marginBottom: 12, borderBottomWidth: 1, borderBottomColor: colors.line, flexDirection: "row", justifyContent: "space-between", gap: 12 }, tab: { paddingBottom: 9 }, tabActive: { borderBottomWidth: 2, borderBottomColor: colors.forest }, tabText: { color: colors.muted, fontSize: 10, fontWeight: "600" }, tabTextActive: { color: colors.forest, fontWeight: "800" },
-  search: { height: 39, marginHorizontal: 16, marginBottom: 18, paddingHorizontal: 11, borderWidth: 1, borderColor: colors.line, borderRadius: 8, backgroundColor: colors.surface, flexDirection: "row", alignItems: "center", gap: 8 }, searchInput: { flex: 1, color: colors.ink, fontSize: 10 },
-  listHeader: { marginHorizontal: 20, marginBottom: 7, flexDirection: "row", justifyContent: "space-between", alignItems: "center" }, eyebrow: { color: colors.muted, fontSize: 7, fontWeight: "800", letterSpacing: 0.7 }, count: { color: colors.subtle, fontSize: 8 },
-  peopleList: { marginHorizontal: 16, paddingHorizontal: 12, borderWidth: 1, borderColor: colors.line, borderRadius: 11, backgroundColor: colors.surface }, personCard: { minHeight: 66, borderBottomWidth: 1, borderBottomColor: "#EDF1E9", flexDirection: "row", alignItems: "center", gap: 9 }, personInfo: { flex: 1, gap: 4 }, personName: { color: colors.ink, fontSize: 10, fontWeight: "700" }, personNote: { color: colors.muted, fontSize: 8 }, statusText: { color: colors.leaf, fontSize: 8, fontWeight: "700" }, actions: { flexDirection: "row", gap: 5 }, actionButton: { width: 30, height: 30, borderRadius: 8, alignItems: "center", justifyContent: "center" }, addButton: { backgroundColor: "#EAF0DF" }, acceptButton: { backgroundColor: "#EAF0DF" }, chatButton: { backgroundColor: "#EAF0DF" }, declineButton: { backgroundColor: "#FBF1EB" }, actionDisabled: { opacity: 0.55 }, actionError: { color: "#9B493C", fontSize: 7, lineHeight: 10 }, loader: { marginVertical: 22 },
+  search: { display: "none" }, searchInput: { flex: 1, color: colors.ink, fontSize: 10 },
+  listHeader: { marginHorizontal: 20, marginBottom: 10, flexDirection: "row", justifyContent: "space-between", alignItems: "center" }, eyebrow: { color: colors.muted, fontSize: 10, fontWeight: "600" }, count: { color: colors.subtle, fontSize: 10 },
+  peopleList: { marginHorizontal: 16, paddingHorizontal: 16, borderRadius: 24, backgroundColor: colors.surface }, personCard: { minHeight: 84, paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line, flexDirection: "row", alignItems: "center", gap: 14 }, personInfo: { flex: 1, gap: 4 }, personName: { color: colors.ink, fontSize: 13, fontWeight: "700" }, personNote: { marginTop: 2, color: colors.muted, fontSize: 10 }, statusText: { color: colors.muted, fontSize: 10, fontWeight: "500" }, actions: { flexDirection: "row", gap: 5 }, actionButton: { minWidth: 44, height: 40, paddingHorizontal: 16, borderRadius: 999, alignItems: "center", justifyContent: "center" }, addButton: { minWidth: 78, backgroundColor: colors.paleGreen }, acceptButton: { backgroundColor: colors.paleGreen }, chatButton: { backgroundColor: "#EAF0DF" }, declineButton: { backgroundColor: "#FBEDE8" }, actionDisabled: { opacity: 0.55 }, actionError: { color: "#9B493C", fontSize: 7, lineHeight: 10 }, loader: { marginVertical: 22 },
 });

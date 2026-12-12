@@ -5,6 +5,7 @@ import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
 import { AppText as Text } from "../../../components/app-text";
 import { AppHeader } from "../../../components/app-header";
 import { SegmentedControl } from "../../../components/segmented-control";
+import type { ChipTone } from "../../../components/ui";
 
 import { Avatar } from "../../../components/avatar";
 import { AssignRideAdminModal } from "../../../components/assign-ride-admin-modal";
@@ -176,11 +177,21 @@ export default function MyRidesScreen() {
         </View>;
       })}
     </View> : <EmptyState icon={ShieldCheck} title="No rides to manage" description="Upcoming rides you created will appear here for co-admin assignment." /> : visibleRides.length ? <View style={styles.rideList}>
-      {visibleRides.map((ride) => <RideCard key={ride.id} ride={ride} onViewDetails={() => router.push({ pathname: "/rides/[id]", params: { id: ride.id } })} onViewMap={() => router.push({ pathname: "/rides/[id]/map", params: { id: ride.id } })} />)}
+      {visibleRides.map((ride) => <RideCard key={ride.id} variant="compact" chips={rideChips(ride, userId)} ride={ride} onViewDetails={() => router.push({ pathname: "/rides/[id]", params: { id: ride.id } })} onViewMap={() => router.push({ pathname: "/rides/[id]/map", params: { id: ride.id } })} />)}
     </View> : <EmptyState icon={CalendarDays} title={tab === "Past" ? "No past rides yet" : "No active rides yet"} description="Rides you create, administer, or are approved to join will appear here." />}
 
     <AssignRideAdminModal visible={!!selectedAdminRide} ride={selectedAdminRide} friends={friends} admins={selectedAdminRide ? rideAdmins[selectedAdminRide.id] ?? [] : []} assignedBy={userId ?? ""} onClose={() => setAdminRideId("")} onAssigned={(friend) => selectedAdminRide && addAssignedFriend(selectedAdminRide.id, friend)} />
   </PageShell>;
+}
+
+function rideChips(ride: RideCardData, userId: string | null | undefined): { label: string; tone: ChipTone }[] {
+  const chips: { label: string; tone: ChipTone }[] = [];
+  if (ride.status === "started") chips.push({ label: "Live", tone: "live" });
+  else if (ride.status === "cancelled") chips.push({ label: "Cancelled", tone: "red" });
+  else if (ride.status === "completed" || ride.status === "expired") chips.push({ label: "Ended", tone: "grey" });
+  else chips.push({ label: "Confirmed", tone: "green" });
+  if (ride.creatorId === userId) chips.push({ label: "Host", tone: "grey" });
+  return chips;
 }
 
 function Stat({ value, label, onPress }: { value: string; label: string; onPress?: () => void }) {
@@ -191,13 +202,13 @@ const styles = StyleSheet.create({
   stats: { marginHorizontal: 16, marginBottom: 16, flexDirection: "row", gap: 10 },
   stat: { flex: 1, minHeight: 92, paddingVertical: 14, alignItems: "center", justifyContent: "center", gap: 2, borderRadius: 18, backgroundColor: "#E9EEE7" }, statValue: { color: colors.ink, fontSize: 30, fontWeight: "800", fontVariant: ["tabular-nums"] }, statLabel: { color: colors.muted, fontSize: 10, fontWeight: "500" },
   segments: { marginBottom: 16 },
-  tabs: { marginHorizontal: 20, marginBottom: 14, padding: 3, borderRadius: 9, backgroundColor: "#EAEEE6", flexDirection: "row" },
-  tab: { flex: 1, minHeight: 34, borderRadius: 7, alignItems: "center", justifyContent: "center" }, activeTab: { backgroundColor: colors.surface }, tabText: { color: colors.muted, fontSize: 8, fontWeight: "600" }, activeTabText: { color: colors.forest, fontWeight: "800" },
-  rideList: { gap: 12, paddingHorizontal: 16 },
-  requestPanel: { marginHorizontal: 16, padding: 15, borderWidth: 1, borderColor: colors.line, borderRadius: 12, backgroundColor: colors.surface },
+  tabs: { marginHorizontal: 20, marginBottom: 14, padding: 3, borderRadius: 16, backgroundColor: "#EAEEE6", flexDirection: "row" },
+  tab: { flex: 1, minHeight: 34, borderRadius: 14, alignItems: "center", justifyContent: "center" }, activeTab: { backgroundColor: colors.surface }, tabText: { color: colors.muted, fontSize: 8, fontWeight: "600" }, activeTabText: { color: colors.forest, fontWeight: "800" },
+  rideList: { gap: 18, paddingHorizontal: 16 },
+  requestPanel: { marginHorizontal: 16, padding: 15, borderWidth: 1, borderColor: colors.line, borderRadius: 20, backgroundColor: colors.surface },
   requestHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" }, eyebrow: { color: colors.muted, fontSize: 8, fontWeight: "800", letterSpacing: 0.8 }, panelTitle: { marginTop: 4, color: colors.ink, fontFamily: "Georgia", fontSize: 21 }, helper: { marginTop: 8, marginBottom: 11, color: colors.muted, fontSize: 9, lineHeight: 14 },
   requestRow: { minHeight: 57, borderTopWidth: 1, borderTopColor: colors.line, flexDirection: "row", alignItems: "center", gap: 8 }, requestInfo: { flex: 1, gap: 3 }, requestName: { color: colors.ink, fontSize: 10, fontWeight: "700" }, requestMessage: { color: colors.muted, fontSize: 7 }, requestError: { color: "#9B493C", fontSize: 7 },
-  decisionButton: { width: 32, height: 32, borderRadius: 8, alignItems: "center", justifyContent: "center" }, approveButton: { backgroundColor: "#EAF0DF" }, declineButton: { backgroundColor: "#FBF1EB" }, decisionDisabled: { opacity: 0.55 },
-  adminList: { gap: 10, paddingHorizontal: 16 }, adminRide: { padding: 13, borderWidth: 1, borderColor: colors.line, borderRadius: 10, backgroundColor: colors.surface }, adminRideHeader: { flexDirection: "row", alignItems: "center", gap: 8 }, adminRideCopy: { flex: 1, gap: 4 }, adminRideTitle: { color: colors.ink, fontSize: 11, fontWeight: "700" }, adminRideRoute: { color: colors.muted, fontSize: 8 }, adminRideMetrics: { marginTop: 8, color: colors.forest, fontSize: 8, fontWeight: "700" }, adminNames: { marginTop: 10, color: colors.muted, fontSize: 8, lineHeight: 13 }, assignButton: { minHeight: 35, marginTop: 10, borderRadius: 8, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 6, backgroundColor: colors.forest }, assignButtonText: { color: colors.surface, fontSize: 9, fontWeight: "700" },
+  decisionButton: { width: 32, height: 32, borderRadius: 14, alignItems: "center", justifyContent: "center" }, approveButton: { backgroundColor: "#EAF0DF" }, declineButton: { backgroundColor: "#FBF1EB" }, decisionDisabled: { opacity: 0.55 },
+  adminList: { gap: 10, paddingHorizontal: 16 }, adminRide: { padding: 13, borderWidth: 1, borderColor: colors.line, borderRadius: 18, backgroundColor: colors.surface }, adminRideHeader: { flexDirection: "row", alignItems: "center", gap: 8 }, adminRideCopy: { flex: 1, gap: 4 }, adminRideTitle: { color: colors.ink, fontSize: 11, fontWeight: "700" }, adminRideRoute: { color: colors.muted, fontSize: 8 }, adminRideMetrics: { marginTop: 8, color: colors.forest, fontSize: 8, fontWeight: "700" }, adminNames: { marginTop: 10, color: colors.muted, fontSize: 8, lineHeight: 13 }, assignButton: { minHeight: 35, marginTop: 10, borderRadius: 14, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 6, backgroundColor: colors.forest }, assignButtonText: { color: colors.surface, fontSize: 9, fontWeight: "700" },
   loader: { marginVertical: 26 },
 });

@@ -1,88 +1,156 @@
-import { CalendarDays, Clock3, Map, MapPin, Users } from "lucide-react-native";
-import { ActivityIndicator, Image, Pressable, StyleSheet, View } from "react-native";
-import { AppText as Text } from "./app-text";
+import { CalendarDays, ChevronRight, Clock3, Map as MapIcon, MapPin, Route as RouteIcon, Users } from "lucide-react-native";
+import { Image, Pressable, StyleSheet, View } from "react-native";
 import { useState } from "react";
+import { AppText as Text } from "./app-text";
 import { getImagePublicUrl, RideCardData, RideRequestData } from "../lib/app-data";
 import { ImagePreviewModal } from "./image-preview-modal";
+import { Avatar } from "./avatar";
 import { colors } from "./theme";
+import { haptic } from "../lib/haptics";
+import { PillButton, StatusChip, type ChipTone } from "./ui";
 
 type RideCardProps = {
   ride: RideCardData;
+  /** "board" = Discover card with request button; "compact" = My rides list card with status chips. */
+  variant?: "board" | "compact";
   requestState?: RideRequestData;
   viewerIsOwner?: boolean;
   actionPending?: boolean;
   actionDisabled?: boolean;
   actionError?: string;
+  chips?: { label: string; tone: ChipTone }[];
   onViewDetails?: () => void;
   onViewMap: () => void;
   onRequestSpot?: () => void;
   onCancelRequest?: () => void;
+  /** For the screen gallery: show this image URL instead of the stored banner. */
+  bannerUri?: string;
 };
 
-export function RideCard({ ride, requestState, viewerIsOwner = false, actionPending = false, actionDisabled = false, actionError = "", onViewDetails, onViewMap, onRequestSpot, onCancelRequest }: RideCardProps) {
-  const [bannerPreviewOpen, setBannerPreviewOpen] = useState(false);
+function splitRoute(route: string): [string, string] {
+  const [start, ...rest] = route.split(" → ");
+  return [start ?? route, rest.join(" → ")];
+}
+
+function initialsOf(name: string) {
+  return name.split(/\s+/).map((part) => part[0]).join("").slice(0, 2).toUpperCase() || "R";
+}
+
+export function RideCard(props: RideCardProps) {
+  return props.variant === "compact" ? <CompactRideCard {...props} /> : <BoardRideCard {...props} />;
+}
+
+function Banner({ ride, height, bannerUri, children, onViewMap }: { ride: RideCardData; height: number; bannerUri?: string; children?: React.ReactNode; onViewMap: () => void }) {
+  const [previewOpen, setPreviewOpen] = useState(false);
   const bannerUrl = getImagePublicUrl("ride-banners", ride.bannerImagePath);
-  return (
-    <View>
-      <View style={styles.card}>
-        <View style={styles.routePreview}>
-          {bannerUrl && <Image source={{ uri: bannerUrl }} style={[StyleSheet.absoluteFill, styles.bannerImage]} />}
-          {bannerUrl && <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.bannerShade]} />}
-          {bannerUrl && <Pressable accessibilityRole="button" accessibilityLabel={`View ${ride.title} banner`} onPress={() => setBannerPreviewOpen(true)} style={StyleSheet.absoluteFill} />}
-          <Pressable accessibilityRole="button" accessibilityLabel={`Open ${ride.title} route map`} onPress={onViewMap} style={styles.mapIcon}><Map color={colors.leaf} size={18} /></Pressable>
-          <View pointerEvents="none" style={styles.metrics}>
-            <Text style={styles.distanceText}>{ride.distance}</Text>
-            <View style={styles.durationLine}><Clock3 color={colors.forest} size={11} /><Text style={styles.durationText}>{ride.duration}</Text></View>
-          </View>
-        </View>
-        <View style={styles.body}>
-          <View style={styles.dateLine}><CalendarDays color={colors.leaf} size={13} /><Text style={styles.dateText}>{ride.date} · {ride.time}</Text></View>
-          {ride.status !== "open" && <Text style={styles.statusText}>{ride.status === "started" ? "IN PROGRESS" : ride.status.toUpperCase()}</Text>}
-          <Text style={styles.title}>{ride.title}</Text>
-          <View style={styles.routeLine}><MapPin color={colors.accentDeep} size={13} /><Text numberOfLines={1} style={styles.routeText}>{ride.route}</Text></View>
-          <View style={styles.footer}>
-            <View style={styles.riders}><Users color={colors.muted} size={14} /><Text style={styles.riderText}>Up to {ride.capacity} riders</Text></View>
-            <Text style={styles.hostText}>{ride.host}</Text>
-          </View>
-          {onViewDetails && <Pressable accessibilityRole="button" onPress={onViewDetails} style={styles.detailsButton}><Text style={styles.detailsButtonText}>Ride details</Text></Pressable>}
-          {viewerIsOwner ? <Text style={styles.ownerNote}>You host this ride</Text> : requestState?.status === "approved" ? <Text style={styles.approvedNote}>Your request is approved</Text> : onRequestSpot ? <Pressable accessibilityRole="button" accessibilityState={{ disabled: actionPending || actionDisabled }} disabled={actionPending || actionDisabled} onPress={requestState?.status === "pending" ? onCancelRequest : onRequestSpot} style={[styles.requestButton, requestState?.status === "pending" && styles.cancelButton, (actionPending || actionDisabled) && styles.pendingButton]}>{actionPending ? <ActivityIndicator size="small" color={requestState?.status === "pending" ? colors.forest : colors.surface} /> : <Text style={[styles.requestButtonText, requestState?.status === "pending" && styles.cancelButtonText]}>{requestState?.status === "pending" ? "Cancel request" : "Request a spot"}</Text>}</Pressable> : null}
-          {!!actionError && <Text accessibilityRole="alert" style={styles.actionError}>{actionError}</Text>}
-        </View>
+  const hasImage = !!bannerUrl || !!bannerUri;
+  return <View style={[styles.banner, { height }]}>
+    {hasImage
+      ? <Pressable accessibilityRole="imagebutton" accessibilityLabel={`View ${ride.title} banner`} disabled={!bannerUrl} onPress={() => setPreviewOpen(true)} style={StyleSheet.absoluteFill}>
+          <Image source={{ uri: bannerUri ?? bannerUrl! }} style={styles.bannerImage} />
+        </Pressable>
+      : <View style={styles.bannerEmpty}><RouteIcon color={colors.leaf} size={30} strokeWidth={1.6} /></View>}
+    {children}
+    <Pressable accessibilityRole="button" accessibilityLabel={`Open ${ride.title} route map`} hitSlop={8} onPress={() => { haptic.light(); onViewMap(); }} style={styles.mapButton}>
+      <MapIcon color={colors.forest} size={18} />
+    </Pressable>
+    {!!bannerUrl && <ImagePreviewModal imageUrl={bannerUrl} visible={previewOpen} label={ride.title} onClose={() => setPreviewOpen(false)} />}
+  </View>;
+}
+
+function BoardRideCard({ ride, requestState, viewerIsOwner = false, actionPending = false, actionDisabled = false, actionError = "", onViewDetails, onViewMap, onRequestSpot, onCancelRequest, bannerUri }: RideCardProps) {
+  const [start, destination] = splitRoute(ride.route);
+  const pending = requestState?.status === "pending";
+  const approved = requestState?.status === "approved";
+  let action: React.ReactNode = null;
+  if (viewerIsOwner) action = <StatusChip label="You host" tone="grey" />;
+  else if (approved) action = <StatusChip label="Confirmed" tone="green" />;
+  else if (onRequestSpot) action = <PillButton
+    label={pending ? "Cancel request" : "Request"}
+    tone={pending ? "ghost" : "primary"}
+    loading={actionPending}
+    disabled={actionDisabled}
+    accessibilityLabel={pending ? `Cancel request for ${ride.title}` : `Request a spot on ${ride.title}`}
+    onPress={pending ? onCancelRequest : onRequestSpot}
+  />;
+
+  return <Pressable accessibilityRole="button" accessibilityLabel={`${ride.title}, ${ride.date} ${ride.time}`} disabled={!onViewDetails} onPress={() => { haptic.light(); onViewDetails?.(); }} style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}>
+    <Banner ride={ride} height={170} bannerUri={bannerUri} onViewMap={onViewMap}>
+      <View style={styles.dateChip}><Text maxFontSizeMultiplier={1.3} style={styles.dateChipText}>{ride.date} · {ride.time}</Text></View>
+      {ride.status === "started" && <View style={styles.liveChip}><StatusChip label="Live" tone="live" /></View>}
+    </Banner>
+    <View style={styles.body}>
+      <Text numberOfLines={2} style={styles.title}>{ride.title}</Text>
+      <View style={styles.routeBlock}>
+        <View style={styles.routeRow}><View style={styles.dotFilled} /><Text numberOfLines={1} style={styles.routeText}>{start}</Text></View>
+        {!!destination && <><View style={styles.routeLine} /><View style={styles.routeRow}><View style={styles.dotHollow} /><Text numberOfLines={1} style={styles.routeText}>{destination}</Text></View></>}
       </View>
-      <ImagePreviewModal imageUrl={bannerUrl} visible={bannerPreviewOpen} label={ride.title} onClose={() => setBannerPreviewOpen(false)} />
+      <View style={styles.metrics}>
+        <Metric icon={<RouteIcon color={colors.muted} size={17} />} text={ride.distance} />
+        <View style={styles.metricDivider} />
+        <Metric icon={<Clock3 color={colors.muted} size={17} />} text={ride.duration} />
+        <View style={styles.metricDivider} />
+        <Metric icon={<Users color={colors.muted} size={17} />} text={`${ride.capacity} spots`} />
+      </View>
+      <View style={styles.footer}>
+        <View style={styles.host}><Avatar initials={initialsOf(ride.host)} size={40} /><Text numberOfLines={1} style={styles.hostName}>{ride.host}</Text></View>
+        {action}
+      </View>
+      {!!actionError && <Text accessibilityRole="alert" style={styles.actionError}>{actionError}</Text>}
     </View>
-  );
+  </Pressable>;
+}
+
+function Metric({ icon, text }: { icon: React.ReactNode; text: string }) {
+  return <View style={styles.metric}>{icon}<Text numberOfLines={1} style={styles.metricText}>{text}</Text></View>;
+}
+
+function CompactRideCard({ ride, chips = [], onViewDetails, onViewMap, bannerUri }: RideCardProps) {
+  return <Pressable accessibilityRole="button" accessibilityLabel={`${ride.title}, ${ride.date} ${ride.time}${chips.length ? `, ${chips.map((chip) => chip.label).join(", ")}` : ""}`} onPress={() => { haptic.light(); onViewDetails?.(); }} style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}>
+    <Banner ride={ride} height={130} bannerUri={bannerUri} onViewMap={onViewMap} />
+    <View style={styles.compactBody}>
+      <View style={styles.compactCopy}>
+        <Text numberOfLines={1} style={styles.compactTitle}>{ride.title}</Text>
+        <View style={styles.infoRow}><CalendarDays color={colors.muted} size={17} /><Text numberOfLines={1} style={styles.infoText}>{ride.date}  ·  </Text><Clock3 color={colors.muted} size={16} /><Text numberOfLines={1} style={styles.infoText}>{ride.time}</Text></View>
+        <View style={styles.infoRow}><MapPin color={colors.muted} size={17} /><Text numberOfLines={1} style={[styles.infoText, styles.flexText]}>{ride.route}</Text></View>
+        {chips.length > 0 && <View style={styles.chips}>{chips.map((chip) => <StatusChip key={chip.label} label={chip.label} tone={chip.tone} />)}</View>}
+      </View>
+      <ChevronRight color={colors.muted} size={22} />
+    </View>
+  </Pressable>;
 }
 
 const styles = StyleSheet.create({
-  card: { overflow: "hidden", borderWidth: 1, borderColor: colors.line, borderRadius: 12, backgroundColor: colors.surface },
-  routePreview: { minHeight: 86, paddingHorizontal: 13, paddingVertical: 12, flexDirection: "row", alignItems: "center", justifyContent: "space-between", backgroundColor: "#E6ECDF" },
-  bannerImage: { resizeMode: "cover" },
-  bannerShade: { backgroundColor: "#13251F66" },
-  mapIcon: { width: 34, height: 34, borderRadius: 11, alignItems: "center", justifyContent: "center", backgroundColor: colors.surface },
-  metrics: { alignItems: "flex-end", gap: 6 },
-  distanceText: { paddingHorizontal: 8, paddingVertical: 5, borderRadius: 11, backgroundColor: colors.surface, color: colors.muted, fontSize: 9, fontWeight: "700" },
-  durationLine: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 8, paddingVertical: 5, borderRadius: 11, backgroundColor: colors.surface },
-  durationText: { color: colors.forest, fontSize: 9, fontWeight: "700" },
-  body: { paddingHorizontal: 13, paddingTop: 11, paddingBottom: 12 },
-  dateLine: { flexDirection: "row", alignItems: "center", gap: 6 },
-  dateText: { color: colors.muted, fontSize: 9, fontWeight: "600" },
-  statusText: { marginTop: 6, color: colors.leaf, fontSize: 8, fontWeight: "800", letterSpacing: 0.6 },
-  title: { marginTop: 7, color: colors.ink, fontFamily: "Georgia", fontSize: 19, fontWeight: "500" },
-  routeLine: { marginTop: 6, flexDirection: "row", alignItems: "center", gap: 5 },
-  routeText: { flexShrink: 1, color: colors.muted, fontSize: 9 },
-  footer: { marginTop: 12, paddingTop: 10, borderTopWidth: 1, borderTopColor: "#EDF1E9", flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
-  riders: { flexDirection: "row", alignItems: "center", gap: 5 },
-  riderText: { color: colors.muted, fontSize: 8, fontWeight: "600" },
-  hostText: { color: colors.forest, fontSize: 8, fontWeight: "700" },
-  detailsButton: { minHeight: 34, marginTop: 8, borderWidth: 1, borderColor: colors.line, borderRadius: 8, alignItems: "center", justifyContent: "center" },
-  detailsButtonText: { color: colors.forest, fontSize: 9, fontWeight: "700" },
-  ownerNote: { marginTop: 11, color: colors.muted, fontSize: 9, fontWeight: "700" },
-  approvedNote: { marginTop: 11, color: colors.leaf, fontSize: 9, fontWeight: "700" },
-  requestButton: { minHeight: 37, marginTop: 11, borderRadius: 8, alignItems: "center", justifyContent: "center", backgroundColor: colors.forest },
-  cancelButton: { borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface },
-  pendingButton: { opacity: 0.7 },
-  requestButtonText: { color: colors.surface, fontSize: 9, fontWeight: "700" },
-  cancelButtonText: { color: colors.forest },
-  actionError: { marginTop: 6, color: "#9B493C", fontSize: 8, lineHeight: 12 },
+  card: { overflow: "hidden", borderRadius: 26, backgroundColor: colors.surface, shadowColor: "#14302A", shadowOpacity: 0.06, shadowRadius: 14, shadowOffset: { width: 0, height: 4 }, elevation: 2 },
+  cardPressed: { transform: [{ scale: 0.99 }], opacity: 0.95 },
+  banner: { overflow: "hidden", backgroundColor: "#E4ECE2" },
+  bannerImage: { width: "100%", height: "100%", resizeMode: "cover" },
+  bannerEmpty: { ...StyleSheet.absoluteFill, alignItems: "center", justifyContent: "center" },
+  mapButton: { position: "absolute", right: 12, top: 12, width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,255,255,0.92)" },
+  dateChip: { position: "absolute", left: 12, top: 12, minHeight: 34, paddingHorizontal: 14, justifyContent: "center", borderRadius: 999, backgroundColor: "rgba(255,255,255,0.32)", borderWidth: 1, borderColor: "rgba(255,255,255,0.45)" },
+  dateChipText: { color: "#FFFFFF", fontSize: 10, fontWeight: "600", textShadowColor: "rgba(0,0,0,0.35)", textShadowRadius: 4 },
+  liveChip: { position: "absolute", left: 12, bottom: 12 },
+  body: { paddingHorizontal: 18, paddingTop: 16, paddingBottom: 18 },
+  title: { color: colors.ink, fontSize: 21, fontWeight: "800", letterSpacing: -0.3 },
+  routeBlock: { marginTop: 12 },
+  routeRow: { flexDirection: "row", alignItems: "center", gap: 14 },
+  routeText: { flex: 1, color: colors.ink, fontSize: 12 },
+  dotFilled: { width: 12, height: 12, borderRadius: 6, backgroundColor: colors.forest },
+  dotHollow: { width: 12, height: 12, borderRadius: 6, borderWidth: 2.5, borderColor: colors.forest },
+  routeLine: { width: 2, height: 16, marginLeft: 5, marginVertical: 3, backgroundColor: colors.line },
+  metrics: { marginTop: 16, flexDirection: "row", alignItems: "center" },
+  metric: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7 },
+  metricText: { flexShrink: 1, color: colors.muted, fontSize: 10, fontWeight: "500" },
+  metricDivider: { width: 1, height: 22, backgroundColor: colors.line },
+  footer: { marginTop: 16, paddingTop: 14, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
+  host: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: 12 },
+  hostName: { flexShrink: 1, color: colors.ink, fontSize: 12, fontWeight: "700" },
+  actionError: { marginTop: 10, color: colors.danger, fontSize: 9, lineHeight: 13 },
+  compactBody: { paddingHorizontal: 18, paddingTop: 14, paddingBottom: 16, flexDirection: "row", alignItems: "center", gap: 10 },
+  compactCopy: { flex: 1, minWidth: 0, gap: 6 },
+  compactTitle: { color: colors.ink, fontSize: 19, fontWeight: "800", letterSpacing: -0.3 },
+  infoRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+  infoText: { color: colors.muted, fontSize: 11 },
+  flexText: { flex: 1 },
+  chips: { marginTop: 4, flexDirection: "row", flexWrap: "wrap", gap: 8 },
 });

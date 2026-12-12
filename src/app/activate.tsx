@@ -62,6 +62,6 @@ const styles = StyleSheet.create({
   title: { color: colors.ink, fontFamily: "Georgia", fontSize: 29 },
   message: { color: colors.muted, fontSize: 11, lineHeight: 17 },
   error: { color: "#A25743", fontSize: 11, lineHeight: 17 },
-  button: { minHeight: 44, alignItems: "center", justifyContent: "center", borderRadius: 8, backgroundColor: colors.forest },
+  button: { minHeight: 44, alignItems: "center", justifyContent: "center", borderRadius: 14, backgroundColor: colors.forest },
   buttonText: { color: colors.surface, fontSize: 10, fontWeight: "800" },
 });

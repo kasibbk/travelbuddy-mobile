@@ -309,7 +309,7 @@ export function UnifiedMapView({ userLocation, currentLocation = null, currentLo
 }
 
 const styles = StyleSheet.create({
-  container: { height: 320, minHeight: 200, overflow: "hidden", borderRadius: 12, backgroundColor: "#E4EFE6" },
+  container: { height: 320, minHeight: 200, overflow: "hidden", borderRadius: 20, backgroundColor: "#E4EFE6" },
   selectionContainer: { height: undefined, flex: 1, borderRadius: 0 },
   attribution: { position: "absolute", right: 6, bottom: 5, paddingHorizontal: 6, paddingVertical: 3, borderRadius: 4, backgroundColor: "rgba(255,255,255,0.9)" },
   attributionText: { color: "#14302A", fontSize: 7 },

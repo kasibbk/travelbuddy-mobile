@@ -133,7 +133,7 @@ export default function ChatAttachmentScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.paper },
   header: { minHeight: 54, paddingHorizontal: 15, paddingBottom: 8, flexDirection: "row", alignItems: "center", gap: 10 },
-  back: { width: 36, height: 38, alignItems: "center", justifyContent: "center", borderRadius: 10, backgroundColor: colors.surface },
+  back: { width: 36, height: 38, alignItems: "center", justifyContent: "center", borderRadius: 18, backgroundColor: colors.surface },
   headerTitle: { flex: 1, color: colors.ink, fontSize: 11, fontWeight: "800" },
   loader: { marginTop: 28 },
   imageStage: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: "#111" },
