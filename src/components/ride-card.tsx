@@ -27,7 +27,8 @@ type RideCardProps = {
   bannerUri?: string;
 };
 
-function splitRoute(route: string): [string, string] {
+function splitRoute(route: string | null | undefined): [string, string] {
+  if (!route) return ["Route not set", ""];
   const [start, ...rest] = route.split(" → ");
   return [start ?? route, rest.join(" → ")];
 }

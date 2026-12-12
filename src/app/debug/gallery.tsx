@@ -89,7 +89,7 @@ function DiscoverPreview({ long }: { long: boolean }) {
     <FilterChips value={when} onChange={setWhen} options={[{ key: "all", label: "All" }, { key: "today", label: "Today" }, { key: "week", label: "This week" }, { key: "weekend", label: "Weekend" }]} />
     <View style={styles.list}>
       <SectionLabel>Request (default)</SectionLabel>
-      <RideCard ride={ride({ title: long ? LONG : "Coorg weekend run", route: long ? `${LONG} → ${LONG}` : undefined })} bannerUri={banner("coorg")} onViewMap={() => undefined} onViewDetails={() => undefined} onRequestSpot={() => undefined} onCancelRequest={() => undefined} />
+      <RideCard ride={ride(long ? { title: LONG, route: `${LONG} → ${LONG}` } : { title: "Coorg weekend run" })} bannerUri={banner("coorg")} onViewMap={() => undefined} onViewDetails={() => undefined} onRequestSpot={() => undefined} onCancelRequest={() => undefined} />
       <SectionLabel>Request pending</SectionLabel>
       <RideCard ride={ride({ title: "Nandi Hills sunrise" })} bannerUri={banner("nandi")} requestState={{ id: "r", rideId: "x", status: "pending" }} onViewMap={() => undefined} onRequestSpot={() => undefined} onCancelRequest={() => undefined} />
       <SectionLabel>Confirmed</SectionLabel>
