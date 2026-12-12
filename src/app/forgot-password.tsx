@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "expo-router";
-import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
+import { AppText as Text, AppTextInput as TextInput } from "../components/app-text";
 import { colors } from "../components/theme";
 import { getAuthRedirectUrl } from "../lib/auth-links";
 import { supabase } from "../lib/supabase";

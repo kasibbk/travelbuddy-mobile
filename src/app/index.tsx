@@ -1,5 +1,6 @@
 import { useEffect } from "react";
-import { ActivityIndicator, ImageBackground, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, ImageBackground, Pressable, StyleSheet, View } from "react-native";
+import { AppText as Text } from "../components/app-text";
 import { Bike, ChevronRight, MapPin } from "lucide-react-native";
 import { Link, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";

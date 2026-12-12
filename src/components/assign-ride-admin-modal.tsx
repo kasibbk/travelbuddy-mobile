@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { AppText as Text } from "./app-text";
 import { ShieldCheck, UserPlus, Users, X } from "lucide-react-native";
 import { EmptyState } from "./empty-state";
 import { Avatar } from "./avatar";

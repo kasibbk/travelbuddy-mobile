@@ -1,5 +1,6 @@
 import { Navigation } from "lucide-react-native";
-import { StyleProp, StyleSheet, Text, View, ViewStyle } from "react-native";
+import { StyleProp, StyleSheet, View, ViewStyle } from "react-native";
+import { AppText as Text } from "./app-text";
 import { colors } from "./theme";
 import { formatManeuverDistance, type NavigationGuidance } from "../services/location/navigation-guidance";
 

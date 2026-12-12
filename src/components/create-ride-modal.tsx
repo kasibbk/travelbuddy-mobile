@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "expo-router";
 import * as ImagePicker from "expo-image-picker";
-import { ActivityIndicator, Image, Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Image, Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { AppText as Text, AppTextInput as TextInput } from "./app-text";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { CalendarDays, ImagePlus, MapPin, ShieldCheck, X } from "lucide-react-native";
 import { DateTimeField } from "./date-time-field";

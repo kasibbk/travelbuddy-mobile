@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import { Tabs, useRouter } from "expo-router";
 import { BottomTabBar } from "expo-router/build/layouts/Tabs";
 import { ChevronRight, Compass, MessageCircle, Route, Users } from "lucide-react-native";
-import { ColorValue, Pressable, StyleSheet, Text, View } from "react-native";
+import { ColorValue, Pressable, StyleSheet, View } from "react-native";
+import { AppText as Text } from "../../components/app-text";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "../../components/auth-provider";
 import { colors } from "../../components/theme";
@@ -114,5 +115,5 @@ const styles = StyleSheet.create({
   activeRideRoute: { color: "#DCE7DE", fontSize: 10, fontWeight: "500" },
   icon: { position: "relative" },
   badge: { position: "absolute", top: -7, right: -13, minWidth: 16, height: 16, paddingHorizontal: 3, borderRadius: 8, alignItems: "center", justifyContent: "center", borderWidth: 1.5, borderColor: "#FFFFFF", backgroundColor: colors.orange },
-  badgeText: { color: "#FFFFFF", fontSize: 7, fontWeight: "800" },
+  badgeText: { color: colors.onBadge, fontSize: 7, fontWeight: "800" },
 });

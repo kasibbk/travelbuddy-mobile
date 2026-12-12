@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { DateTimePickerAndroid } from "@react-native-community/datetimepicker";
 import DateTimePicker from "@react-native-community/datetimepicker";
-import { Modal, Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { Modal, Platform, Pressable, StyleSheet, View } from "react-native";
+import { AppText as Text } from "./app-text";
 import { colors } from "./theme";
 
 type DateTimeFieldProps = {

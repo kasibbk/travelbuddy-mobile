@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { ArrowLeft, Navigation } from "lucide-react-native";
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
+import { AppText as Text } from "../../../components/app-text";
 import { EmptyState } from "../../../components/empty-state";
 import { PageShell } from "../../../components/page-shell";
 import { colors } from "../../../components/theme";
@@ -102,7 +103,7 @@ const styles = StyleSheet.create({
   summaryMetrics: { marginTop: 9, flexDirection: "row", gap: 12 },
   metric: { color: colors.forest, fontSize: 9, fontWeight: "700" },
   steps: { marginHorizontal: 16, paddingHorizontal: 12, borderWidth: 1, borderColor: colors.line, borderRadius: 12, backgroundColor: colors.surface },
-  step: { minHeight: 68, flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: "#EEF0E9" },
+  step: { minHeight: 68, flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: "#EDF1E9" },
   stepNumber: { width: 27, height: 27, alignItems: "center", justifyContent: "center", borderRadius: 14, backgroundColor: colors.paleGreen },
   stepNumberText: { color: colors.forest, fontSize: 9, fontWeight: "800" },
   stepCopy: { flex: 1, gap: 4 },

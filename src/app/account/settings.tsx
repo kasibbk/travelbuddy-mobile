@@ -1,12 +1,15 @@
 import { useEffect, useState } from "react";
-import { ArrowLeft, LogOut, ShieldCheck, UserRoundX, UserRoundMinus } from "lucide-react-native";
+import { ArrowLeft, Check, LogOut, ShieldCheck, UserRoundX, UserRoundMinus } from "lucide-react-native";
 import { useRouter } from "expo-router";
-import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { AppText as Text, AppTextInput as TextInput } from "../../components/app-text";
 import { useAuth } from "../../components/auth-provider";
 import { Avatar } from "../../components/avatar";
+import { useAppFont } from "../../components/font-provider";
 import { colors } from "../../components/theme";
 import { BlockedUserData, getImagePublicUrl, loadBlockedUsers, unblockUser } from "../../lib/app-data";
 import { getAuthRedirectUrl } from "../../lib/auth-links";
+import { FONT_OPTIONS, type FontKey } from "../../lib/fonts";
 import { clearStore } from "../../lib/local-store";
 import { supabase } from "../../lib/supabase";
 import { disableLiveLocationSharing, stopLiveLocationTracking } from "../../services/location/live-tracking";
@@ -16,6 +19,7 @@ type LifecycleAction = "deactivate" | "delete";
 export default function AccountSettingsScreen() {
   const router = useRouter();
   const { userId, userEmail, signOut } = useAuth();
+  const { fontKey, setFontKey } = useAppFont();
   const [action, setAction] = useState<LifecycleAction | null>(null);
   const [password, setPassword] = useState("");
   const [confirmation, setConfirmation] = useState("");
@@ -29,6 +33,10 @@ export default function AccountSettingsScreen() {
     loadBlockedUsers().then((rows) => { if (active) setBlocked(rows); }).catch(() => undefined);
     return () => { active = false; };
   }, []);
+
+  function chooseFont(next: FontKey) {
+    if (next !== fontKey) void setFontKey(next);
+  }
 
   async function handleUnblock(userId: string) {
     setUnblockingId(userId);
@@ -151,6 +159,24 @@ export default function AccountSettingsScreen() {
         {!!error && !action && <Text accessibilityRole="alert" style={styles.error}>{error}</Text>}
       </View>
 
+      <Text style={styles.sectionTitle}>Appearance</Text>
+      <View style={styles.actionCard}>
+        <Text style={styles.settingTitle}>Font</Text>
+        <Text style={styles.settingDetail}>Choose the font used across the app. This is saved on this device.</Text>
+        <View style={styles.fontList}>
+          {FONT_OPTIONS.map((option) => {
+            const selected = fontKey === option.key;
+            return <Pressable key={option.key} accessibilityRole="radio" accessibilityState={{ checked: selected }} onPress={() => chooseFont(option.key)} style={[styles.fontRow, selected && styles.fontRowActive]}>
+              <View style={styles.settingCopy}>
+                <Text fontKey={option.key} style={styles.fontSample}>The long way around</Text>
+                <Text fontKey={option.key} style={styles.fontName}>{option.label}</Text>
+              </View>
+              {selected && <Check color={colors.forest} size={18} />}
+            </Pressable>;
+          })}
+        </View>
+      </View>
+
       <Text style={styles.sectionTitle}>Blocked users</Text>
       <View style={styles.actionCard}>
         {blocked.length === 0 ? <Text style={styles.settingDetail}>You haven’t blocked anyone. Blocked users can still see you and your rides, but their direct messages, friend requests and join requests aren’t delivered to you.</Text> : blocked.map((user) => (
@@ -212,6 +238,11 @@ const styles = StyleSheet.create({
   settingCopy: { flex: 1 },
   settingTitle: { color: colors.ink, fontSize: 9, fontWeight: "700" },
   settingDetail: { marginTop: 4, color: colors.muted, fontSize: 8, lineHeight: 13 },
+  fontList: { marginTop: 10, gap: 8 },
+  fontRow: { minHeight: 62, paddingHorizontal: 12, paddingVertical: 10, flexDirection: "row", alignItems: "center", gap: 8, borderWidth: 1, borderColor: colors.line, borderRadius: 9, backgroundColor: colors.surface },
+  fontRowActive: { borderColor: colors.forest, backgroundColor: colors.paleGreen },
+  fontSample: { color: colors.ink, fontFamily: "Georgia", fontSize: 20 },
+  fontName: { marginTop: 3, color: colors.muted, fontSize: 10, fontWeight: "600" },
   smallButton: { minWidth: 54, minHeight: 31, alignItems: "center", justifyContent: "center", borderRadius: 7, backgroundColor: colors.paleGreen },
   smallButtonText: { color: colors.forest, fontSize: 8, fontWeight: "800" },
   sectionTitle: { marginTop: 22, marginBottom: 9, color: colors.ink, fontSize: 11, fontWeight: "800" },

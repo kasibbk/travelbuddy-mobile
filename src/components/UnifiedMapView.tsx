@@ -1,4 +1,5 @@
-import { Linking, Pressable, StyleProp, StyleSheet, Text, View, ViewStyle } from "react-native";
+import { Linking, Pressable, StyleProp, StyleSheet, View, ViewStyle } from "react-native";
+import { AppText as Text } from "./app-text";
 import type { AppCoords } from "../services/location/types";
 import { USE_GOOGLE_MAPS } from "../services/location";
 
@@ -55,15 +56,15 @@ export function UnifiedMapView({ userLocation, currentLocation = null, currentLo
 }
 
 const styles = StyleSheet.create({
-  container: { minHeight: 260, alignItems: "center", justifyContent: "center", gap: 12, padding: 20, borderRadius: 12, backgroundColor: "#E8EDDF" },
+  container: { minHeight: 260, alignItems: "center", justifyContent: "center", gap: 12, padding: 20, borderRadius: 12, backgroundColor: "#E4EFE6" },
   selectionContainer: { flex: 1, borderRadius: 0 },
-  title: { color: "#193A32", fontSize: 13, fontWeight: "700", textAlign: "center" },
-  details: { color: "#7D8B82", fontSize: 10, lineHeight: 16, textAlign: "center" },
-  link: { color: "#214E3D", fontSize: 11, fontWeight: "700" },
-  attribution: { color: "#7D8B82", fontSize: 8 },
+  title: { color: "#14302A", fontSize: 13, fontWeight: "700", textAlign: "center" },
+  details: { color: "#5C6E65", fontSize: 10, lineHeight: 16, textAlign: "center" },
+  link: { color: "#1F5B45", fontSize: 11, fontWeight: "700" },
+  attribution: { color: "#5C6E65", fontSize: 8 },
   webPicker: { alignItems: "center", gap: 8 },
-  webPickerText: { color: "#7D8B82", fontSize: 9, textAlign: "center" },
-  webButton: { minHeight: 36, alignItems: "center", justifyContent: "center", paddingHorizontal: 12, borderRadius: 7, backgroundColor: "#214E3D" },
+  webPickerText: { color: "#5C6E65", fontSize: 9, textAlign: "center" },
+  webButton: { minHeight: 36, alignItems: "center", justifyContent: "center", paddingHorizontal: 12, borderRadius: 7, backgroundColor: "#1F5B45" },
   webButtonText: { color: "#FFFFFF", fontSize: 9, fontWeight: "700" },
   disabled: { opacity: 0.5 },
 });

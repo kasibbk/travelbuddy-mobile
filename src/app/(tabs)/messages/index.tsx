@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState } from "react";
 import { MessageCircle, Users } from "lucide-react-native";
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
+import { AppText as Text } from "../../../components/app-text";
 import { useFocusEffect, useRouter } from "expo-router";
 import { AppHeader } from "../../../components/app-header";
 import { Avatar } from "../../../components/avatar";
@@ -63,6 +64,6 @@ const styles = StyleSheet.create({
   inboxNote: { marginHorizontal: 16, marginBottom: 13, paddingHorizontal: 11, paddingVertical: 10, borderRadius: 8, backgroundColor: "#E9EFE1", flexDirection: "row", alignItems: "center", gap: 7 }, inboxNoteText: { flex: 1, color: "#65796A", fontSize: 8 },
   refreshError: { marginHorizontal: 20, marginBottom: 8, color: "#9B493C", fontSize: 8, lineHeight: 12 },
   loader: { marginVertical: 24 },
-  conversationList: { marginHorizontal: 16, paddingHorizontal: 12, borderWidth: 1, borderColor: colors.line, borderRadius: 11, backgroundColor: colors.surface }, conversation: { minHeight: 75, borderBottomWidth: 1, borderBottomColor: "#EEF0E9", flexDirection: "row", alignItems: "center", gap: 10 }, avatarWrap: { position: "relative" }, groupMark: { position: "absolute", right: -3, bottom: -2, width: 18, height: 18, borderRadius: 9, alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: colors.surface, backgroundColor: colors.forest }, unreadBadge: { minWidth: 20, height: 20, paddingHorizontal: 5, borderRadius: 10, alignItems: "center", justifyContent: "center", backgroundColor: colors.orange }, unreadBadgeText: { color: colors.surface, fontSize: 8, fontWeight: "800" },
+  conversationList: { marginHorizontal: 16, paddingHorizontal: 12, borderWidth: 1, borderColor: colors.line, borderRadius: 11, backgroundColor: colors.surface }, conversation: { minHeight: 75, borderBottomWidth: 1, borderBottomColor: "#EDF1E9", flexDirection: "row", alignItems: "center", gap: 10 }, avatarWrap: { position: "relative" }, groupMark: { position: "absolute", right: -3, bottom: -2, width: 18, height: 18, borderRadius: 9, alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: colors.surface, backgroundColor: colors.forest }, unreadBadge: { minWidth: 20, height: 20, paddingHorizontal: 5, borderRadius: 10, alignItems: "center", justifyContent: "center", backgroundColor: colors.orange }, unreadBadgeText: { color: colors.onBadge, fontSize: 8, fontWeight: "800" },
   conversationContent: { flex: 1, minWidth: 0, gap: 4 }, conversationTop: { gap: 4 }, conversationName: { color: colors.ink, fontSize: 10, fontWeight: "700" }, messageTimestamp: { alignItems: "flex-end", gap: 2 }, time: { color: colors.subtle, fontSize: 7, fontWeight: "700" }, senderTitle: { color: colors.forest, fontSize: 8, fontWeight: "800" }, preview: { color: colors.muted, fontSize: 8 }, conversationActions: { alignItems: "flex-end", justifyContent: "center", gap: 5 }, deliveryStatus: { color: colors.subtle, fontSize: 7, fontWeight: "700" },
 });

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useLocalSearchParams } from "expo-router";
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
+import { AppText as Text } from "../components/app-text";
 import { supabase } from "../lib/supabase";
 import { colors } from "../components/theme";
 import { stopLiveLocationTracking } from "../services/location/live-tracking";

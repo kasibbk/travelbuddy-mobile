@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState } from "react";
 import { ArrowLeft, Compass, LocateFixed, MapPin, Minus, Navigation, Plus, Route, Users } from "lucide-react-native";
-import { ActivityIndicator, Modal, Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Modal, Platform, Pressable, StyleSheet, View } from "react-native";
+import { AppText as Text } from "../components/app-text";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import * as Location from "expo-location";
 import { supabase } from "../lib/supabase";
@@ -271,7 +272,7 @@ const styles = StyleSheet.create({
   controlDivider: { width: 24, height: 1, marginVertical: 2, backgroundColor: colors.line },
   error: { marginHorizontal: 20, marginBottom: 12, color: "#9B493C", fontSize: 9 },
   friendList: { marginHorizontal: 16, paddingHorizontal: 12, borderWidth: 1, borderColor: colors.line, borderRadius: 11, backgroundColor: colors.surface },
-  friendRow: { minHeight: 62, borderBottomWidth: 1, borderBottomColor: "#EEF0E9", flexDirection: "row", alignItems: "center", gap: 10 },
+  friendRow: { minHeight: 62, borderBottomWidth: 1, borderBottomColor: "#EDF1E9", flexDirection: "row", alignItems: "center", gap: 10 },
   friendCopy: { flex: 1, gap: 4 },
   friendName: { color: colors.ink, fontSize: 10, fontWeight: "700" },
   friendUpdated: { color: colors.muted, fontSize: 8 },

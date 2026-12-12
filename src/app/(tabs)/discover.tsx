@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useFocusEffect, useRouter } from "expo-router";
 import { MapPin, Navigation, Search, Users } from "lucide-react-native";
-import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
+import { AppText as Text, AppTextInput as TextInput } from "../../components/app-text";
 import { AppHeader } from "../../components/app-header";
 import { Avatar } from "../../components/avatar";
 import { CreateRideModal } from "../../components/create-ride-modal";

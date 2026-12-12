@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Keyboard, Pressable, StyleSheet, Switch, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Keyboard, Pressable, StyleSheet, Switch, View } from "react-native";
+import { AppText as Text, AppTextInput as TextInput } from "../../components/app-text";
 import * as ImagePicker from "expo-image-picker";
 import { useFocusEffect, useRouter } from "expo-router";
 import { ArrowLeft, Bike, Camera, ChevronRight, MapPin, ShieldCheck, UserRound } from "lucide-react-native";
@@ -228,6 +229,6 @@ const styles = StyleSheet.create({
   saveButton: { minHeight: 39, marginTop: 12, borderRadius: 8, alignItems: "center", justifyContent: "center", backgroundColor: colors.forest }, saveText: { color: colors.surface, fontSize: 10, fontWeight: "700" }, error: { marginTop: 8, color: "#9B493C", fontSize: 8, lineHeight: 12 }, notice: { marginTop: 8, color: colors.leaf, fontSize: 8, lineHeight: 12 }, buttonBusy: { opacity: 0.65 },
   loader: { marginVertical: 28 },
   locationPrivacyNote: { marginTop: 4, color: colors.muted, fontSize: 7, lineHeight: 11 },
-  privacyCard: { marginHorizontal: 16, marginTop: 13, padding: 14, borderWidth: 1, borderColor: colors.line, borderRadius: 12, backgroundColor: colors.surface }, privacyHeading: { marginBottom: 9, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }, cardTitle: { color: colors.ink, fontSize: 12, fontWeight: "700" }, cardSubtitle: { marginTop: 3, color: colors.muted, fontSize: 8, lineHeight: 12 }, settingRow: { minHeight: 55, borderTopWidth: 1, borderTopColor: "#EEF0E9", flexDirection: "row", alignItems: "center", gap: 8 }, settingCopy: { flex: 1, gap: 3 }, settingTitle: { color: colors.ink, fontSize: 9, fontWeight: "700" }, settingDetail: { color: colors.muted, fontSize: 7, lineHeight: 11 },
+  privacyCard: { marginHorizontal: 16, marginTop: 13, padding: 14, borderWidth: 1, borderColor: colors.line, borderRadius: 12, backgroundColor: colors.surface }, privacyHeading: { marginBottom: 9, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }, cardTitle: { color: colors.ink, fontSize: 12, fontWeight: "700" }, cardSubtitle: { marginTop: 3, color: colors.muted, fontSize: 8, lineHeight: 12 }, settingRow: { minHeight: 55, borderTopWidth: 1, borderTopColor: "#EDF1E9", flexDirection: "row", alignItems: "center", gap: 8 }, settingCopy: { flex: 1, gap: 3 }, settingTitle: { color: colors.ink, fontSize: 9, fontWeight: "700" }, settingDetail: { color: colors.muted, fontSize: 7, lineHeight: 11 },
   accountLink: { minHeight: 59, marginHorizontal: 16, marginTop: 13, paddingHorizontal: 13, borderWidth: 1, borderColor: colors.line, borderRadius: 10, backgroundColor: colors.surface, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }, accountTitle: { color: colors.ink, fontSize: 9, fontWeight: "700" }, accountSubtitle: { marginTop: 4, color: colors.muted, fontSize: 8 },
 });

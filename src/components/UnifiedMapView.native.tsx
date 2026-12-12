@@ -1,5 +1,6 @@
 import { useContext, useEffect, useMemo, useRef, useState } from "react";
-import { Linking, Pressable, StyleProp, StyleSheet, Text, View, ViewStyle } from "react-native";
+import { Linking, Pressable, StyleProp, StyleSheet, View, ViewStyle } from "react-native";
+import { AppText as Text } from "./app-text";
 import MapView, { Marker, Polyline, PROVIDER_GOOGLE, Region } from "react-native-maps";
 import { Camera, GeoJSONSource, Layer, Map as MapLibreMap } from "@maplibre/maplibre-react-native";
 import type { CameraRef, MapRef } from "@maplibre/maplibre-react-native";
@@ -270,11 +271,11 @@ export function UnifiedMapView({ userLocation, currentLocation = null, currentLo
           ? (() => {
             const split = splitRouteAtProgress(routePoints, Math.max(0, Math.min(1, routeProgress)));
             return <>
-              {split.remaining.length >= 2 && <Polyline coordinates={split.remaining.map(({ lat, lng }) => ({ latitude: lat, longitude: lng }))} strokeColor="#214E3D" strokeWidth={5} />}
+              {split.remaining.length >= 2 && <Polyline coordinates={split.remaining.map(({ lat, lng }) => ({ latitude: lat, longitude: lng }))} strokeColor="#1F5B45" strokeWidth={5} />}
               {split.travelled.length >= 2 && <Polyline coordinates={split.travelled.map(({ lat, lng }) => ({ latitude: lat, longitude: lng }))} strokeColor="#89968E" strokeWidth={5} />}
             </>;
           })()
-          : routePoints.length >= 2 && <Polyline coordinates={routePoints.map(({ lat, lng }) => ({ latitude: lat, longitude: lng }))} strokeColor="#214E3D" strokeWidth={4} />}
+          : routePoints.length >= 2 && <Polyline coordinates={routePoints.map(({ lat, lng }) => ({ latitude: lat, longitude: lng }))} strokeColor="#1F5B45" strokeWidth={4} />}
         {friendMarkers.map((friend) => <Marker key={friend.id} coordinate={{ latitude: friend.location.lat, longitude: friend.location.lng }} title={friend.title} onPress={() => onFriendMarkerPress?.(friend.id)} />)}
       </MapView>
       : <MapLibreMap ref={mapLibreRef} key={`open-${mapKey}`} mapStyle={OPENFREEMAP_STYLE} style={StyleSheet.absoluteFill} pointerEvents={readOnly ? "none" : "auto"} onDidFinishLoadingMap={() => setMapReady(true)} onPress={selectionMode ? (event) => {
@@ -283,19 +284,19 @@ export function UnifiedMapView({ userLocation, currentLocation = null, currentLo
       } : onMapPress ? () => onMapPress() : undefined}>
         <Camera ref={cameraRef} initialViewState={routeViewport ? { bounds: routeViewport.bounds, padding: { top: 28, right: 28, bottom: 28, left: 28 } } : { center: center ? [center.lng, center.lat] : [0, 20], zoom: center ? 10 : 2 }} />
         <GeoJSONSource id="route-source" data={routeData}>
-          <Layer id="route-line-remaining" type="line" source="route-source" filter={["==", ["get", "segment"], "remaining"]} layout={{ "line-cap": "round", "line-join": "round" }} paint={{ "line-color": "#214E3D", "line-width": 5 }} />
+          <Layer id="route-line-remaining" type="line" source="route-source" filter={["==", ["get", "segment"], "remaining"]} layout={{ "line-cap": "round", "line-join": "round" }} paint={{ "line-color": "#1F5B45", "line-width": 5 }} />
           <Layer id="route-line-travelled" type="line" source="route-source" filter={["==", ["get", "segment"], "travelled"]} layout={{ "line-cap": "round", "line-join": "round" }} paint={{ "line-color": "#89968E", "line-width": 5 }} />
-          <Layer id="route-line-full" type="line" source="route-source" filter={["==", ["get", "segment"], "full"]} layout={{ "line-cap": "round", "line-join": "round" }} paint={{ "line-color": "#214E3D", "line-width": 4 }} />
+          <Layer id="route-line-full" type="line" source="route-source" filter={["==", ["get", "segment"], "full"]} layout={{ "line-cap": "round", "line-join": "round" }} paint={{ "line-color": "#1F5B45", "line-width": 4 }} />
         </GeoJSONSource>
         <GeoJSONSource id="location-markers" data={markerData} hitbox={{ top: 12, right: 12, bottom: 12, left: 12 }} onPress={(event) => {
           const feature = event.nativeEvent.features.find((item) => item.properties?.kind === "friend");
           const friendId = feature?.properties?.friendId;
           if (typeof friendId === "string") onFriendMarkerPress?.(friendId);
         }}>
-          <Layer id="location-circles" type="circle" source="location-markers" paint={{ "circle-radius": 7, "circle-color": ["match", ["get", "kind"], "friend", "#214E3D", "current", "#276EF1", "#DF8054"], "circle-stroke-color": "#FFFFFF", "circle-stroke-width": 2 }} />
-          <Layer id="friend-labels" type="symbol" source="location-markers" filter={["==", ["get", "kind"], "friend"]} layout={{ "text-field": ["get", "title"], "text-font": ["Noto Sans Regular"], "text-size": 11, "text-offset": [0, 1.3], "text-anchor": "top", "text-allow-overlap": true }} paint={{ "text-color": "#193A32", "text-halo-color": "#FFFFFF", "text-halo-width": 1 }} />
-          {showUserLocationTitle && <Layer id="self-label" type="symbol" source="location-markers" filter={["==", ["get", "kind"], "self"]} layout={{ "text-field": ["get", "title"], "text-font": ["Noto Sans Regular"], "text-size": 11, "text-offset": [0, 1.3], "text-anchor": "top", "text-allow-overlap": true }} paint={{ "text-color": "#193A32", "text-halo-color": "#FFFFFF", "text-halo-width": 1 }} />}
-          {currentLocation && <Layer id="current-location-label" type="symbol" source="location-markers" filter={["==", ["get", "kind"], "current"]} layout={{ "text-field": ["get", "title"], "text-font": ["Noto Sans Regular"], "text-size": 11, "text-offset": [0, 1.3], "text-anchor": "top", "text-allow-overlap": true }} paint={{ "text-color": "#193A32", "text-halo-color": "#FFFFFF", "text-halo-width": 1 }} />}
+          <Layer id="location-circles" type="circle" source="location-markers" paint={{ "circle-radius": 7, "circle-color": ["match", ["get", "kind"], "friend", "#1F5B45", "current", "#276EF1", "#E2A93B"], "circle-stroke-color": "#FFFFFF", "circle-stroke-width": 2 }} />
+          <Layer id="friend-labels" type="symbol" source="location-markers" filter={["==", ["get", "kind"], "friend"]} layout={{ "text-field": ["get", "title"], "text-font": ["Noto Sans Regular"], "text-size": 11, "text-offset": [0, 1.3], "text-anchor": "top", "text-allow-overlap": true }} paint={{ "text-color": "#14302A", "text-halo-color": "#FFFFFF", "text-halo-width": 1 }} />
+          {showUserLocationTitle && <Layer id="self-label" type="symbol" source="location-markers" filter={["==", ["get", "kind"], "self"]} layout={{ "text-field": ["get", "title"], "text-font": ["Noto Sans Regular"], "text-size": 11, "text-offset": [0, 1.3], "text-anchor": "top", "text-allow-overlap": true }} paint={{ "text-color": "#14302A", "text-halo-color": "#FFFFFF", "text-halo-width": 1 }} />}
+          {currentLocation && <Layer id="current-location-label" type="symbol" source="location-markers" filter={["==", ["get", "kind"], "current"]} layout={{ "text-field": ["get", "title"], "text-font": ["Noto Sans Regular"], "text-size": 11, "text-offset": [0, 1.3], "text-anchor": "top", "text-allow-overlap": true }} paint={{ "text-color": "#14302A", "text-halo-color": "#FFFFFF", "text-halo-width": 1 }} />}
         </GeoJSONSource>
       </MapLibreMap>}
     {!USE_GOOGLE_MAPS && <Pressable accessibilityRole="link" onPress={() => {
@@ -308,8 +309,8 @@ export function UnifiedMapView({ userLocation, currentLocation = null, currentLo
 }
 
 const styles = StyleSheet.create({
-  container: { height: 320, minHeight: 200, overflow: "hidden", borderRadius: 12, backgroundColor: "#E8EDDF" },
+  container: { height: 320, minHeight: 200, overflow: "hidden", borderRadius: 12, backgroundColor: "#E4EFE6" },
   selectionContainer: { height: undefined, flex: 1, borderRadius: 0 },
   attribution: { position: "absolute", right: 6, bottom: 5, paddingHorizontal: 6, paddingVertical: 3, borderRadius: 4, backgroundColor: "rgba(255,255,255,0.9)" },
-  attributionText: { color: "#193A32", fontSize: 7 },
+  attributionText: { color: "#14302A", fontSize: 7 },
 });

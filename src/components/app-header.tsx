@@ -1,7 +1,8 @@
 import { useCallback, useState } from "react";
 import { useFocusEffect } from "expo-router";
 import { Bike, Bell, MapPin, Plus } from "lucide-react-native";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
+import { AppText as Text } from "./app-text";
 import { useRouter } from "expo-router";
 import { Avatar } from "./avatar";
 import { colors } from "./theme";
@@ -61,7 +62,7 @@ export function AppHeader({ eyebrow, title, subtitle, onCreate }: AppHeaderProps
         </View>
       </View>
       <View style={styles.titleBlock}>
-        <View style={styles.eyebrowRow}><Text style={styles.eyebrow}>{eyebrow}</Text><View style={styles.location}><MapPin color={colors.orange} size={12} /><Text style={styles.locationText}>{profile?.homeCity?.toUpperCase() ?? "LOCATION NOT SET"}</Text></View></View>
+        <View style={styles.eyebrowRow}><Text style={styles.eyebrow}>{eyebrow}</Text><View style={styles.location}><MapPin color={colors.accentDeep} size={12} /><Text style={styles.locationText}>{profile?.homeCity?.toUpperCase() ?? "LOCATION NOT SET"}</Text></View></View>
         <Text style={styles.title}>{title}</Text>
         {subtitle && <Text style={styles.subtitle}>{subtitle}</Text>}
       </View>
@@ -79,7 +80,7 @@ const styles = StyleSheet.create({
   createIcon: { width: 34, height: 34, borderRadius: 11, alignItems: "center", justifyContent: "center", backgroundColor: colors.forest },
   iconButton: { width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center", position: "relative" },
   notificationBadge: { position: "absolute", top: 0, right: -3, minWidth: 15, height: 15, paddingHorizontal: 3, borderRadius: 8, alignItems: "center", justifyContent: "center", backgroundColor: colors.orange, borderWidth: 1, borderColor: colors.paper },
-  notificationBadgeText: { color: colors.surface, fontSize: 8, fontWeight: "800" },
+  notificationBadgeText: { color: colors.onBadge, fontSize: 8, fontWeight: "800" },
   titleBlock: { paddingTop: 22 },
   eyebrowRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
   eyebrow: { color: colors.muted, fontSize: 9, fontWeight: "800", letterSpacing: 1.1 },

@@ -1,5 +1,6 @@
 import { LucideIcon } from "lucide-react-native";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
+import { AppText as Text } from "./app-text";
 import { colors } from "./theme";
 
 type EmptyStateProps = { icon: LucideIcon; title: string; description: string };

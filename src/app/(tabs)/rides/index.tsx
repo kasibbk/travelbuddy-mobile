@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useFocusEffect, useRouter } from "expo-router";
 import { CalendarDays, Check, ShieldCheck, UserPlus, X } from "lucide-react-native";
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
+import { AppText as Text } from "../../../components/app-text";
 import { AppHeader } from "../../../components/app-header";
 import { Avatar } from "../../../components/avatar";
 import { AssignRideAdminModal } from "../../../components/assign-ride-admin-modal";

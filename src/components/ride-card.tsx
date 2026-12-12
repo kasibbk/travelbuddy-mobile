@@ -1,5 +1,6 @@
 import { CalendarDays, Clock3, Map, MapPin, Users } from "lucide-react-native";
-import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Image, Pressable, StyleSheet, View } from "react-native";
+import { AppText as Text } from "./app-text";
 import { useState } from "react";
 import { getImagePublicUrl, RideCardData, RideRequestData } from "../lib/app-data";
 import { ImagePreviewModal } from "./image-preview-modal";
@@ -38,7 +39,7 @@ export function RideCard({ ride, requestState, viewerIsOwner = false, actionPend
           <View style={styles.dateLine}><CalendarDays color={colors.leaf} size={13} /><Text style={styles.dateText}>{ride.date} · {ride.time}</Text></View>
           {ride.status !== "open" && <Text style={styles.statusText}>{ride.status === "started" ? "IN PROGRESS" : ride.status.toUpperCase()}</Text>}
           <Text style={styles.title}>{ride.title}</Text>
-          <View style={styles.routeLine}><MapPin color={colors.orange} size={13} /><Text numberOfLines={1} style={styles.routeText}>{ride.route}</Text></View>
+          <View style={styles.routeLine}><MapPin color={colors.accentDeep} size={13} /><Text numberOfLines={1} style={styles.routeText}>{ride.route}</Text></View>
           <View style={styles.footer}>
             <View style={styles.riders}><Users color={colors.muted} size={14} /><Text style={styles.riderText}>Up to {ride.capacity} riders</Text></View>
             <Text style={styles.hostText}>{ride.host}</Text>
@@ -70,7 +71,7 @@ const styles = StyleSheet.create({
   title: { marginTop: 7, color: colors.ink, fontFamily: "Georgia", fontSize: 19, fontWeight: "500" },
   routeLine: { marginTop: 6, flexDirection: "row", alignItems: "center", gap: 5 },
   routeText: { flexShrink: 1, color: colors.muted, fontSize: 9 },
-  footer: { marginTop: 12, paddingTop: 10, borderTopWidth: 1, borderTopColor: "#EEF0E9", flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
+  footer: { marginTop: 12, paddingTop: 10, borderTopWidth: 1, borderTopColor: "#EDF1E9", flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
   riders: { flexDirection: "row", alignItems: "center", gap: 5 },
   riderText: { color: colors.muted, fontSize: 8, fontWeight: "600" },
   hostText: { color: colors.forest, fontSize: 8, fontWeight: "700" },
