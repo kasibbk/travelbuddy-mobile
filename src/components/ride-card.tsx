@@ -1,4 +1,4 @@
-import { CalendarDays, ChevronRight, Clock3, MapPin, Route as RouteIcon, Users } from "lucide-react-native";
+import { CalendarDays, ChevronRight, Clock3, Map as MapIcon, MapPin, Route as RouteIcon, Users } from "lucide-react-native";
 import { Image, Pressable, StyleSheet, View } from "react-native";
 import { useState } from "react";
 import { AppText as Text } from "./app-text";
@@ -53,7 +53,7 @@ function Banner({ ride, height, bannerUri, children, onViewMap }: { ride: RideCa
       : <View style={styles.bannerEmpty}><RouteIcon color={colors.leaf} size={30} strokeWidth={1.6} /></View>}
     {children}
     <Pressable accessibilityRole="button" accessibilityLabel={`Open ${ride.title} route map`} hitSlop={8} onPress={() => { haptic.light(); onViewMap(); }} style={styles.mapButton}>
-      <MapPin color="#FFFFFF" size={19} strokeWidth={2.2} />
+      <MapIcon color="#FFFFFF" size={19} strokeWidth={2.2} />
     </Pressable>
     {!!bannerUrl && <ImagePreviewModal imageUrl={bannerUrl} visible={previewOpen} label={ride.title} onClose={() => setPreviewOpen(false)} />}
   </View>;
@@ -127,9 +127,9 @@ const styles = StyleSheet.create({
   banner: { overflow: "hidden", backgroundColor: "#E4ECE2" },
   bannerImage: { width: "100%", height: "100%", resizeMode: "cover" },
   bannerEmpty: { ...StyleSheet.absoluteFill, alignItems: "center", justifyContent: "center" },
-  // Dark see-through overlays with a white outline stay readable on any banner photo.
-  mapButton: { position: "absolute", right: 12, top: 12, width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(10, 20, 18, 0.55)", borderWidth: 1.5, borderColor: "#FFFFFF" },
-  dateChip: { position: "absolute", left: 12, top: 12, minHeight: 34, paddingHorizontal: 14, justifyContent: "center", borderRadius: 999, backgroundColor: "rgba(10, 20, 18, 0.55)", borderWidth: 1.5, borderColor: "#FFFFFF" },
+  // Dark see-through overlays stay readable on any banner photo.
+  mapButton: { position: "absolute", right: 12, top: 12, width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(10, 20, 18, 0.55)" },
+  dateChip: { position: "absolute", left: 12, top: 12, minHeight: 34, paddingHorizontal: 14, justifyContent: "center", borderRadius: 999, backgroundColor: "rgba(10, 20, 18, 0.55)" },
   dateChipText: { color: "#FFFFFF", fontSize: 10, fontWeight: "700" },
   liveChip: { position: "absolute", left: 12, bottom: 12 },
   body: { paddingHorizontal: 18, paddingTop: 16, paddingBottom: 18 },
