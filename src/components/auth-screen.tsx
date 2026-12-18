@@ -82,7 +82,7 @@ export function AuthScreen({ mode }: AuthScreenProps) {
           <Field label="EMAIL ADDRESS" value={email} onChangeText={setEmail} placeholder="you@example.com" autoCapitalize="none" keyboardType="email-address" autoComplete="email" />
           <View><Field label="PASSWORD" value={password} onChangeText={setPassword} placeholder={isRegister ? "At least 8 characters" : "Your password"} secureTextEntry={!passwordVisible} autoComplete={isRegister ? "new-password" : "current-password"} /><Pressable accessibilityLabel={passwordVisible ? "Hide password" : "Show password"} onPress={() => setPasswordVisible(!passwordVisible)} style={styles.eye}>{passwordVisible ? <EyeOff color={colors.muted} size={17} /> : <Eye color={colors.muted} size={17} />}</Pressable></View>
           {!isRegister && <Link href="/forgot-password" asChild><Pressable style={styles.forgotPassword}><Text style={styles.forgotPasswordText}>Forgot password?</Text></Pressable></Link>}
-          {isRegister && <View style={styles.consent}><Switch value={accepted} onValueChange={setAccepted} trackColor={{ false: "#D6DDD3", true: colors.leaf }} thumbColor={colors.surface} /><Text style={styles.consentText}>I agree to the community guidelines and privacy policy.</Text></View>}
+          {isRegister && <View style={styles.consent}><Switch value={accepted} onValueChange={setAccepted} trackColor={{ false: colors.line, true: colors.leaf }} thumbColor={colors.surface} /><Text style={styles.consentText}>I agree to the community guidelines and privacy policy.</Text></View>}
           {!!error && <Text accessibilityRole="alert" style={styles.error}>{error}</Text>}
           {!!notice && <Text accessibilityRole="alert" style={styles.notice}>{notice}</Text>}
           <Pressable accessibilityRole="button" disabled={submitting} onPress={submit} style={[styles.submit, submitting && styles.submitDisabled]}><Text style={styles.submitText}>{submitting ? "Connecting…" : isRegister ? "Create my account" : "Sign in"}</Text></Pressable>
@@ -120,7 +120,7 @@ const styles = StyleSheet.create({
   consentText: { flex: 1, color: colors.muted, fontSize: 8, lineHeight: 13 },
   forgotPassword: { alignSelf: "flex-end", marginTop: -7 },
   forgotPasswordText: { color: colors.forest, fontSize: 8, fontWeight: "700" },
-  error: { color: "#A25743", fontSize: 9, lineHeight: 14 },
+  error: { color: colors.danger, fontSize: 9, lineHeight: 14 },
   notice: { color: colors.forest, fontSize: 9, lineHeight: 14 },
   submit: { minHeight: 46, borderRadius: 16, alignItems: "center", justifyContent: "center", backgroundColor: colors.forest },
   submitDisabled: { opacity: 0.65 },

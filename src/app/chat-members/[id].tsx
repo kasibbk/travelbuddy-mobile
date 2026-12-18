@@ -171,7 +171,7 @@ const styles = StyleSheet.create({
   groupNameInput: { paddingVertical: 5, color: colors.ink, fontSize: 10 },
   searchBar: { minHeight: 42, marginHorizontal: 16, marginTop: 10, marginBottom: 8, paddingHorizontal: 11, borderWidth: 1, borderColor: colors.line, borderRadius: 18, backgroundColor: colors.surface, flexDirection: "row", alignItems: "center", gap: 8 },
   searchInput: { flex: 1, paddingVertical: 7, color: colors.ink, fontSize: 10 },
-  error: { marginHorizontal: 16, marginVertical: 5, color: "#9B493C", fontSize: 9 },
+  error: { marginHorizontal: 16, marginVertical: 5, color: colors.danger, fontSize: 9 },
   loader: { marginTop: 24 },
   list: { paddingHorizontal: 16, paddingBottom: 20 },
   friendRow: { minHeight: 62, paddingHorizontal: 8, borderBottomWidth: 1, borderBottomColor: colors.line, flexDirection: "row", alignItems: "center", gap: 10 },

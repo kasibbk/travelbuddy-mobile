@@ -216,7 +216,7 @@ export default function LocationPickerScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.paper },
   header: { minHeight: 60, flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, borderBottomWidth: 1, borderBottomColor: colors.line },
-  backButton: { width: 36, height: 36, alignItems: "center", justifyContent: "center", borderRadius: 18, backgroundColor: "#EBEEE7" },
+  backButton: { width: 36, height: 36, alignItems: "center", justifyContent: "center", borderRadius: 18, backgroundColor: colors.track },
   heading: { flex: 1 },
   eyebrow: { color: colors.leaf, fontSize: 8, fontWeight: "800", letterSpacing: 1 },
   title: { marginTop: 3, color: colors.ink, fontFamily: "Georgia", fontSize: 21 },
@@ -236,7 +236,7 @@ const styles = StyleSheet.create({
   loading: { flexDirection: "row", alignItems: "center", gap: 7 },
   helper: { color: colors.muted, fontSize: 9 },
   selected: { color: colors.muted, fontSize: 9 },
-  error: { color: "#9B493C", fontSize: 9, lineHeight: 14 },
+  error: { color: colors.danger, fontSize: 9, lineHeight: 14 },
   confirmButton: { minHeight: 45, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, borderRadius: 16, backgroundColor: colors.forest },
   confirmText: { color: colors.surface, fontSize: 11, fontWeight: "700" },
   disabled: { opacity: 0.55 },

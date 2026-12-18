@@ -94,7 +94,7 @@ const styles = StyleSheet.create({
   button: { minHeight: 44, alignItems: "center", justifyContent: "center", borderRadius: 14, backgroundColor: colors.forest },
   disabled: { opacity: 0.6 },
   buttonText: { color: colors.surface, fontSize: 10, fontWeight: "800" },
-  error: { color: "#A25743", fontSize: 9, lineHeight: 14 },
+  error: { color: colors.danger, fontSize: 9, lineHeight: 14 },
   notice: { color: colors.forest, fontSize: 9, lineHeight: 14 },
   link: { alignSelf: "center", color: colors.forest, fontSize: 9, fontWeight: "700" },
 });

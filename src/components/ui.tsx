@@ -101,7 +101,7 @@ const spinnerFor: Record<Tone, string> = { primary: colors.surface, tint: colors
 const chipTones = {
   green: StyleSheet.create({ box: { backgroundColor: colors.successTint }, text: { color: colors.onSuccessTint } }),
   amber: StyleSheet.create({ box: { backgroundColor: colors.attentionTint }, text: { color: colors.onAttentionTint } }),
-  grey: StyleSheet.create({ box: { backgroundColor: "#ECEFEA" }, text: { color: colors.muted } }),
+  grey: StyleSheet.create({ box: { backgroundColor: colors.track }, text: { color: colors.muted } }),
   red: StyleSheet.create({ box: { backgroundColor: "#FBEDE8" }, text: { color: colors.danger } }),
   live: StyleSheet.create({ box: { backgroundColor: colors.successTint }, text: { color: colors.onSuccessTint } }),
   info: StyleSheet.create({ box: { backgroundColor: colors.infoTint }, text: { color: colors.onInfoTint } }),

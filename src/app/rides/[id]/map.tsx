@@ -54,8 +54,10 @@ export default function RideMapScreen() {
   useEffect(() => {
     if (!ready || !userId || !rideId) return;
     if (isDemoId(rideId)) {
-      setResult({ key: requestKey, route: demoRoute(rideId) });
-      return;
+      // Deferred like a real load, so React doesn't re-render inside this effect.
+      let live = true;
+      void Promise.resolve().then(() => { if (live) setResult({ key: requestKey, route: demoRoute(rideId) }); });
+      return () => { live = false; };
     }
 
     let active = true;
@@ -312,7 +314,7 @@ const styles = StyleSheet.create({
   messageCard: { position: "absolute", top: 82, left: 16, right: 16, padding: 16, alignItems: "center", borderRadius: 22, backgroundColor: colors.surface, shadowColor: "#14302A", shadowOpacity: 0.08, shadowRadius: 10, elevation: 3 },
   loadingRow: { flexDirection: "row", alignItems: "center", gap: 10 },
   loadingText: { color: colors.muted, fontSize: 11, fontWeight: "500" },
-  error: { color: "#9B493C", fontSize: 10, textAlign: "center" },
+  error: { color: colors.danger, fontSize: 10, textAlign: "center" },
   mapControls: { position: "absolute", right: 12, padding: 4, alignItems: "center", gap: 3, borderWidth: 1, borderColor: colors.line, borderRadius: 13, backgroundColor: colors.surface, shadowColor: "#000000", shadowOpacity: 0.14, shadowRadius: 8, elevation: 4 },
   mapControl: { width: 40, height: 40, alignItems: "center", justifyContent: "center", borderRadius: 16 },
   mapControlDisabled: { opacity: 0.55 },
@@ -320,7 +322,7 @@ const styles = StyleSheet.create({
   routeCard: { position: "absolute", left: 14, right: 14, bottom: 10, padding: 15, borderRadius: 16, backgroundColor: colors.surface, shadowColor: "#000000", shadowOpacity: 0.13, shadowRadius: 12, elevation: 5 },
   routeName: { color: colors.ink, fontSize: 12, fontWeight: "800" },
   memberSummary: { marginTop: 4, color: colors.leaf, fontSize: 8, fontWeight: "700" },
-  memberError: { marginTop: 6, color: "#9B493C", fontSize: 8, lineHeight: 12 },
+  memberError: { marginTop: 6, color: colors.danger, fontSize: 8, lineHeight: 12 },
   metrics: { marginTop: 7, flexDirection: "row", gap: 14 },
   metric: { color: colors.muted, fontSize: 9, fontWeight: "700" },
   directionsButton: { minHeight: 44, marginTop: 12, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, borderRadius: 18, backgroundColor: colors.forest },

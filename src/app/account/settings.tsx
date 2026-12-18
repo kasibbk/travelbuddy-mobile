@@ -242,11 +242,11 @@ export default function AccountSettingsScreen() {
         <Pressable accessibilityRole="button" onPress={() => openAction("deactivate")} style={styles.secondaryAction}><Text style={styles.secondaryActionText}>Deactivate account</Text></Pressable>
       </View>
       <View style={styles.actionCard}>
-        <View style={styles.actionHeader}><UserRoundX color="#A25743" size={17} /><Text style={styles.settingTitle}>Delete account</Text></View>
+        <View style={styles.actionHeader}><UserRoundX color={colors.danger} size={17} /><Text style={styles.settingTitle}>Delete account</Text></View>
         <Text style={styles.settingDetail}>Permanently remove your sign-in and personal profile data. Rides and chat history remain with your identity anonymized as “Inactive user”.</Text>
         <Pressable accessibilityRole="button" onPress={() => openAction("delete")} style={styles.deleteAction}><Text style={styles.deleteActionText}>Delete account</Text></Pressable>
       </View>
-      <Pressable accessibilityRole="button" disabled={signingOut} onPress={() => void handleSignOut()} style={styles.signOut}>{signingOut ? <ActivityIndicator size="small" color="#9B684F" /> : <LogOut color="#9B684F" size={16} />}<Text style={styles.signOutText}>{signingOut ? "Signing out…" : "Sign out"}</Text></Pressable>
+      <Pressable accessibilityRole="button" disabled={signingOut} onPress={() => void handleSignOut()} style={styles.signOut}>{signingOut ? <ActivityIndicator size="small" color={colors.danger} /> : <LogOut color={colors.danger} size={16} />}<Text style={styles.signOutText}>{signingOut ? "Signing out…" : "Sign out"}</Text></Pressable>
     </ScrollView>
 
     <Modal visible={action !== null} transparent animationType="fade" onRequestClose={closeAction}>
@@ -296,7 +296,7 @@ const styles = StyleSheet.create({
   paletteDots: { flexDirection: "row", alignItems: "center", gap: 4 },
   paletteMain: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },
   paletteSmall: { width: 16, height: 16, borderRadius: 8 },
-  paletteLabel: { color: "#1A1F1D", fontSize: 10, fontWeight: "700" },
+  paletteLabel: { color: colors.ink, fontSize: 10, fontWeight: "700" },
   swatches: { flexDirection: "row", gap: 4 },
   swatch: { width: 22, height: 22, borderRadius: 11, borderWidth: 1, borderColor: "rgba(0,0,0,0.06)" },
   paletteName: { flex: 1, marginTop: 0, color: colors.ink, fontSize: 12 },
@@ -317,21 +317,21 @@ const styles = StyleSheet.create({
   secondaryAction: { minHeight: 35, marginTop: 11, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: colors.line, borderRadius: 14 },
   secondaryActionText: { color: colors.forest, fontSize: 8, fontWeight: "800" },
   deleteAction: { minHeight: 35, marginTop: 11, alignItems: "center", justifyContent: "center", borderRadius: 14, backgroundColor: "#FBF0EC" },
-  deleteActionText: { color: "#A25743", fontSize: 8, fontWeight: "800" },
+  deleteActionText: { color: colors.danger, fontSize: 8, fontWeight: "800" },
   notice: { marginTop: 6, color: colors.forest, fontSize: 8, lineHeight: 13 },
-  error: { color: "#A25743", fontSize: 8, lineHeight: 13 },
+  error: { color: colors.danger, fontSize: 8, lineHeight: 13 },
   signOut: { minHeight: 44, marginTop: 9, paddingHorizontal: 12, borderWidth: 1, borderColor: "#EADFD8", borderRadius: 16, backgroundColor: "#FBF7F4", flexDirection: "row", alignItems: "center", gap: 8 },
-  signOutText: { color: "#9B684F", fontSize: 10, fontWeight: "700" },
+  signOutText: { color: colors.danger, fontSize: 10, fontWeight: "700" },
   modalBackdrop: { flex: 1, justifyContent: "center", padding: 20, backgroundColor: "rgba(18, 29, 24, 0.48)" },
   modalCard: { gap: 10, padding: 17, borderRadius: 20, backgroundColor: colors.surface },
   modalTitle: { color: colors.ink, fontFamily: "Georgia", fontSize: 21 },
   modalCopy: { color: colors.muted, fontSize: 9, lineHeight: 14 },
   modalLabel: { marginTop: 3, color: colors.muted, fontSize: 7, fontWeight: "800", letterSpacing: 0.6 },
-  modalInput: { minHeight: 39, paddingHorizontal: 10, borderWidth: 1, borderColor: colors.line, borderRadius: 14, backgroundColor: "#FDFEFB", color: colors.ink, fontSize: 10 },
+  modalInput: { minHeight: 39, paddingHorizontal: 10, borderWidth: 1, borderColor: colors.line, borderRadius: 14, backgroundColor: colors.paper, color: colors.ink, fontSize: 10 },
   modalActions: { flexDirection: "row", justifyContent: "flex-end", gap: 8, marginTop: 4 },
-  cancelButton: { minHeight: 38, minWidth: 75, alignItems: "center", justifyContent: "center", borderRadius: 14, backgroundColor: "#EEF0EA" },
+  cancelButton: { minHeight: 38, minWidth: 75, alignItems: "center", justifyContent: "center", borderRadius: 14, backgroundColor: colors.track },
   cancelText: { color: colors.ink, fontSize: 8, fontWeight: "700" },
   confirmButton: { minHeight: 38, minWidth: 100, alignItems: "center", justifyContent: "center", paddingHorizontal: 9, borderRadius: 14, backgroundColor: colors.forest },
-  confirmDelete: { backgroundColor: "#A25743" },
+  confirmDelete: { backgroundColor: colors.danger },
   confirmText: { color: colors.surface, fontSize: 8, fontWeight: "800" },
 });

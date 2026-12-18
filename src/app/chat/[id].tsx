@@ -21,7 +21,7 @@ import { ChatBackground, clearConversationMessages, ConversationData, getAttachm
 const COMPOSER_FIELD_MIN_HEIGHT = 42;
 const IMAGE_URL_TTL_MS = 55 * 60 * 1000;
 const CHAT_BACKGROUNDS: Record<ChatBackground, { label: string; color: string }> = {
-  default: { label: "Default", color: "#F7F8F3" },
+  default: { label: "Default", color: colors.paper },
   forest: { label: "Forest", color: "#E8F0E7" },
   ocean: { label: "Ocean", color: "#E8F1F7" },
   rose: { label: "Rose", color: "#F8ECEC" },
@@ -613,8 +613,8 @@ export default function ChatScreen() {
           <Pressable accessibilityRole="button" onPress={openSearch} style={styles.menuAction}><Search color={colors.forest} size={17} /><Text style={styles.menuActionText}>Search</Text></Pressable>
           {conversation?.kind === "direct" && <Pressable accessibilityRole="button" onPress={() => openMemberManager("create-group")} style={styles.menuAction}><Users color={colors.forest} size={17} /><Text style={styles.menuActionText}>Add to group</Text></Pressable>}
           {conversation?.kind === "group" && <Pressable accessibilityRole="button" onPress={() => openMemberManager("add-user")} style={styles.menuAction}><UserPlus color={colors.forest} size={17} /><Text style={styles.menuActionText}>Add user</Text></Pressable>}
-          {(conversation?.kind === "group" || conversation?.kind === "ride") && <Pressable accessibilityRole="button" onPress={() => { setChatMenuOpen(false); confirmLeaveGroup(); }} style={styles.menuAction}><LogOut color="#9B493C" size={17} /><Text style={[styles.menuActionText, styles.destructiveText]}>Leave group</Text></Pressable>}
-          {conversation?.kind === "direct" && <Pressable accessibilityRole="button" onPress={confirmDeleteChat} style={styles.menuAction}><Trash2 color="#9B493C" size={17} /><Text style={[styles.menuActionText, styles.destructiveText]}>Delete chat</Text></Pressable>}
+          {(conversation?.kind === "group" || conversation?.kind === "ride") && <Pressable accessibilityRole="button" onPress={() => { setChatMenuOpen(false); confirmLeaveGroup(); }} style={styles.menuAction}><LogOut color={colors.danger} size={17} /><Text style={[styles.menuActionText, styles.destructiveText]}>Leave group</Text></Pressable>}
+          {conversation?.kind === "direct" && <Pressable accessibilityRole="button" onPress={confirmDeleteChat} style={styles.menuAction}><Trash2 color={colors.danger} size={17} /><Text style={[styles.menuActionText, styles.destructiveText]}>Delete chat</Text></Pressable>}
         </View>
       </Pressable>
     </Modal>
@@ -674,7 +674,7 @@ const styles = StyleSheet.create({
   attachmentSize: { color: colors.subtle, fontSize: 7 },
   sendButton: { width: 42, height: 42, borderRadius: 18, alignItems: "center", justifyContent: "center", backgroundColor: colors.forest },
   sendButtonDisabled: { opacity: 0.5 },
-  sendError: { width: "100%", color: "#9B493C", fontSize: 8, lineHeight: 12 },
+  sendError: { width: "100%", color: colors.danger, fontSize: 8, lineHeight: 12 },
   loader: { marginVertical: 28 },
   messageRow: { width: "100%", flexDirection: "row", alignItems: "flex-end", gap: 7 },
   myMessageRow: { justifyContent: "flex-end" },
@@ -682,11 +682,11 @@ const styles = StyleSheet.create({
   messageWithReplyChain: { marginBottom: 9 },
   bubble: { maxWidth: "100%", padding: 11, borderWidth: 1, borderColor: colors.line, borderTopLeftRadius: 4, borderTopRightRadius: 13, borderBottomRightRadius: 13, borderBottomLeftRadius: 13 },
   otherBubble: { alignSelf: "flex-start", backgroundColor: colors.surface },
-  myBubble: { alignSelf: "flex-end", borderColor: "#DFE8D6", borderTopLeftRadius: 13, borderTopRightRadius: 4, backgroundColor: "#EAF0DF" },
-  message: { color: "#40554A", fontSize: 10, lineHeight: 15 },
+  myBubble: { alignSelf: "flex-end", borderColor: colors.paleGreen, borderTopLeftRadius: 13, borderTopRightRadius: 4, backgroundColor: colors.paleGreen },
+  message: { color: colors.muted, fontSize: 10, lineHeight: 15 },
   attachmentMessage: { marginTop: 8 },
-  messageImage: { width: 190, height: 140, marginTop: 4, borderRadius: 14, backgroundColor: "#E9EFE1" },
-  messageVideo: { width: 190, height: 140, marginTop: 4, borderRadius: 14, backgroundColor: "#E9EFE1" },
+  messageImage: { width: 190, height: 140, marginTop: 4, borderRadius: 14, backgroundColor: colors.paleGreen },
+  messageVideo: { width: 190, height: 140, marginTop: 4, borderRadius: 14, backgroundColor: colors.paleGreen },
   attachmentMessageCard: { minWidth: 190, maxWidth: 240, marginTop: 4, padding: 8, borderRadius: 14, backgroundColor: "#FFFFFF99", flexDirection: "row", alignItems: "center", gap: 9 },
   attachmentMessageIcon: { width: 34, height: 34, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: colors.surface },
   attachmentMessageCopy: { flex: 1, gap: 3 },
@@ -704,12 +704,12 @@ const styles = StyleSheet.create({
   replyChainCount: { color: colors.forest, fontSize: 7, fontWeight: "800" },
   modalBackdrop: { flex: 1, padding: 20, alignItems: "center", justifyContent: "center", backgroundColor: "#13251F66" },
   dropdownBackdrop: { flex: 1, paddingHorizontal: 12, alignItems: "flex-end", backgroundColor: "#13251F33" },
-  chatActionError: { paddingHorizontal: 15, paddingVertical: 6, color: "#9B493C", fontSize: 8 },
+  chatActionError: { paddingHorizontal: 15, paddingVertical: 6, color: colors.danger, fontSize: 8 },
   messageMenu: { width: 220, padding: 6, borderRadius: 13, backgroundColor: colors.surface },
   chatMenu: { width: 245, maxWidth: "100%", padding: 6, borderRadius: 13, backgroundColor: colors.surface },
   menuAction: { minHeight: 46, paddingHorizontal: 12, flexDirection: "row", alignItems: "center", gap: 10 },
   menuActionText: { color: colors.ink, fontSize: 11, fontWeight: "700" },
-  destructiveText: { color: "#9B493C" },
+  destructiveText: { color: colors.danger },
   optionPanel: { width: 280, maxWidth: "100%", maxHeight: "78%", padding: 15, borderRadius: 14, backgroundColor: colors.surface },
   optionHeader: { paddingBottom: 10, borderBottomWidth: 1, borderBottomColor: colors.line, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   optionTitle: { color: colors.ink, fontSize: 12, fontWeight: "800" },

@@ -75,5 +75,5 @@ const styles = StyleSheet.create({
   assignButton: { minWidth: 72, minHeight: 32, paddingHorizontal: 9, borderRadius: 14, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 5, backgroundColor: colors.forest },
   assignText: { color: colors.surface, fontSize: 8, fontWeight: "700" },
   disabledButton: { opacity: 0.6 },
-  error: { marginTop: 8, color: "#9B493C", fontSize: 8, lineHeight: 12 },
+  error: { marginTop: 8, color: colors.danger, fontSize: 8, lineHeight: 12 },
 });

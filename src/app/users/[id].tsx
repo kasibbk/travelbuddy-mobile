@@ -169,7 +169,7 @@ export default function PublicUserProfileScreen() {
         <MapPin color={colors.forest} size={15} />
         <Text style={styles.mapButtonText}>Show on map</Text>
       </Pressable>}
-      <Pressable accessibilityRole="button" disabled={busy} onPress={() => void toggleBlock()} style={styles.blockButton}><Ban color="#A25743" size={14} /><Text style={styles.blockText}>{isBlocked ? "Unblock user" : confirmingBlock ? "Tap again to confirm block" : "Block user"}</Text></Pressable>
+      <Pressable accessibilityRole="button" disabled={busy} onPress={() => void toggleBlock()} style={styles.blockButton}><Ban color={colors.danger} size={14} /><Text style={styles.blockText}>{isBlocked ? "Unblock user" : confirmingBlock ? "Tap again to confirm block" : "Block user"}</Text></Pressable>
     </ScrollView> : <EmptyState icon={Users} title="Profile unavailable" description="This rider hasn’t shared a public profile, or the account no longer exists." />}
     <ImagePreviewModal imageUrl={profilePictureUrl} visible={picturePreviewOpen} label={profile?.displayName ?? "Profile"} onClose={() => setPicturePreviewOpen(false)} />
   </View>;
@@ -193,10 +193,10 @@ const styles = StyleSheet.create({
   mapButton: { minHeight: 42, marginTop: 8, borderWidth: 1, borderColor: colors.line, borderRadius: 14, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 7, backgroundColor: colors.surface },
   mapButtonText: { color: colors.forest, fontSize: 10, fontWeight: "700" },
   blockButton: { minHeight: 40, marginTop: 8, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 },
-  blockText: { color: "#A25743", fontSize: 9, fontWeight: "700" },
+  blockText: { color: colors.danger, fontSize: 9, fontWeight: "700" },
   state: { minHeight: 42, marginTop: 12, alignItems: "center", justifyContent: "center" },
   stateText: { color: colors.muted, fontSize: 9, fontWeight: "700" },
-  error: { marginTop: 9, color: "#9B493C", fontSize: 8, lineHeight: 12 },
+  error: { marginTop: 9, color: colors.danger, fontSize: 8, lineHeight: 12 },
   notice: { marginTop: 9, color: colors.leaf, fontSize: 8, lineHeight: 12 },
   loader: { marginTop: 28 },
 });

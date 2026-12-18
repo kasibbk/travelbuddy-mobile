@@ -161,7 +161,7 @@ export default function MyRidesScreen() {
             {isReviewing && reviewing.decision === "approved" ? <ActivityIndicator size="small" color={colors.forest} /> : <Check color={colors.forest} size={17} />}
           </Pressable>
           <Pressable accessibilityLabel={`Decline ${request.riderName}`} disabled={!!reviewing} onPress={() => reviewRequest(request, "declined")} style={[styles.decisionButton, styles.declineButton, !!reviewing && styles.decisionDisabled]}>
-            {isReviewing && reviewing.decision === "declined" ? <ActivityIndicator size="small" color="#9B684F" /> : <X color="#9B684F" size={16} />}
+            {isReviewing && reviewing.decision === "declined" ? <ActivityIndicator size="small" color={colors.danger} /> : <X color={colors.danger} size={16} />}
           </Pressable>
         </View>;
       })}
@@ -202,13 +202,13 @@ const styles = StyleSheet.create({
   stats: { marginHorizontal: 16, marginBottom: 16, flexDirection: "row", gap: 10 },
   stat: { flex: 1, minHeight: 92, paddingVertical: 14, alignItems: "center", justifyContent: "center", gap: 2, borderRadius: 18, backgroundColor: colors.track }, statValue: { color: colors.ink, fontSize: 30, fontWeight: "800", fontVariant: ["tabular-nums"] }, statLabel: { color: colors.muted, fontSize: 10, fontWeight: "500" },
   segments: { marginBottom: 16 },
-  tabs: { marginHorizontal: 20, marginBottom: 14, padding: 3, borderRadius: 16, backgroundColor: "#EAEEE6", flexDirection: "row" },
+  tabs: { marginHorizontal: 20, marginBottom: 14, padding: 3, borderRadius: 16, backgroundColor: colors.track, flexDirection: "row" },
   tab: { flex: 1, minHeight: 34, borderRadius: 14, alignItems: "center", justifyContent: "center" }, activeTab: { backgroundColor: colors.surface }, tabText: { color: colors.muted, fontSize: 8, fontWeight: "600" }, activeTabText: { color: colors.forest, fontWeight: "800" },
   rideList: { gap: 18, paddingHorizontal: 16 },
   requestPanel: { marginHorizontal: 16, padding: 15, borderWidth: 1, borderColor: colors.line, borderRadius: 20, backgroundColor: colors.surface },
   requestHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" }, eyebrow: { color: colors.muted, fontSize: 8, fontWeight: "800", letterSpacing: 0.8 }, panelTitle: { marginTop: 4, color: colors.ink, fontFamily: "Georgia", fontSize: 21 }, helper: { marginTop: 8, marginBottom: 11, color: colors.muted, fontSize: 9, lineHeight: 14 },
-  requestRow: { minHeight: 57, borderTopWidth: 1, borderTopColor: colors.line, flexDirection: "row", alignItems: "center", gap: 8 }, requestInfo: { flex: 1, gap: 3 }, requestName: { color: colors.ink, fontSize: 10, fontWeight: "700" }, requestMessage: { color: colors.muted, fontSize: 7 }, requestError: { color: "#9B493C", fontSize: 7 },
-  decisionButton: { width: 32, height: 32, borderRadius: 14, alignItems: "center", justifyContent: "center" }, approveButton: { backgroundColor: "#EAF0DF" }, declineButton: { backgroundColor: "#FBF1EB" }, decisionDisabled: { opacity: 0.55 },
+  requestRow: { minHeight: 57, borderTopWidth: 1, borderTopColor: colors.line, flexDirection: "row", alignItems: "center", gap: 8 }, requestInfo: { flex: 1, gap: 3 }, requestName: { color: colors.ink, fontSize: 10, fontWeight: "700" }, requestMessage: { color: colors.muted, fontSize: 7 }, requestError: { color: colors.danger, fontSize: 7 },
+  decisionButton: { width: 32, height: 32, borderRadius: 14, alignItems: "center", justifyContent: "center" }, approveButton: { backgroundColor: colors.paleGreen }, declineButton: { backgroundColor: "#FBF1EB" }, decisionDisabled: { opacity: 0.55 },
   adminList: { gap: 10, paddingHorizontal: 16 }, adminRide: { padding: 13, borderWidth: 1, borderColor: colors.line, borderRadius: 18, backgroundColor: colors.surface }, adminRideHeader: { flexDirection: "row", alignItems: "center", gap: 8 }, adminRideCopy: { flex: 1, gap: 4 }, adminRideTitle: { color: colors.ink, fontSize: 11, fontWeight: "700" }, adminRideRoute: { color: colors.muted, fontSize: 8 }, adminRideMetrics: { marginTop: 8, color: colors.forest, fontSize: 8, fontWeight: "700" }, adminNames: { marginTop: 10, color: colors.muted, fontSize: 8, lineHeight: 13 }, assignButton: { minHeight: 35, marginTop: 10, borderRadius: 14, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 6, backgroundColor: colors.forest }, assignButtonText: { color: colors.surface, fontSize: 9, fontWeight: "700" },
   loader: { marginVertical: 26 },
 });

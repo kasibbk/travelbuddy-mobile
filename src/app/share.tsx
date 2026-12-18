@@ -205,7 +205,7 @@ const styles = StyleSheet.create({
   sourceText: { flex: 1, color: colors.ink, fontSize: 10, lineHeight: 14 },
   searchBar: { minHeight: 44, marginHorizontal: 16, marginTop: 12, marginBottom: 9, paddingHorizontal: 12, borderWidth: 1, borderColor: colors.line, borderRadius: 20, backgroundColor: colors.surface, flexDirection: "row", alignItems: "center", gap: 9 },
   searchInput: { flex: 1, minWidth: 0, paddingVertical: 8, color: colors.ink, fontSize: 11 },
-  error: { marginHorizontal: 16, marginVertical: 5, color: "#9B493C", fontSize: 9 },
+  error: { marginHorizontal: 16, marginVertical: 5, color: colors.danger, fontSize: 9 },
   notice: { marginHorizontal: 16, marginVertical: 5, color: colors.forest, fontSize: 9 },
   loader: { marginTop: 28 },
   conversationList: { flex: 1 },

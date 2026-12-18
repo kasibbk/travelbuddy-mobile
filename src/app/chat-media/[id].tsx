@@ -129,7 +129,7 @@ const styles = StyleSheet.create({
   selectedTab: { borderBottomWidth: 2, borderBottomColor: colors.forest },
   tabText: { color: colors.muted, fontSize: 10, fontWeight: "700" },
   selectedTabText: { color: colors.forest },
-  error: { marginHorizontal: 16, marginBottom: 8, color: "#9B493C", fontSize: 9 },
+  error: { marginHorizontal: 16, marginBottom: 8, color: colors.danger, fontSize: 9 },
   loader: { marginTop: 28 },
   list: { flexGrow: 1, paddingHorizontal: 16, paddingBottom: 24 },
   gridRow: { justifyContent: "space-between", gap: 10, marginBottom: 10 },

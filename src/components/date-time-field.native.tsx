@@ -66,7 +66,7 @@ export function DateTimeField({ label, mode, value, onChange }: DateTimeFieldPro
 
 const styles = StyleSheet.create({
   field: { flex: 1, gap: 6 },
-  label: { color: "#66796D", fontSize: 9, fontWeight: "700" },
+  label: { color: colors.muted, fontSize: 9, fontWeight: "700" },
   input: { minHeight: 43, justifyContent: "center", paddingHorizontal: 12, borderWidth: 1, borderColor: colors.line, borderRadius: 14, backgroundColor: colors.surface },
   value: { color: colors.ink, fontSize: 12 },
   placeholder: { color: colors.subtle },

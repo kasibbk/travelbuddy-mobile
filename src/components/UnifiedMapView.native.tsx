@@ -295,9 +295,9 @@ export function UnifiedMapView({ userLocation, currentLocation = null, currentLo
           if (typeof friendId === "string") onFriendMarkerPress?.(friendId);
         }}>
           <Layer id="location-circles" type="circle" source="location-markers" paint={{ "circle-radius": 7, "circle-color": ["match", ["get", "kind"], "friend", colors.mapFriend, "current", colors.mapMe, "destination", colors.mapEnd, "start", colors.mapStart, "self", colors.mapStart, colors.mapEnd], "circle-stroke-color": "#FFFFFF", "circle-stroke-width": 2 }} />
-          <Layer id="friend-labels" type="symbol" source="location-markers" filter={["==", ["get", "kind"], "friend"]} layout={{ "text-field": ["get", "title"], "text-font": ["Noto Sans Regular"], "text-size": 11, "text-offset": [0, 1.3], "text-anchor": "top", "text-allow-overlap": true }} paint={{ "text-color": "#14302A", "text-halo-color": "#FFFFFF", "text-halo-width": 1 }} />
-          {showUserLocationTitle && <Layer id="self-label" type="symbol" source="location-markers" filter={["==", ["get", "kind"], "self"]} layout={{ "text-field": ["get", "title"], "text-font": ["Noto Sans Regular"], "text-size": 11, "text-offset": [0, 1.3], "text-anchor": "top", "text-allow-overlap": true }} paint={{ "text-color": "#14302A", "text-halo-color": "#FFFFFF", "text-halo-width": 1 }} />}
-          {currentLocation && <Layer id="current-location-label" type="symbol" source="location-markers" filter={["==", ["get", "kind"], "current"]} layout={{ "text-field": ["get", "title"], "text-font": ["Noto Sans Regular"], "text-size": 11, "text-offset": [0, 1.3], "text-anchor": "top", "text-allow-overlap": true }} paint={{ "text-color": "#14302A", "text-halo-color": "#FFFFFF", "text-halo-width": 1 }} />}
+          <Layer id="friend-labels" type="symbol" source="location-markers" filter={["==", ["get", "kind"], "friend"]} layout={{ "text-field": ["get", "title"], "text-font": ["Noto Sans Regular"], "text-size": 11, "text-offset": [0, 1.3], "text-anchor": "top", "text-allow-overlap": true }} paint={{ "text-color": colors.ink, "text-halo-color": "#FFFFFF", "text-halo-width": 1 }} />
+          {showUserLocationTitle && <Layer id="self-label" type="symbol" source="location-markers" filter={["==", ["get", "kind"], "self"]} layout={{ "text-field": ["get", "title"], "text-font": ["Noto Sans Regular"], "text-size": 11, "text-offset": [0, 1.3], "text-anchor": "top", "text-allow-overlap": true }} paint={{ "text-color": colors.ink, "text-halo-color": "#FFFFFF", "text-halo-width": 1 }} />}
+          {currentLocation && <Layer id="current-location-label" type="symbol" source="location-markers" filter={["==", ["get", "kind"], "current"]} layout={{ "text-field": ["get", "title"], "text-font": ["Noto Sans Regular"], "text-size": 11, "text-offset": [0, 1.3], "text-anchor": "top", "text-allow-overlap": true }} paint={{ "text-color": colors.ink, "text-halo-color": "#FFFFFF", "text-halo-width": 1 }} />}
         </GeoJSONSource>
       </MapLibreMap>}
     {!USE_GOOGLE_MAPS && <Pressable accessibilityRole="link" onPress={() => {
@@ -310,8 +310,8 @@ export function UnifiedMapView({ userLocation, currentLocation = null, currentLo
 }
 
 const styles = StyleSheet.create({
-  container: { height: 320, minHeight: 200, overflow: "hidden", borderRadius: 20, backgroundColor: "#E4EFE6" },
+  container: { height: 320, minHeight: 200, overflow: "hidden", borderRadius: 20, backgroundColor: colors.paleGreen },
   selectionContainer: { height: undefined, flex: 1, borderRadius: 0 },
   attribution: { position: "absolute", right: 6, bottom: 5, paddingHorizontal: 6, paddingVertical: 3, borderRadius: 4, backgroundColor: "rgba(255,255,255,0.9)" },
-  attributionText: { color: "#14302A", fontSize: 7 },
+  attributionText: { color: colors.ink, fontSize: 7 },
 });

@@ -61,7 +61,7 @@ const styles = StyleSheet.create({
   eyebrow: { color: colors.leaf, fontSize: 8, fontWeight: "800", letterSpacing: 1 },
   title: { color: colors.ink, fontFamily: "Georgia", fontSize: 29 },
   message: { color: colors.muted, fontSize: 11, lineHeight: 17 },
-  error: { color: "#A25743", fontSize: 11, lineHeight: 17 },
+  error: { color: colors.danger, fontSize: 11, lineHeight: 17 },
   button: { minHeight: 44, alignItems: "center", justifyContent: "center", borderRadius: 14, backgroundColor: colors.forest },
   buttonText: { color: colors.surface, fontSize: 10, fontWeight: "800" },
 });

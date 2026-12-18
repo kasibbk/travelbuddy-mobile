@@ -168,7 +168,7 @@ const styles = StyleSheet.create({
   mediaTilePlaceholder: { width: 72, height: 65, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: colors.paleGreen },
   mediaTileName: { width: "100%", color: colors.muted, fontSize: 7, textAlign: "center" },
   noMedia: { marginHorizontal: 20, color: colors.muted, fontSize: 8 },
-  error: { marginHorizontal: 18, marginTop: 8, color: "#9B493C", fontSize: 8, lineHeight: 12 },
+  error: { marginHorizontal: 18, marginTop: 8, color: colors.danger, fontSize: 8, lineHeight: 12 },
   peopleList: { marginHorizontal: 16, paddingHorizontal: 11, borderWidth: 1, borderColor: colors.line, borderRadius: 18, backgroundColor: colors.surface },
   personRow: { minHeight: 58, borderBottomWidth: 1, borderBottomColor: colors.line, flexDirection: "row", alignItems: "center", gap: 9 },
   personLink: { flex: 1, minHeight: 56, flexDirection: "row", alignItems: "center", gap: 9 },

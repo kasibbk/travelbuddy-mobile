@@ -124,7 +124,7 @@ function CompactRideCard({ ride, chips = [], onViewDetails, onViewMap, bannerUri
 const styles = StyleSheet.create({
   card: { overflow: "hidden", borderRadius: 26, backgroundColor: colors.surface, shadowColor: "#14302A", shadowOpacity: 0.06, shadowRadius: 14, shadowOffset: { width: 0, height: 4 }, elevation: 2 },
   cardPressed: { transform: [{ scale: 0.99 }], opacity: 0.95 },
-  banner: { overflow: "hidden", backgroundColor: "#E4ECE2" },
+  banner: { overflow: "hidden", backgroundColor: colors.paleGreen },
   bannerImage: { width: "100%", height: "100%", resizeMode: "cover" },
   bannerEmpty: { ...StyleSheet.absoluteFill, alignItems: "center", justifyContent: "center" },
   // Dark see-through overlays stay readable on any banner photo.
@@ -137,7 +137,7 @@ const styles = StyleSheet.create({
   routeBlock: { marginTop: 12 },
   routeRow: { flexDirection: "row", alignItems: "center", gap: 14 },
   routeText: { flex: 1, color: colors.ink, fontSize: 12 },
-  dotFilled: { width: 12, height: 12, borderRadius: 6, backgroundColor: colors.mapStart },
+  dotFilled: { width: 12, height: 12, borderRadius: 6, backgroundColor: colors.forest },
   dotHollow: { width: 12, height: 12, borderRadius: 6, borderWidth: 2.5, borderColor: colors.mapEnd },
   routeLine: { width: 2, height: 16, marginLeft: 5, marginVertical: 3, backgroundColor: colors.line },
   metrics: { marginTop: 16, flexDirection: "row", alignItems: "center" },

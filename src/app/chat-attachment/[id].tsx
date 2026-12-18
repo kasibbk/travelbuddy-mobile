@@ -158,5 +158,5 @@ const styles = StyleSheet.create({
   unsupportedTitle: { color: colors.ink, fontSize: 12, fontWeight: "800" },
   unsupportedCopy: { color: colors.muted, fontSize: 9, textAlign: "center" },
   mimeType: { color: colors.subtle, fontSize: 8 },
-  viewerError: { marginHorizontal: 16, marginVertical: 8, color: "#9B493C", fontSize: 9 },
+  viewerError: { marginHorizontal: 16, marginVertical: 8, color: colors.danger, fontSize: 9 },
 });

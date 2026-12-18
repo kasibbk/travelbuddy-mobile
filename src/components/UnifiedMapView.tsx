@@ -2,6 +2,7 @@ import { Linking, Pressable, StyleProp, StyleSheet, View, ViewStyle } from "reac
 import { AppText as Text } from "./app-text";
 import type { AppCoords } from "../services/location/types";
 import { USE_GOOGLE_MAPS } from "../services/location";
+import { colors } from "./theme";
 
 type UnifiedMapViewProps = {
   userLocation: AppCoords | null;
@@ -56,15 +57,15 @@ export function UnifiedMapView({ userLocation, currentLocation = null, currentLo
 }
 
 const styles = StyleSheet.create({
-  container: { minHeight: 260, alignItems: "center", justifyContent: "center", gap: 12, padding: 20, borderRadius: 20, backgroundColor: "#E4EFE6" },
+  container: { minHeight: 260, alignItems: "center", justifyContent: "center", gap: 12, padding: 20, borderRadius: 20, backgroundColor: colors.paleGreen },
   selectionContainer: { flex: 1, borderRadius: 0 },
-  title: { color: "#14302A", fontSize: 13, fontWeight: "700", textAlign: "center" },
-  details: { color: "#5C6E65", fontSize: 10, lineHeight: 16, textAlign: "center" },
-  link: { color: "#1F5B45", fontSize: 11, fontWeight: "700" },
-  attribution: { color: "#5C6E65", fontSize: 8 },
+  title: { color: colors.ink, fontSize: 13, fontWeight: "700", textAlign: "center" },
+  details: { color: colors.muted, fontSize: 10, lineHeight: 16, textAlign: "center" },
+  link: { color: colors.forest, fontSize: 11, fontWeight: "700" },
+  attribution: { color: colors.muted, fontSize: 8 },
   webPicker: { alignItems: "center", gap: 8 },
-  webPickerText: { color: "#5C6E65", fontSize: 9, textAlign: "center" },
-  webButton: { minHeight: 36, alignItems: "center", justifyContent: "center", paddingHorizontal: 12, borderRadius: 14, backgroundColor: "#1F5B45" },
+  webPickerText: { color: colors.muted, fontSize: 9, textAlign: "center" },
+  webButton: { minHeight: 36, alignItems: "center", justifyContent: "center", paddingHorizontal: 12, borderRadius: 14, backgroundColor: colors.forest },
   webButtonText: { color: "#FFFFFF", fontSize: 9, fontWeight: "700" },
   disabled: { opacity: 0.5 },
 });

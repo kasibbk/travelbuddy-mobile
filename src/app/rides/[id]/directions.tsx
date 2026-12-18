@@ -103,7 +103,7 @@ const styles = StyleSheet.create({
   summaryMetrics: { marginTop: 9, flexDirection: "row", gap: 12 },
   metric: { color: colors.forest, fontSize: 9, fontWeight: "700" },
   steps: { marginHorizontal: 16, paddingHorizontal: 12, borderWidth: 1, borderColor: colors.line, borderRadius: 20, backgroundColor: colors.surface },
-  step: { minHeight: 68, flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: "#EDF1E9" },
+  step: { minHeight: 68, flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: colors.hair },
   stepNumber: { width: 27, height: 27, alignItems: "center", justifyContent: "center", borderRadius: 14, backgroundColor: colors.paleGreen },
   stepNumberText: { color: colors.forest, fontSize: 9, fontWeight: "800" },
   stepCopy: { flex: 1, gap: 4 },
