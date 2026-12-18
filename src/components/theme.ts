@@ -1,9 +1,11 @@
 import Storage from "expo-sqlite/kv-store";
 
-// Two colour palettes. The choice is read synchronously at startup (before any screen styles are built),
+// Colour palettes. The choice is read synchronously at startup (before any screen styles are built),
 // so switching palettes in Settings saves the choice and restarts the app.
 // Key names are shared by both palettes so no screen needs renaming.
-export type PaletteKey = "forest" | "coastal";
+export type PaletteKey =
+  | "forest" | "coastal" | "ocean" | "midnight" | "mint" | "plum" | "lavender"
+  | "rose" | "cherry" | "terracotta" | "saffron" | "graphite";
 export const PALETTE_STORAGE_KEY = "travelbuddy.palette";
 
 type Palette = {
@@ -17,6 +19,37 @@ type Palette = {
   info: string; infoTint: string; onInfoTint: string;               // location, maps, nearby, tips
   mapRoute: string; mapRouteDone: string; mapStart: string; mapEnd: string; mapMe: string; mapFriend: string;
 };
+
+// --- Palette generator -------------------------------------------------------------------
+// Each extra palette is built from a few seed colours, so every theme follows the same rules:
+// neutral near-white backgrounds, one main colour for things you tap, and meaning colours
+// (green = live/confirmed, accent = waiting/unread, blue = places) kept consistent.
+function hexToRgb(hex: string) { return [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)); }
+function mix(a: string, b: string, amountOfB: number) {
+  const ca = hexToRgb(a); const cb = hexToRgb(b);
+  return "#" + ca.map((v, i) => Math.round(v + (cb[i] - v) * amountOfB).toString(16).padStart(2, "0")).join("").toUpperCase();
+}
+function luminance(hex: string) {
+  const [r, g, b] = hexToRgb(hex).map((v) => { const c = v / 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+const readableOn = (bg: string, dark: string) => ((1.05) / (luminance(bg) + 0.05) >= 3 ? "#FFFFFF" : dark);
+
+type Seeds = { primary: string; accent: string; info?: string; success?: string; danger?: string };
+function makePalette({ primary, accent, info = "#3B7DD8", success = "#2F8A57", danger = "#B3261E" }: Seeds): Palette {
+  const ink = mix(primary, "#101314", 0.8);
+  return {
+    ink, forest: primary, forestDark: mix(primary, "#000000", 0.2), leaf: mix(primary, "#FFFFFF", 0.35),
+    lime: accent, orange: accent, accentDeep: mix(accent, "#000000", 0.2),
+    paper: mix(primary, "#F7F7F5", 0.96), surface: "#FFFFFF", line: mix(primary, "#E3E6E2", 0.9), hair: mix(primary, "#EFF1EE", 0.93),
+    muted: mix(primary, "#5C6560", 0.85), subtle: mix(primary, "#939A96", 0.85), paleGreen: mix(primary, "#FFFFFF", 0.88),
+    danger, onBadge: readableOn(accent, ink), onAvatar: ink, track: mix(primary, "#ECEEEA", 0.9), sky: info,
+    success, successTint: mix(success, "#FFFFFF", 0.86), onSuccessTint: mix(success, "#000000", 0.35),
+    attention: accent, attentionTint: mix(accent, "#FFFFFF", 0.85), onAttentionTint: mix(accent, "#000000", 0.45),
+    info, infoTint: mix(info, "#FFFFFF", 0.88), onInfoTint: mix(info, "#000000", 0.4),
+    mapRoute: primary, mapRouteDone: mix(primary, "#B8BDB9", 0.75), mapStart: success, mapEnd: accent, mapMe: info, mapFriend: primary,
+  };
+}
 
 const PALETTES: Record<PaletteKey, Palette> = {
   // Forest + ochre (the current look).
@@ -46,17 +79,39 @@ const PALETTES: Record<PaletteKey, Palette> = {
     // Map: the sea is the road you take; you start on the ground, end at the hay barn, sky-blue is you.
     mapRoute: "#608C86", mapRouteDone: "#A9B8B6", mapStart: "#8E9437", mapEnd: "#A5771F", mapMe: "#5E8FC7", mapFriend: "#4A7770",
   },
+  // Blues
+  ocean: makePalette({ primary: "#1F5FA8", accent: "#E8A33A", info: "#1E8C9A" }),          // deep sea blue + sand
+  midnight: makePalette({ primary: "#3445A0", accent: "#F2B84B", info: "#2A93B8" }),       // indigo night + starlight gold
+  mint: makePalette({ primary: "#0F7A6C", accent: "#E9915A", info: "#3B86D1" }),           // fresh teal + peach
+  // Purples
+  plum: makePalette({ primary: "#6B3FA0", accent: "#E06C8E", info: "#4A7FD6" }),           // rich purple + pink
+  lavender: makePalette({ primary: "#6A58B0", accent: "#E5A14A", info: "#4E8BD8" }),       // soft violet + honey
+  // Reds and warm tones
+  rose: makePalette({ primary: "#A8336A", accent: "#E8A13A", info: "#4A82D0" }),           // raspberry rose + amber
+  cherry: makePalette({ primary: "#B3263A", accent: "#E9A23B", info: "#3F7FD4", danger: "#7E1A12" }), // bold red; delete stays a darker brick red
+  terracotta: makePalette({ primary: "#A84A26", accent: "#D9A13B", info: "#3F82C8", danger: "#8A2318" }), // clay road + desert sand
+  saffron: makePalette({ primary: "#B4570F", accent: "#D94F6A", info: "#3F7FD4", danger: "#8A2318" }), // marigold orange + rose
+  // Neutral
+  graphite: makePalette({ primary: "#2E3238", accent: "#E8891F", info: "#3B7DD8" }),       // Apple-like black/grey + orange
 };
 
-export const PALETTE_OPTIONS: { key: PaletteKey; label: string; swatches: string[] }[] = [
-  { key: "forest", label: "Forest", swatches: ["#1F5B45", "#7FA38A", "#E2A93B", "#E4EFE6"] },
-  { key: "coastal", label: "Coastal", swatches: ["#608C86", "#9CBEE6", "#B2B854", "#A5771F"] },
+export const PALETTE_OPTIONS: { key: PaletteKey; label: string }[] = [
+  { key: "forest", label: "Forest" }, { key: "coastal", label: "Coastal" }, { key: "ocean", label: "Ocean" },
+  { key: "midnight", label: "Midnight" }, { key: "mint", label: "Mint" }, { key: "plum", label: "Plum" },
+  { key: "lavender", label: "Lavender" }, { key: "rose", label: "Rose" }, { key: "cherry", label: "Cherry" },
+  { key: "terracotta", label: "Terracotta" }, { key: "saffron", label: "Saffron" }, { key: "graphite", label: "Graphite" },
 ];
+
+/** Colours shown on the Settings picker for each palette: main, accent, meaning green, background tint. */
+export function paletteSwatches(key: PaletteKey) {
+  const palette = PALETTES[key];
+  return { main: palette.forest, accent: palette.attention, light: palette.leaf, tint: palette.paleGreen };
+}
 
 function readPalette(): PaletteKey {
   try {
     const stored = Storage.getItemSync(PALETTE_STORAGE_KEY);
-    return stored === "coastal" ? "coastal" : "forest";
+    return stored && stored in PALETTES ? (stored as PaletteKey) : "forest";
   } catch {
     return "forest";
   }

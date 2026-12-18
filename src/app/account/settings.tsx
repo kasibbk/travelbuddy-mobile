@@ -12,7 +12,7 @@ import { getAuthRedirectUrl } from "../../lib/auth-links";
 import { FONT_OPTIONS, TEXT_SCALES, type FontKey } from "../../lib/fonts";
 import { haptic } from "../../lib/haptics";
 import { reloadAppAsync } from "expo";
-import { activePalette, PALETTE_OPTIONS, savePalette, type PaletteKey } from "../../components/theme";
+import { activePalette, PALETTE_OPTIONS, paletteSwatches, savePalette, type PaletteKey } from "../../components/theme";
 import { clearStore } from "../../lib/local-store";
 import { supabase } from "../../lib/supabase";
 import { disableLiveLocationSharing, stopLiveLocationTracking } from "../../services/location/live-tracking";
@@ -191,13 +191,17 @@ export default function AccountSettingsScreen() {
       <View style={styles.actionCard}>
         <Text style={styles.settingTitle}>Colour palette</Text>
         <Text style={styles.settingDetail}>The app restarts to apply a new palette.</Text>
-        <View style={styles.fontList}>
+        <View style={styles.paletteGrid}>
           {PALETTE_OPTIONS.map((option) => {
             const selected = activePalette === option.key;
-            return <Pressable key={option.key} accessibilityRole="radio" accessibilityState={{ checked: selected }} accessibilityLabel={`${option.label} palette`} onPress={() => choosePalette(option.key)} style={[styles.fontRow, selected && styles.fontRowActive]}>
-              <View style={styles.swatches}>{option.swatches.map((swatch) => <View key={swatch} style={[styles.swatch, { backgroundColor: swatch }]} />)}</View>
-              <Text style={[styles.fontName, styles.paletteName]}>{option.label}</Text>
-              {selected && <Check color={colors.forest} size={18} />}
+            const swatch = paletteSwatches(option.key);
+            return <Pressable key={option.key} accessibilityRole="radio" accessibilityState={{ checked: selected }} accessibilityLabel={`${option.label} palette`} onPress={() => choosePalette(option.key)} style={({ pressed }) => [styles.paletteTile, { backgroundColor: swatch.tint }, selected && { borderColor: swatch.main }, pressed && styles.pressedTile]}>
+              <View style={styles.paletteDots}>
+                <View style={[styles.paletteMain, { backgroundColor: swatch.main }]}>{selected && <Check color="#FFFFFF" size={18} strokeWidth={3} />}</View>
+                <View style={[styles.paletteSmall, { backgroundColor: swatch.accent }]} />
+                <View style={[styles.paletteSmall, { backgroundColor: swatch.light }]} />
+              </View>
+              <Text numberOfLines={1} maxFontSizeMultiplier={1.3} style={styles.paletteLabel}>{option.label}</Text>
             </Pressable>;
           })}
         </View>
@@ -286,6 +290,13 @@ const styles = StyleSheet.create({
   settingTitle: { color: colors.ink, fontSize: 9, fontWeight: "700" },
   settingDetail: { marginTop: 4, color: colors.muted, fontSize: 8, lineHeight: 13 },
   fontList: { marginTop: 10, gap: 8 },
+  paletteGrid: { marginTop: 12, flexDirection: "row", flexWrap: "wrap", gap: 10 },
+  paletteTile: { width: "31%", flexGrow: 1, minHeight: 92, paddingVertical: 12, alignItems: "center", justifyContent: "center", gap: 8, borderRadius: 20, borderWidth: 2, borderColor: "transparent" },
+  pressedTile: { opacity: 0.75 },
+  paletteDots: { flexDirection: "row", alignItems: "center", gap: 4 },
+  paletteMain: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },
+  paletteSmall: { width: 16, height: 16, borderRadius: 8 },
+  paletteLabel: { color: "#1A1F1D", fontSize: 10, fontWeight: "700" },
   swatches: { flexDirection: "row", gap: 4 },
   swatch: { width: 22, height: 22, borderRadius: 11, borderWidth: 1, borderColor: "rgba(0,0,0,0.06)" },
   paletteName: { flex: 1, marginTop: 0, color: colors.ink, fontSize: 12 },
