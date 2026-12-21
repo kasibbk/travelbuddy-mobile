@@ -1,7 +1,8 @@
 import { useCallback, useState } from "react";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { ArrowLeft, Ban, Bike, MapPin, MessageCircle, UserPlus, Users } from "lucide-react-native";
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
+import { AppText as Text } from "../../components/app-text";
 import { useAuth } from "../../components/auth-provider";
 import { useStoreVersion } from "../../lib/store-events";
 import { Avatar } from "../../components/avatar";
@@ -168,7 +169,7 @@ export default function PublicUserProfileScreen() {
         <MapPin color={colors.forest} size={15} />
         <Text style={styles.mapButtonText}>Show on map</Text>
       </Pressable>}
-      <Pressable accessibilityRole="button" disabled={busy} onPress={() => void toggleBlock()} style={styles.blockButton}><Ban color="#A25743" size={14} /><Text style={styles.blockText}>{isBlocked ? "Unblock user" : confirmingBlock ? "Tap again to confirm block" : "Block user"}</Text></Pressable>
+      <Pressable accessibilityRole="button" disabled={busy} onPress={() => void toggleBlock()} style={styles.blockButton}><Ban color={colors.danger} size={14} /><Text style={styles.blockText}>{isBlocked ? "Unblock user" : confirmingBlock ? "Tap again to confirm block" : "Block user"}</Text></Pressable>
     </ScrollView> : <EmptyState icon={Users} title="Profile unavailable" description="This rider hasn’t shared a public profile, or the account no longer exists." />}
     <ImagePreviewModal imageUrl={profilePictureUrl} visible={picturePreviewOpen} label={profile?.displayName ?? "Profile"} onClose={() => setPicturePreviewOpen(false)} />
   </View>;
@@ -180,22 +181,22 @@ const styles = StyleSheet.create({
   back: { width: 28, height: 38, justifyContent: "center" },
   headerTitle: { color: colors.ink, fontSize: 12, fontWeight: "700" },
   content: { flexGrow: 1, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 24 },
-  profileCard: { padding: 20, alignItems: "center", borderWidth: 1, borderColor: colors.line, borderRadius: 12, backgroundColor: colors.surface },
+  profileCard: { padding: 20, alignItems: "center", borderWidth: 1, borderColor: colors.line, borderRadius: 20, backgroundColor: colors.surface },
   name: { marginTop: 12, color: colors.ink, fontFamily: "Georgia", fontSize: 23 },
   city: { marginTop: 7, flexDirection: "row", alignItems: "center", gap: 5 },
   cityText: { color: colors.muted, fontSize: 9 },
   bio: { marginTop: 14, color: colors.ink, fontSize: 10, lineHeight: 16, textAlign: "center" },
-  pace: { marginTop: 14, paddingHorizontal: 10, paddingVertical: 7, borderRadius: 7, backgroundColor: colors.paleGreen, flexDirection: "row", alignItems: "center", gap: 6 },
+  pace: { marginTop: 14, paddingHorizontal: 10, paddingVertical: 7, borderRadius: 14, backgroundColor: colors.paleGreen, flexDirection: "row", alignItems: "center", gap: 6 },
   paceText: { color: colors.forest, fontSize: 8, fontWeight: "700" },
-  primaryButton: { minHeight: 42, marginTop: 12, borderRadius: 8, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 7, backgroundColor: colors.forest },
+  primaryButton: { minHeight: 42, marginTop: 12, borderRadius: 14, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 7, backgroundColor: colors.forest },
   buttonText: { color: colors.surface, fontSize: 10, fontWeight: "700" },
-  mapButton: { minHeight: 42, marginTop: 8, borderWidth: 1, borderColor: colors.line, borderRadius: 8, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 7, backgroundColor: colors.surface },
+  mapButton: { minHeight: 42, marginTop: 8, borderWidth: 1, borderColor: colors.line, borderRadius: 14, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 7, backgroundColor: colors.surface },
   mapButtonText: { color: colors.forest, fontSize: 10, fontWeight: "700" },
   blockButton: { minHeight: 40, marginTop: 8, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 },
-  blockText: { color: "#A25743", fontSize: 9, fontWeight: "700" },
+  blockText: { color: colors.danger, fontSize: 9, fontWeight: "700" },
   state: { minHeight: 42, marginTop: 12, alignItems: "center", justifyContent: "center" },
   stateText: { color: colors.muted, fontSize: 9, fontWeight: "700" },
-  error: { marginTop: 9, color: "#9B493C", fontSize: 8, lineHeight: 12 },
+  error: { marginTop: 9, color: colors.danger, fontSize: 8, lineHeight: 12 },
   notice: { marginTop: 9, color: colors.leaf, fontSize: 8, lineHeight: 12 },
   loader: { marginTop: 28 },
 });

@@ -1,5 +1,6 @@
 import { useEffect } from "react";
-import { ActivityIndicator, ImageBackground, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, ImageBackground, Pressable, StyleSheet, View } from "react-native";
+import { AppText as Text } from "../components/app-text";
 import { Bike, ChevronRight, MapPin } from "lucide-react-native";
 import { Link, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -54,13 +55,13 @@ const styles = StyleSheet.create({
   heroImage: { resizeMode: "cover" },
   imageShade: { ...StyleSheet.absoluteFill, backgroundColor: "#132D25A6" },
   brand: { flexDirection: "row", alignItems: "center", gap: 9 },
-  brandMark: { width: 33, height: 33, borderRadius: 11, alignItems: "center", justifyContent: "center", backgroundColor: colors.forest },
+  brandMark: { width: 33, height: 33, borderRadius: 18, alignItems: "center", justifyContent: "center", backgroundColor: colors.forest },
   brandName: { color: colors.surface, fontSize: 16, fontWeight: "800" },
   heroCopy: { gap: 8 },
   location: { flexDirection: "row", alignItems: "center", gap: 6 },
-  locationText: { color: "#DDE8D8", fontSize: 8, fontWeight: "800", letterSpacing: 1 },
-  heroTitle: { color: "#FAF9F0", fontFamily: "Georgia", fontSize: 40, lineHeight: 42, fontWeight: "500" },
-  heroSubtitle: { color: "#E1E8DD", fontSize: 11 },
+  locationText: { color: colors.paleGreen, fontSize: 8, fontWeight: "800", letterSpacing: 1 },
+  heroTitle: { color: colors.paper, fontFamily: "Georgia", fontSize: 40, lineHeight: 42, fontWeight: "500" },
+  heroSubtitle: { color: colors.paleGreen, fontSize: 11 },
   content: { flex: 1, justifyContent: "space-between", paddingHorizontal: 22, paddingTop: 23, paddingBottom: 18 },
   eyebrow: { color: colors.leaf, fontSize: 8, fontWeight: "800", letterSpacing: 1 },
   title: { marginTop: 7, color: colors.ink, fontFamily: "Georgia", fontSize: 25, lineHeight: 29, fontWeight: "500" },
@@ -70,9 +71,9 @@ const styles = StyleSheet.create({
   syncDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.leaf },
   syncMessage: { flex: 1, color: colors.muted, fontSize: 8, fontWeight: "600" },
   actions: { gap: 8, marginTop: 18 },
-  primary: { minHeight: 46, paddingHorizontal: 14, borderRadius: 9, backgroundColor: colors.lime, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  primary: { minHeight: 46, paddingHorizontal: 14, borderRadius: 16, backgroundColor: colors.lime, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   primaryText: { color: colors.ink, fontSize: 11, fontWeight: "800" },
-  secondary: { minHeight: 44, borderWidth: 1, borderColor: colors.line, borderRadius: 9, alignItems: "center", justifyContent: "center", backgroundColor: colors.surface },
+  secondary: { minHeight: 44, borderWidth: 1, borderColor: colors.line, borderRadius: 16, alignItems: "center", justifyContent: "center", backgroundColor: colors.surface },
   secondaryText: { color: colors.forest, fontSize: 10, fontWeight: "700" },
   demoNote: { marginTop: 9, color: colors.subtle, fontSize: 7, textAlign: "center" },
 });

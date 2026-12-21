@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "expo-router";
-import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
+import { AppText as Text, AppTextInput as TextInput } from "../components/app-text";
 import { colors } from "../components/theme";
 import { getAuthRedirectUrl } from "../lib/auth-links";
 import { supabase } from "../lib/supabase";
@@ -48,11 +49,11 @@ const styles = StyleSheet.create({
   eyebrow: { color: colors.leaf, fontSize: 8, fontWeight: "800", letterSpacing: 1 },
   title: { color: colors.ink, fontFamily: "Georgia", fontSize: 29 },
   copy: { color: colors.muted, fontSize: 10, lineHeight: 16 },
-  input: { minHeight: 44, paddingHorizontal: 11, borderWidth: 1, borderColor: colors.line, borderRadius: 8, backgroundColor: colors.surface, color: colors.ink, fontSize: 10 },
-  button: { minHeight: 44, alignItems: "center", justifyContent: "center", borderRadius: 8, backgroundColor: colors.forest },
+  input: { minHeight: 44, paddingHorizontal: 11, borderWidth: 1, borderColor: colors.line, borderRadius: 14, backgroundColor: colors.surface, color: colors.ink, fontSize: 10 },
+  button: { minHeight: 44, alignItems: "center", justifyContent: "center", borderRadius: 14, backgroundColor: colors.forest },
   disabled: { opacity: 0.6 },
   buttonText: { color: colors.surface, fontSize: 10, fontWeight: "800" },
-  error: { color: "#A25743", fontSize: 9 },
+  error: { color: colors.danger, fontSize: 9 },
   notice: { color: colors.forest, fontSize: 9, lineHeight: 14 },
   link: { alignSelf: "center", color: colors.forest, fontSize: 9, fontWeight: "700" },
 });

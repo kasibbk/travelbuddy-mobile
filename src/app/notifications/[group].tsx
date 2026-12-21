@@ -1,7 +1,8 @@
 import { useCallback, useState } from "react";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { ArrowLeft, Bell } from "lucide-react-native";
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
+import { AppText as Text } from "../../components/app-text";
 import { useAuth } from "../../components/auth-provider";
 import { colors } from "../../components/theme";
 import { EmptyState } from "../../components/empty-state";
@@ -93,11 +94,11 @@ const styles = StyleSheet.create({
   heading: { flex: 1, gap: 3 },
   title: { color: colors.ink, fontSize: 16, fontWeight: "800" },
   subtitle: { color: colors.muted, fontSize: 9 },
-  error: { marginHorizontal: 18, marginTop: 10, color: "#9B493C", fontSize: 9 },
+  error: { marginHorizontal: 18, marginTop: 10, color: colors.danger, fontSize: 9 },
   loader: { marginTop: 30 },
   list: { padding: 15, gap: 8 },
-  item: { minHeight: 77, padding: 12, borderWidth: 1, borderColor: colors.line, borderRadius: 10, backgroundColor: colors.surface, flexDirection: "row", alignItems: "flex-start", gap: 9 },
-  unreadItem: { borderColor: "#DCE6D1", backgroundColor: "#F9FBF6" },
+  item: { minHeight: 77, padding: 12, borderWidth: 1, borderColor: colors.line, borderRadius: 18, backgroundColor: colors.surface, flexDirection: "row", alignItems: "flex-start", gap: 9 },
+  unreadItem: { borderColor: colors.paleGreen, backgroundColor: colors.paper },
   unreadMark: { width: 7, height: 7, marginTop: 4, borderRadius: 4, backgroundColor: "transparent" },
   unreadMarkActive: { backgroundColor: colors.orange },
   itemCopy: { flex: 1, gap: 4 },

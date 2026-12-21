@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import * as ImagePicker from "expo-image-picker";
 import * as DocumentPicker from "expo-document-picker";
-import { Alert, ActivityIndicator, AppState, Image, Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Alert, ActivityIndicator, AppState, Image, Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import type { TextInput as RNTextInput } from "react-native";
+import { AppText as Text, AppTextInput as TextInput } from "../../components/app-text";
 import { ArrowLeft, BellOff, ChevronsUp, FileText, Film, Forward, ImagePlus, LogOut, MessageCircle, MoreHorizontal, Music2, Paintbrush, Paperclip, Reply, Search, Send, Trash2, UserPlus, Users, X } from "lucide-react-native";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -19,7 +21,7 @@ import { ChatBackground, clearConversationMessages, ConversationData, getAttachm
 const COMPOSER_FIELD_MIN_HEIGHT = 42;
 const IMAGE_URL_TTL_MS = 55 * 60 * 1000;
 const CHAT_BACKGROUNDS: Record<ChatBackground, { label: string; color: string }> = {
-  default: { label: "Default", color: "#F7F8F3" },
+  default: { label: "Default", color: colors.paper },
   forest: { label: "Forest", color: "#E8F0E7" },
   ocean: { label: "Ocean", color: "#E8F1F7" },
   rose: { label: "Rose", color: "#F8ECEC" },
@@ -81,7 +83,7 @@ export default function ChatScreen() {
   const [error, setError] = useState("");
   const [avatarPreviewOpen, setAvatarPreviewOpen] = useState(false);
   const messagesRef = useRef<ScrollView>(null);
-  const searchInputRef = useRef<TextInput>(null);
+  const searchInputRef = useRef<RNTextInput>(null);
   const messageOffsetsRef = useRef<Record<string, number>>({});
   const typingChannelRef = useRef<ReturnType<typeof supabase.channel> | null>(null);
   const typingTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -611,8 +613,8 @@ export default function ChatScreen() {
           <Pressable accessibilityRole="button" onPress={openSearch} style={styles.menuAction}><Search color={colors.forest} size={17} /><Text style={styles.menuActionText}>Search</Text></Pressable>
           {conversation?.kind === "direct" && <Pressable accessibilityRole="button" onPress={() => openMemberManager("create-group")} style={styles.menuAction}><Users color={colors.forest} size={17} /><Text style={styles.menuActionText}>Add to group</Text></Pressable>}
           {conversation?.kind === "group" && <Pressable accessibilityRole="button" onPress={() => openMemberManager("add-user")} style={styles.menuAction}><UserPlus color={colors.forest} size={17} /><Text style={styles.menuActionText}>Add user</Text></Pressable>}
-          {(conversation?.kind === "group" || conversation?.kind === "ride") && <Pressable accessibilityRole="button" onPress={() => { setChatMenuOpen(false); confirmLeaveGroup(); }} style={styles.menuAction}><LogOut color="#9B493C" size={17} /><Text style={[styles.menuActionText, styles.destructiveText]}>Leave group</Text></Pressable>}
-          {conversation?.kind === "direct" && <Pressable accessibilityRole="button" onPress={confirmDeleteChat} style={styles.menuAction}><Trash2 color="#9B493C" size={17} /><Text style={[styles.menuActionText, styles.destructiveText]}>Delete chat</Text></Pressable>}
+          {(conversation?.kind === "group" || conversation?.kind === "ride") && <Pressable accessibilityRole="button" onPress={() => { setChatMenuOpen(false); confirmLeaveGroup(); }} style={styles.menuAction}><LogOut color={colors.danger} size={17} /><Text style={[styles.menuActionText, styles.destructiveText]}>Leave group</Text></Pressable>}
+          {conversation?.kind === "direct" && <Pressable accessibilityRole="button" onPress={confirmDeleteChat} style={styles.menuAction}><Trash2 color={colors.danger} size={17} /><Text style={[styles.menuActionText, styles.destructiveText]}>Delete chat</Text></Pressable>}
         </View>
       </Pressable>
     </Modal>
@@ -646,7 +648,7 @@ export default function ChatScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.paper },
   header: { minHeight: 66, paddingHorizontal: 14, borderBottomWidth: 1, borderBottomColor: colors.line, backgroundColor: colors.surface, flexDirection: "row", alignItems: "center", gap: 9 },
-  chatSearchBar: { flex: 1, minHeight: 40, paddingHorizontal: 10, borderWidth: 1, borderColor: colors.line, borderRadius: 10, backgroundColor: colors.paper, flexDirection: "row", alignItems: "center", gap: 8 },
+  chatSearchBar: { flex: 1, minHeight: 40, paddingHorizontal: 10, borderWidth: 1, borderColor: colors.line, borderRadius: 18, backgroundColor: colors.paper, flexDirection: "row", alignItems: "center", gap: 8 },
   chatSearchInput: { flex: 1, minWidth: 0, paddingVertical: 7, color: colors.ink, fontSize: 10 },
   back: { width: 28, height: 38, alignItems: "flex-start", justifyContent: "center" },
   headerDetails: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: 9 },
@@ -658,21 +660,21 @@ const styles = StyleSheet.create({
   composer: { paddingHorizontal: 12, paddingTop: 8, paddingBottom: Platform.OS === "ios" ? 20 : 10, borderTopWidth: 1, borderTopColor: colors.line, backgroundColor: colors.surface, gap: 7 },
   composerRow: { flexDirection: "row", alignItems: "flex-end", gap: 8 },
   attachButton: { width: 38, height: 42, alignItems: "center", justifyContent: "center" },
-  composerField: { flex: 1, minHeight: COMPOSER_FIELD_MIN_HEIGHT, maxHeight: 120, paddingHorizontal: 11, borderWidth: 1, borderColor: colors.line, borderRadius: 9, backgroundColor: colors.paper, justifyContent: "center" },
+  composerField: { flex: 1, minHeight: COMPOSER_FIELD_MIN_HEIGHT, maxHeight: 120, paddingHorizontal: 11, borderWidth: 1, borderColor: colors.line, borderRadius: 16, backgroundColor: colors.paper, justifyContent: "center" },
   composerInput: { minHeight: 24, maxHeight: 100, paddingVertical: 6, color: colors.ink, fontSize: 10, lineHeight: 15 },
-  composerReply: { minHeight: 42, paddingHorizontal: 10, paddingVertical: 7, borderLeftWidth: 3, borderLeftColor: colors.leaf, borderRadius: 8, backgroundColor: colors.paper, flexDirection: "row", alignItems: "center", gap: 8 },
+  composerReply: { minHeight: 42, paddingHorizontal: 10, paddingVertical: 7, borderLeftWidth: 3, borderLeftColor: colors.leaf, borderRadius: 14, backgroundColor: colors.paper, flexDirection: "row", alignItems: "center", gap: 8 },
   composerReplyCopy: { flex: 1, gap: 3 },
   composerReplyTitle: { color: colors.forest, fontSize: 8, fontWeight: "800" },
   composerReplyText: { color: colors.muted, fontSize: 8 },
-  attachmentPreview: { minHeight: 48, paddingHorizontal: 6, paddingVertical: 4, borderRadius: 8, backgroundColor: colors.paper, flexDirection: "row", alignItems: "center", gap: 8 },
-  attachmentThumbnail: { width: 40, height: 40, borderRadius: 6 },
-  attachmentFileIcon: { width: 40, height: 40, borderRadius: 6, alignItems: "center", justifyContent: "center", backgroundColor: colors.paleGreen },
+  attachmentPreview: { minHeight: 48, paddingHorizontal: 6, paddingVertical: 4, borderRadius: 14, backgroundColor: colors.paper, flexDirection: "row", alignItems: "center", gap: 8 },
+  attachmentThumbnail: { width: 40, height: 40, borderRadius: 12 },
+  attachmentFileIcon: { width: 40, height: 40, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: colors.paleGreen },
   attachmentPreviewCopy: { flex: 1, gap: 3 },
   attachmentLabel: { color: colors.muted, fontSize: 8, fontWeight: "700" },
   attachmentSize: { color: colors.subtle, fontSize: 7 },
-  sendButton: { width: 42, height: 42, borderRadius: 11, alignItems: "center", justifyContent: "center", backgroundColor: colors.forest },
+  sendButton: { width: 42, height: 42, borderRadius: 18, alignItems: "center", justifyContent: "center", backgroundColor: colors.forest },
   sendButtonDisabled: { opacity: 0.5 },
-  sendError: { width: "100%", color: "#9B493C", fontSize: 8, lineHeight: 12 },
+  sendError: { width: "100%", color: colors.danger, fontSize: 8, lineHeight: 12 },
   loader: { marginVertical: 28 },
   messageRow: { width: "100%", flexDirection: "row", alignItems: "flex-end", gap: 7 },
   myMessageRow: { justifyContent: "flex-end" },
@@ -680,13 +682,13 @@ const styles = StyleSheet.create({
   messageWithReplyChain: { marginBottom: 9 },
   bubble: { maxWidth: "100%", padding: 11, borderWidth: 1, borderColor: colors.line, borderTopLeftRadius: 4, borderTopRightRadius: 13, borderBottomRightRadius: 13, borderBottomLeftRadius: 13 },
   otherBubble: { alignSelf: "flex-start", backgroundColor: colors.surface },
-  myBubble: { alignSelf: "flex-end", borderColor: "#DFE8D6", borderTopLeftRadius: 13, borderTopRightRadius: 4, backgroundColor: "#EAF0DF" },
-  message: { color: "#40554A", fontSize: 10, lineHeight: 15 },
+  myBubble: { alignSelf: "flex-end", borderColor: colors.paleGreen, borderTopLeftRadius: 13, borderTopRightRadius: 4, backgroundColor: colors.paleGreen },
+  message: { color: colors.muted, fontSize: 10, lineHeight: 15 },
   attachmentMessage: { marginTop: 8 },
-  messageImage: { width: 190, height: 140, marginTop: 4, borderRadius: 8, backgroundColor: "#E9EFE1" },
-  messageVideo: { width: 190, height: 140, marginTop: 4, borderRadius: 8, backgroundColor: "#E9EFE1" },
-  attachmentMessageCard: { minWidth: 190, maxWidth: 240, marginTop: 4, padding: 8, borderRadius: 8, backgroundColor: "#FFFFFF99", flexDirection: "row", alignItems: "center", gap: 9 },
-  attachmentMessageIcon: { width: 34, height: 34, borderRadius: 8, alignItems: "center", justifyContent: "center", backgroundColor: colors.surface },
+  messageImage: { width: 190, height: 140, marginTop: 4, borderRadius: 14, backgroundColor: colors.paleGreen },
+  messageVideo: { width: 190, height: 140, marginTop: 4, borderRadius: 14, backgroundColor: colors.paleGreen },
+  attachmentMessageCard: { minWidth: 190, maxWidth: 240, marginTop: 4, padding: 8, borderRadius: 14, backgroundColor: "#FFFFFF99", flexDirection: "row", alignItems: "center", gap: 9 },
+  attachmentMessageIcon: { width: 34, height: 34, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: colors.surface },
   attachmentMessageCopy: { flex: 1, gap: 3 },
   attachmentMessageName: { color: colors.ink, fontSize: 8, fontWeight: "800" },
   attachmentMessageType: { color: colors.muted, fontSize: 7 },
@@ -698,23 +700,23 @@ const styles = StyleSheet.create({
   senderName: { marginBottom: 4, color: colors.forest, fontSize: 8, fontWeight: "800" },
   messageTime: { marginTop: 6, color: colors.subtle, fontSize: 7, textAlign: "right" },
   deliveryStatus: { marginTop: 2, color: colors.subtle, fontSize: 7, fontWeight: "700", textAlign: "right" },
-  replyChainButton: { position: "absolute", left: 7, bottom: -5, minWidth: 30, minHeight: 23, paddingHorizontal: 4, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 1, borderWidth: 1, borderColor: colors.line, borderRadius: 12, backgroundColor: colors.surface, elevation: 2 },
+  replyChainButton: { position: "absolute", left: 7, bottom: -5, minWidth: 30, minHeight: 23, paddingHorizontal: 4, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 1, borderWidth: 1, borderColor: colors.line, borderRadius: 20, backgroundColor: colors.surface, elevation: 2 },
   replyChainCount: { color: colors.forest, fontSize: 7, fontWeight: "800" },
   modalBackdrop: { flex: 1, padding: 20, alignItems: "center", justifyContent: "center", backgroundColor: "#13251F66" },
   dropdownBackdrop: { flex: 1, paddingHorizontal: 12, alignItems: "flex-end", backgroundColor: "#13251F33" },
-  chatActionError: { paddingHorizontal: 15, paddingVertical: 6, color: "#9B493C", fontSize: 8 },
+  chatActionError: { paddingHorizontal: 15, paddingVertical: 6, color: colors.danger, fontSize: 8 },
   messageMenu: { width: 220, padding: 6, borderRadius: 13, backgroundColor: colors.surface },
   chatMenu: { width: 245, maxWidth: "100%", padding: 6, borderRadius: 13, backgroundColor: colors.surface },
   menuAction: { minHeight: 46, paddingHorizontal: 12, flexDirection: "row", alignItems: "center", gap: 10 },
   menuActionText: { color: colors.ink, fontSize: 11, fontWeight: "700" },
-  destructiveText: { color: "#9B493C" },
+  destructiveText: { color: colors.danger },
   optionPanel: { width: 280, maxWidth: "100%", maxHeight: "78%", padding: 15, borderRadius: 14, backgroundColor: colors.surface },
   optionHeader: { paddingBottom: 10, borderBottomWidth: 1, borderBottomColor: colors.line, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   optionTitle: { color: colors.ink, fontSize: 12, fontWeight: "800" },
   optionRow: { minHeight: 42, borderBottomWidth: 1, borderBottomColor: colors.line, flexDirection: "row", alignItems: "center", gap: 9 },
   optionText: { flex: 1, color: colors.ink, fontSize: 10, fontWeight: "600" },
   selectedOption: { color: colors.forest, fontSize: 8, fontWeight: "800" },
-  backgroundSwatch: { width: 24, height: 24, borderWidth: 1, borderColor: colors.line, borderRadius: 12 },
+  backgroundSwatch: { width: 24, height: 24, borderWidth: 1, borderColor: colors.line, borderRadius: 20 },
   replyChainPanel: { width: "100%", maxHeight: "70%", padding: 15, borderRadius: 14, backgroundColor: colors.surface },
   replyChainHeader: { paddingBottom: 10, borderBottomWidth: 1, borderBottomColor: colors.line, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
   replyChainHeading: { color: colors.ink, fontSize: 12, fontWeight: "800" },

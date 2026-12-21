@@ -1,7 +1,8 @@
 import { useCallback, useState } from "react";
 import { useFocusEffect, useRouter } from "expo-router";
 import { ArrowLeft, Bell, CheckCheck } from "lucide-react-native";
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
+import { AppText as Text } from "../components/app-text";
 import { useAuth } from "../components/auth-provider";
 import { colors } from "../components/theme";
 import { getPushPermissionStatus, loadNotifications, markAllNotificationsRead, markNotificationRead, NotificationData, notificationGroupForType, notificationHref, notificationGroups, notificationRequiresAction, registerPushNotifications } from "../lib/notifications";
@@ -147,15 +148,15 @@ const styles = StyleSheet.create({
   title: { color: colors.ink, fontSize: 16, fontWeight: "800" },
   subtitle: { color: colors.muted, fontSize: 9 },
   readAll: { width: 34, height: 34, alignItems: "center", justifyContent: "center" },
-  pushCard: { margin: 15, padding: 12, borderWidth: 1, borderColor: colors.line, borderRadius: 11, backgroundColor: colors.surface, flexDirection: "row", alignItems: "center", gap: 10 },
-  pushIcon: { width: 34, height: 34, borderRadius: 10, alignItems: "center", justifyContent: "center", backgroundColor: "#E9EFE1" },
+  pushCard: { margin: 15, padding: 12, borderWidth: 1, borderColor: colors.line, borderRadius: 18, backgroundColor: colors.surface, flexDirection: "row", alignItems: "center", gap: 10 },
+  pushIcon: { width: 34, height: 34, borderRadius: 18, alignItems: "center", justifyContent: "center", backgroundColor: colors.paleGreen },
   pushCopy: { flex: 1, gap: 3 },
   pushTitle: { color: colors.ink, fontSize: 10, fontWeight: "800" },
   pushBody: { color: colors.muted, fontSize: 8 },
-  enableButton: { minWidth: 54, minHeight: 32, paddingHorizontal: 10, borderRadius: 8, alignItems: "center", justifyContent: "center", backgroundColor: colors.forest },
+  enableButton: { minWidth: 54, minHeight: 32, paddingHorizontal: 10, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: colors.forest },
   enableText: { color: colors.surface, fontSize: 9, fontWeight: "800" },
   pushMessage: { marginHorizontal: 18, marginBottom: 8, color: colors.muted, fontSize: 9 },
-  error: { marginHorizontal: 18, marginBottom: 8, color: "#9B493C", fontSize: 9 },
+  error: { marginHorizontal: 18, marginBottom: 8, color: colors.danger, fontSize: 9 },
   loader: { marginTop: 30 },
   empty: { flex: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: 36, gap: 9 },
   emptyTitle: { color: colors.ink, fontSize: 12, fontWeight: "800" },
@@ -165,8 +166,8 @@ const styles = StyleSheet.create({
   groupHeading: { minHeight: 30, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 },
   groupTitle: { color: colors.muted, fontSize: 9, fontWeight: "800", letterSpacing: 0.6, textTransform: "uppercase" },
   groupAction: { color: colors.forest, fontSize: 8, fontWeight: "800" },
-  item: { minHeight: 77, padding: 12, borderWidth: 1, borderColor: colors.line, borderRadius: 10, backgroundColor: colors.surface, flexDirection: "row", alignItems: "flex-start", gap: 9 },
-  unreadItem: { borderColor: "#DCE6D1", backgroundColor: "#F9FBF6" },
+  item: { minHeight: 77, padding: 12, borderWidth: 1, borderColor: colors.line, borderRadius: 18, backgroundColor: colors.surface, flexDirection: "row", alignItems: "flex-start", gap: 9 },
+  unreadItem: { borderColor: colors.paleGreen, backgroundColor: colors.paper },
   unreadMark: { width: 7, height: 7, marginTop: 4, borderRadius: 4, backgroundColor: "transparent" },
   unreadMarkActive: { backgroundColor: colors.orange },
   itemCopy: { flex: 1, gap: 4 },

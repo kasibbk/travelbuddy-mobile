@@ -1,5 +1,6 @@
 import { createElement } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
+import { AppText as Text } from "./app-text";
 import { colors } from "./theme";
 
 type DateTimeFieldProps = {
@@ -42,7 +43,7 @@ export function DateTimeField({ label, mode, value, onChange }: DateTimeFieldPro
         minHeight: 43,
         padding: "0 12px",
         border: `1px solid ${colors.line}`,
-        borderRadius: 8,
+        borderRadius: 14,
         backgroundColor: colors.surface,
         color: colors.ink,
         fontSize: 12,
@@ -53,5 +54,5 @@ export function DateTimeField({ label, mode, value, onChange }: DateTimeFieldPro
 
 const styles = StyleSheet.create({
   field: { flex: 1, gap: 6 },
-  label: { color: "#66796D", fontSize: 9, fontWeight: "700" },
+  label: { color: colors.muted, fontSize: 9, fontWeight: "700" },
 });

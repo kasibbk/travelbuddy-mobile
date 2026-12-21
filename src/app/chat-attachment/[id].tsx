@@ -2,7 +2,8 @@ import { useCallback, useEffect, useState } from "react";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useAudioPlayer, useAudioPlayerStatus, setAudioModeAsync } from "expo-audio";
 import { ArrowLeft, FileText, Pause, Play, RotateCcw, RotateCw } from "lucide-react-native";
-import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from "react-native";
+import { AppText as Text } from "../../components/app-text";
 import Pdf from "react-native-pdf";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { EmptyState } from "../../components/empty-state";
@@ -132,7 +133,7 @@ export default function ChatAttachmentScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.paper },
   header: { minHeight: 54, paddingHorizontal: 15, paddingBottom: 8, flexDirection: "row", alignItems: "center", gap: 10 },
-  back: { width: 36, height: 38, alignItems: "center", justifyContent: "center", borderRadius: 10, backgroundColor: colors.surface },
+  back: { width: 36, height: 38, alignItems: "center", justifyContent: "center", borderRadius: 18, backgroundColor: colors.surface },
   headerTitle: { flex: 1, color: colors.ink, fontSize: 11, fontWeight: "800" },
   loader: { marginTop: 28 },
   imageStage: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: "#111" },
@@ -157,5 +158,5 @@ const styles = StyleSheet.create({
   unsupportedTitle: { color: colors.ink, fontSize: 12, fontWeight: "800" },
   unsupportedCopy: { color: colors.muted, fontSize: 9, textAlign: "center" },
   mimeType: { color: colors.subtle, fontSize: 8 },
-  viewerError: { marginHorizontal: 16, marginVertical: 8, color: "#9B493C", fontSize: 9 },
+  viewerError: { marginHorizontal: 16, marginVertical: 8, color: colors.danger, fontSize: 9 },
 });

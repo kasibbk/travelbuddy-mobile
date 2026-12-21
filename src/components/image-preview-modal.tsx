@@ -1,5 +1,6 @@
 import { X } from "lucide-react-native";
-import { Image, Modal, Pressable, StyleSheet, Text, View } from "react-native";
+import { Image, Modal, Pressable, StyleSheet, View } from "react-native";
+import { AppText as Text } from "./app-text";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { colors } from "./theme";
 

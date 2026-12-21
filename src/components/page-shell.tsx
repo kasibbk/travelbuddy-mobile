@@ -1,6 +1,7 @@
 import { createContext, PropsWithChildren, useCallback, useEffect, useRef, useState } from "react";
 import { Keyboard, KeyboardAvoidingView, Platform, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useTabBarMetrics } from "./tab-bar-metrics";
 import { colors } from "./theme";
 import { FloatingActionMenu } from "./floating-action-menu";
 import { AppHeaderProvider, AppTopBar } from "./app-header";
@@ -19,6 +20,7 @@ type PageShellProps = PropsWithChildren<{
 
 export function PageShell({ children, refreshing = false, onRefresh, focusedFieldY, showFloatingActions = false, showAppTopBar = false, onRideCreated }: PageShellProps) {
   const insets = useSafeAreaInsets();
+  const { contentPadding } = useTabBarMetrics();
   const scrollRef = useRef<ScrollView>(null);
   const focusedFieldYRef = useRef(focusedFieldY);
   const [scrollLocked, setScrollLocked] = useState(false);
@@ -41,7 +43,7 @@ export function PageShell({ children, refreshing = false, onRefresh, focusedFiel
   const content = <View style={styles.screen}>
         {showAppTopBar && <AppTopBar />}
         <KeyboardAvoidingView style={styles.keyboard} behavior={Platform.OS === "ios" ? "padding" : Platform.OS === "android" ? "height" : undefined}>
-          <ScrollView ref={scrollRef} scrollEnabled={!scrollLocked} automaticallyAdjustKeyboardInsets={Platform.OS === "ios"} refreshControl={onRefresh ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.leaf} colors={[colors.leaf]} /> : undefined} showsVerticalScrollIndicator={false} contentContainerStyle={[styles.content, { paddingBottom: 30 + insets.bottom }]} keyboardShouldPersistTaps="handled">
+          <ScrollView ref={scrollRef} scrollEnabled={!scrollLocked} automaticallyAdjustKeyboardInsets={Platform.OS === "ios"} refreshControl={onRefresh ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.leaf} colors={[colors.leaf]} /> : undefined} showsVerticalScrollIndicator={false} contentContainerStyle={[styles.content, { paddingBottom: showFloatingActions ? contentPadding : 30 + insets.bottom }]} keyboardShouldPersistTaps="handled">
             {children}
           </ScrollView>
         </KeyboardAvoidingView>

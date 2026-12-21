@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "expo-router";
 import * as ImagePicker from "expo-image-picker";
-import { ActivityIndicator, Image, Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Image, Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { AppText as Text, AppTextInput as TextInput } from "./app-text";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { CalendarDays, ImagePlus, MapPin, ShieldCheck, X } from "lucide-react-native";
 import { DateTimeField } from "./date-time-field";
@@ -244,34 +245,34 @@ function LocationField({ label, value, placeholder, disabled, onPress }: { label
 const styles = StyleSheet.create({
   backdrop: { flex: 1, justifyContent: "flex-end", backgroundColor: "#13251FD9" },
   sheet: { maxHeight: "93%", paddingHorizontal: 19, paddingTop: 9, paddingBottom: Platform.OS === "ios" ? 26 : 16, borderTopLeftRadius: 22, borderTopRightRadius: 22, backgroundColor: colors.paper },
-  sheetHandle: { width: 37, height: 4, alignSelf: "center", marginBottom: 14, borderRadius: 4, backgroundColor: "#D2D9CE" },
+  sheetHandle: { width: 37, height: 4, alignSelf: "center", marginBottom: 14, borderRadius: 4, backgroundColor: colors.line },
   sheetHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingBottom: 13, borderBottomWidth: 1, borderBottomColor: colors.line },
   eyebrow: { color: colors.muted, fontSize: 8, fontWeight: "800", letterSpacing: 1 },
   heading: { marginTop: 4, color: colors.ink, fontFamily: "Georgia", fontSize: 25, fontWeight: "500" },
-  closeButton: { width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center", backgroundColor: "#EBEEE7" },
+  closeButton: { width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center", backgroundColor: colors.track },
   form: { gap: 12, paddingTop: 15, paddingBottom: 5 },
   sectionLabel: { marginTop: 3, flexDirection: "row", alignItems: "center", gap: 7 },
   sectionText: { color: colors.muted, fontSize: 9, fontWeight: "800", letterSpacing: 0.9 },
   field: { gap: 6 },
-  label: { color: "#66796D", fontSize: 9, fontWeight: "700" },
-  input: { minHeight: 43, paddingHorizontal: 12, borderWidth: 1, borderColor: colors.line, borderRadius: 8, backgroundColor: colors.surface, color: colors.ink, fontSize: 12 },
-  locationButton: { minHeight: 43, flexDirection: "row", alignItems: "center", gap: 9, paddingHorizontal: 12, paddingVertical: 9, borderWidth: 1, borderColor: colors.line, borderRadius: 8, backgroundColor: colors.surface },
+  label: { color: colors.muted, fontSize: 9, fontWeight: "700" },
+  input: { minHeight: 43, paddingHorizontal: 12, borderWidth: 1, borderColor: colors.line, borderRadius: 14, backgroundColor: colors.surface, color: colors.ink, fontSize: 12 },
+  locationButton: { minHeight: 43, flexDirection: "row", alignItems: "center", gap: 9, paddingHorizontal: 12, paddingVertical: 9, borderWidth: 1, borderColor: colors.line, borderRadius: 14, backgroundColor: colors.surface },
   locationText: { flex: 1, color: colors.ink, fontSize: 11, lineHeight: 15 },
   locationPlaceholder: { color: colors.subtle },
-  bannerPicker: { minHeight: 125, overflow: "hidden", borderWidth: 1, borderColor: colors.line, borderRadius: 9, backgroundColor: "#E6ECDF" },
+  bannerPicker: { minHeight: 125, overflow: "hidden", borderWidth: 1, borderColor: colors.line, borderRadius: 16, backgroundColor: colors.paleGreen },
   bannerPreview: { width: "100%", height: 145, resizeMode: "cover" },
   bannerPlaceholder: { minHeight: 125, alignItems: "center", justifyContent: "center", gap: 7 },
   bannerPlaceholderText: { color: colors.muted, fontSize: 9, fontWeight: "700" },
-  bannerLabel: { position: "absolute", right: 8, bottom: 8, flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 9, paddingVertical: 6, borderRadius: 7, backgroundColor: "#13251FD9" },
+  bannerLabel: { position: "absolute", right: 8, bottom: 8, flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 9, paddingVertical: 6, borderRadius: 14, backgroundColor: "#13251FD9" },
   bannerLabelText: { color: colors.surface, fontSize: 8, fontWeight: "700" },
   split: { flexDirection: "row", gap: 10 },
   half: { flex: 1 },
-  adminBox: { flexDirection: "row", alignItems: "center", gap: 10, padding: 12, borderRadius: 9, backgroundColor: colors.paleGreen },
+  adminBox: { flexDirection: "row", alignItems: "center", gap: 10, padding: 12, borderRadius: 16, backgroundColor: colors.paleGreen },
   adminCopy: { flex: 1, gap: 3 },
   adminTitle: { color: colors.ink, fontSize: 10, fontWeight: "700" },
   adminText: { color: colors.muted, fontSize: 8 },
-  errorText: { color: "#9B493C", fontSize: 9, lineHeight: 14 },
-  primaryButton: { minHeight: 45, marginTop: 3, borderRadius: 9, alignItems: "center", justifyContent: "center", backgroundColor: colors.forest },
+  errorText: { color: colors.danger, fontSize: 9, lineHeight: 14 },
+  primaryButton: { minHeight: 45, marginTop: 3, borderRadius: 16, alignItems: "center", justifyContent: "center", backgroundColor: colors.forest },
   submittingButton: { opacity: 0.7 },
   primaryText: { color: colors.surface, fontSize: 11, fontWeight: "700" },
 });
