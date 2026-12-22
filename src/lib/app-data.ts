@@ -639,6 +639,21 @@ export async function createGroupConversation(userIds: string[], groupName: stri
   return data;
 }
 
+export async function restoreConversation(conversationId: string): Promise<void> {
+  const { error } = await supabase.rpc("restore_conversation", { p_conversation_id: conversationId });
+  if (error) throw error;
+}
+
+export async function createGroupConversation(userIds: string[], groupName: string, currentUserId: string): Promise<string> {
+  const { data, error } = await supabase.rpc("create_group_conversation", {
+    p_user_ids: userIds,
+    p_group_name: groupName,
+  });
+  if (error) throw error;
+  await refreshStored(loadConversations(currentUserId, true));
+  return data;
+}
+
 export async function addGroupConversationMembers(conversationId: string, userIds: string[], currentUserId: string): Promise<void> {
   const { error } = await supabase.rpc("add_group_conversation_members", {
     p_conversation_id: conversationId,

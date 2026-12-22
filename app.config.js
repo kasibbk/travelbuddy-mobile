@@ -1,10 +1,16 @@
 const fs = require("node:fs");
 const path = require("node:path");
 
+// Set LOCAL_DEVICE_BUILD=1 when building to your own iPhone with a free Apple account.
+// It uses a different bundle id and skips push notifications, which free accounts cannot register.
+const LOCAL_DEVICE_BUILD = process.env.LOCAL_DEVICE_BUILD === "1";
+const pluginName = (plugin) => (Array.isArray(plugin) ? plugin[0] : plugin);
+
 module.exports = ({ config }) => {
   const android = { ...config.android };
+  const ios = { ...config.ios };
   const googleServicesFile = path.join(__dirname, "google-services.json");
-  const plugins = [...(config.plugins ?? []), "@maplibre/maplibre-react-native"];
+  let plugins = [...(config.plugins ?? []), "@maplibre/maplibre-react-native", "expo-font"];
   const googleMapsPluginOptions = {};
 
   if (process.env.GOOGLE_MAPS_ANDROID_API_KEY) {
@@ -23,5 +29,14 @@ module.exports = ({ config }) => {
     delete android.googleServicesFile;
   }
 
-  return { ...config, android, plugins };
+  if (LOCAL_DEVICE_BUILD) {
+    ios.bundleIdentifier = "com.swaroop.travelbuddy.dev";
+    if (ios.entitlements) {
+      const { "aps-environment": _aps, ...rest } = ios.entitlements;
+      ios.entitlements = rest;
+    }
+    plugins = plugins.filter((plugin) => pluginName(plugin) !== "expo-notifications");
+  }
+
+  return { ...config, android, ios, plugins };
 };

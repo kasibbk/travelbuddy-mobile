@@ -1,7 +1,8 @@
 import { useCallback, useMemo, useState } from "react";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { ArrowLeft, Check, Forward, MessageCircle, Search, Users, X } from "lucide-react-native";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { AppText as Text, AppTextInput as TextInput } from "../components/app-text";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Avatar } from "../components/avatar";
 import { EmptyState } from "../components/empty-state";
@@ -216,15 +217,15 @@ export default function ShareScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.paper },
   header: { minHeight: 72, paddingHorizontal: 15, paddingBottom: 10, flexDirection: "row", alignItems: "center", gap: 11 },
-  back: { width: 36, height: 38, alignItems: "center", justifyContent: "center", borderRadius: 10, backgroundColor: colors.surface },
+  back: { width: 36, height: 38, alignItems: "center", justifyContent: "center", borderRadius: 18, backgroundColor: colors.surface },
   heading: { flex: 1, gap: 3 },
   title: { color: colors.ink, fontSize: 15, fontWeight: "800" },
   subtitle: { color: colors.muted, fontSize: 9 },
-  sourceCard: { marginHorizontal: 16, marginTop: 4, padding: 11, borderWidth: 1, borderColor: colors.line, borderRadius: 11, backgroundColor: colors.surface, flexDirection: "row", alignItems: "center", gap: 9 },
+  sourceCard: { marginHorizontal: 16, marginTop: 4, padding: 11, borderWidth: 1, borderColor: colors.line, borderRadius: 18, backgroundColor: colors.surface, flexDirection: "row", alignItems: "center", gap: 9 },
   sourceText: { flex: 1, color: colors.ink, fontSize: 10, lineHeight: 14 },
-  searchBar: { minHeight: 44, marginHorizontal: 16, marginTop: 12, marginBottom: 9, paddingHorizontal: 12, borderWidth: 1, borderColor: colors.line, borderRadius: 12, backgroundColor: colors.surface, flexDirection: "row", alignItems: "center", gap: 9 },
+  searchBar: { minHeight: 44, marginHorizontal: 16, marginTop: 12, marginBottom: 9, paddingHorizontal: 12, borderWidth: 1, borderColor: colors.line, borderRadius: 20, backgroundColor: colors.surface, flexDirection: "row", alignItems: "center", gap: 9 },
   searchInput: { flex: 1, minWidth: 0, paddingVertical: 8, color: colors.ink, fontSize: 11 },
-  error: { marginHorizontal: 16, marginVertical: 5, color: "#9B493C", fontSize: 9 },
+  error: { marginHorizontal: 16, marginVertical: 5, color: colors.danger, fontSize: 9 },
   notice: { marginHorizontal: 16, marginVertical: 5, color: colors.forest, fontSize: 9 },
   loader: { marginTop: 28 },
   conversationList: { flex: 1 },
@@ -232,15 +233,15 @@ const styles = StyleSheet.create({
   conversation: { minHeight: 68, paddingHorizontal: 9, borderBottomWidth: 1, borderBottomColor: colors.line, flexDirection: "row", alignItems: "center", gap: 10 },
   dimmed: { opacity: 0.7 },
   avatar: { position: "relative" },
-  selectionIndicator: { width: 21, height: 21, borderWidth: 1, borderColor: colors.line, borderRadius: 11, alignItems: "center", justifyContent: "center", backgroundColor: colors.surface },
+  selectionIndicator: { width: 21, height: 21, borderWidth: 1, borderColor: colors.line, borderRadius: 18, alignItems: "center", justifyContent: "center", backgroundColor: colors.surface },
   selectionIndicatorSelected: { borderColor: colors.forest, backgroundColor: colors.forest },
-  groupMark: { position: "absolute", right: -3, bottom: -2, width: 18, height: 18, borderRadius: 9, alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: colors.paper, backgroundColor: colors.forest },
+  groupMark: { position: "absolute", right: -3, bottom: -2, width: 18, height: 18, borderRadius: 16, alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: colors.paper, backgroundColor: colors.forest },
   conversationCopy: { flex: 1, gap: 4 },
   conversationTitle: { color: colors.ink, fontSize: 11, fontWeight: "800" },
   conversationDetail: { color: colors.muted, fontSize: 8 },
   footer: { paddingTop: 10, paddingHorizontal: 16, borderTopWidth: 1, borderTopColor: colors.line, backgroundColor: colors.surface, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
   selectionCount: { flex: 1, color: colors.muted, fontSize: 9, fontWeight: "700" },
-  forwardButton: { minWidth: 105, minHeight: 42, paddingHorizontal: 15, borderRadius: 11, backgroundColor: colors.forest, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7 },
+  forwardButton: { minWidth: 105, minHeight: 42, paddingHorizontal: 15, borderRadius: 18, backgroundColor: colors.forest, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7 },
   forwardButtonDisabled: { opacity: 0.45 },
   forwardButtonText: { color: colors.surface, fontSize: 10, fontWeight: "800" },
 });

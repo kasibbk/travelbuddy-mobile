@@ -1,17 +1,28 @@
 import { useState } from "react";
 import { ArrowLeft, Bike, Eye, EyeOff } from "lucide-react-native";
 import { Link } from "expo-router";
-import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from "react-native";
+import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Switch, View } from "react-native";
+import { AppText as Text, AppTextInput as TextInput } from "./app-text";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "./auth-provider";
 import { colors } from "./theme";
 
 type AuthScreenProps = { mode: "login" | "register" };
 
+// Dev-only shortcut. Put EXPO_PUBLIC_DEBUG_EMAIL and EXPO_PUBLIC_DEBUG_PASSWORD in .env.local (gitignored).
+// Returns null in release builds, so the button never ships.
+function getDebugCredentials() {
+  if (!__DEV__) return null;
+  const email = process.env.EXPO_PUBLIC_DEBUG_EMAIL;
+  const password = process.env.EXPO_PUBLIC_DEBUG_PASSWORD;
+  return email && password ? { email, password } : null;
+}
+
 export function AuthScreen({ mode }: AuthScreenProps) {
   const { signIn, signUp } = useAuth();
   const insets = useSafeAreaInsets();
   const isRegister = mode === "register";
+  const debugCredentials = isRegister ? null : getDebugCredentials();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -46,6 +57,21 @@ export function AuthScreen({ mode }: AuthScreenProps) {
     }
   }
 
+  async function debugLogin() {
+    if (!debugCredentials || submitting) return;
+    setError("");
+    setNotice("");
+    setSubmitting(true);
+    try {
+      const result = await signIn(debugCredentials.email, debugCredentials.password);
+      if (result.error) setError(result.error);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Debug login failed.");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
   return (
     <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === "ios" ? "padding" : Platform.OS === "android" ? "height" : undefined}>
       <ScrollView automaticallyAdjustKeyboardInsets={Platform.OS === "ios"} contentContainerStyle={[styles.content, { paddingBottom: Math.max(22, insets.bottom + 12) }]} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
@@ -56,10 +82,11 @@ export function AuthScreen({ mode }: AuthScreenProps) {
           <Field label="EMAIL ADDRESS" value={email} onChangeText={setEmail} placeholder="you@example.com" autoCapitalize="none" keyboardType="email-address" autoComplete="email" />
           <View><Field label="PASSWORD" value={password} onChangeText={setPassword} placeholder={isRegister ? "At least 8 characters" : "Your password"} secureTextEntry={!passwordVisible} autoComplete={isRegister ? "new-password" : "current-password"} /><Pressable accessibilityLabel={passwordVisible ? "Hide password" : "Show password"} onPress={() => setPasswordVisible(!passwordVisible)} style={styles.eye}>{passwordVisible ? <EyeOff color={colors.muted} size={17} /> : <Eye color={colors.muted} size={17} />}</Pressable></View>
           {!isRegister && <Link href="/forgot-password" asChild><Pressable style={styles.forgotPassword}><Text style={styles.forgotPasswordText}>Forgot password?</Text></Pressable></Link>}
-          {isRegister && <View style={styles.consent}><Switch value={accepted} onValueChange={setAccepted} trackColor={{ false: "#D6DDD3", true: colors.leaf }} thumbColor={colors.surface} /><Text style={styles.consentText}>I agree to the community guidelines and privacy policy.</Text></View>}
+          {isRegister && <View style={styles.consent}><Switch value={accepted} onValueChange={setAccepted} trackColor={{ false: colors.line, true: colors.leaf }} thumbColor={colors.surface} /><Text style={styles.consentText}>I agree to the community guidelines and privacy policy.</Text></View>}
           {!!error && <Text accessibilityRole="alert" style={styles.error}>{error}</Text>}
           {!!notice && <Text accessibilityRole="alert" style={styles.notice}>{notice}</Text>}
           <Pressable accessibilityRole="button" disabled={submitting} onPress={submit} style={[styles.submit, submitting && styles.submitDisabled]}><Text style={styles.submitText}>{submitting ? "Connecting…" : isRegister ? "Create my account" : "Sign in"}</Text></Pressable>
+          {debugCredentials && <Pressable accessibilityRole="button" accessibilityLabel="Debug login" disabled={submitting} onPress={debugLogin} style={[styles.debugLogin, submitting && styles.submitDisabled]}><Text style={styles.debugLoginText}>Debug login</Text></Pressable>}
           <Text style={styles.demoNote}>Authentication powered by Supabase</Text>
         </View>
         <View style={styles.switchRow}><Text style={styles.switchText}>{isRegister ? "Already riding with us?" : "New to TravelBuddy?"}</Text><Link href={isRegister ? "/login" : "/register"} asChild><Pressable><Text style={styles.switchLink}>{isRegister ? "Sign in" : "Create an account"}</Text></Pressable></Link></View>
@@ -78,7 +105,7 @@ const styles = StyleSheet.create({
   topRow: { minHeight: 40, flexDirection: "row", alignItems: "center", gap: 12 },
   back: { width: 30, height: 38, alignItems: "flex-start", justifyContent: "center" },
   brand: { flexDirection: "row", alignItems: "center", gap: 8 },
-  brandMark: { width: 28, height: 28, borderRadius: 9, alignItems: "center", justifyContent: "center", backgroundColor: colors.forest },
+  brandMark: { width: 28, height: 28, borderRadius: 16, alignItems: "center", justifyContent: "center", backgroundColor: colors.forest },
   brandName: { color: colors.ink, fontSize: 12, fontWeight: "800" },
   heading: { marginTop: 40, marginBottom: 23 },
   eyebrow: { color: colors.leaf, fontSize: 8, fontWeight: "800", letterSpacing: 0.9 },
@@ -87,17 +114,19 @@ const styles = StyleSheet.create({
   form: { gap: 14 },
   field: { gap: 6 },
   label: { color: colors.muted, fontSize: 7, fontWeight: "800", letterSpacing: 0.7 },
-  input: { height: 45, paddingHorizontal: 12, paddingRight: 42, borderWidth: 1, borderColor: colors.line, borderRadius: 8, backgroundColor: colors.surface, color: colors.ink, fontSize: 11 },
+  input: { height: 45, paddingHorizontal: 12, paddingRight: 42, borderWidth: 1, borderColor: colors.line, borderRadius: 14, backgroundColor: colors.surface, color: colors.ink, fontSize: 11 },
   eye: { position: "absolute", right: 11, bottom: 12 },
   consent: { minHeight: 34, flexDirection: "row", alignItems: "center", gap: 8 },
   consentText: { flex: 1, color: colors.muted, fontSize: 8, lineHeight: 13 },
   forgotPassword: { alignSelf: "flex-end", marginTop: -7 },
   forgotPasswordText: { color: colors.forest, fontSize: 8, fontWeight: "700" },
-  error: { color: "#A25743", fontSize: 9, lineHeight: 14 },
+  error: { color: colors.danger, fontSize: 9, lineHeight: 14 },
   notice: { color: colors.forest, fontSize: 9, lineHeight: 14 },
-  submit: { minHeight: 46, borderRadius: 9, alignItems: "center", justifyContent: "center", backgroundColor: colors.forest },
+  submit: { minHeight: 46, borderRadius: 16, alignItems: "center", justifyContent: "center", backgroundColor: colors.forest },
   submitDisabled: { opacity: 0.65 },
   submitText: { color: colors.surface, fontSize: 10, fontWeight: "800" },
+  debugLogin: { minHeight: 42, borderRadius: 16, borderWidth: 1, borderStyle: "dashed", borderColor: colors.leaf, alignItems: "center", justifyContent: "center" },
+  debugLoginText: { color: colors.forest, fontSize: 10, fontWeight: "700" },
   demoNote: { marginTop: -5, color: colors.subtle, fontSize: 7, textAlign: "center" },
   switchRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 5, marginTop: "auto", paddingTop: 30 },
   switchText: { color: colors.muted, fontSize: 9 },

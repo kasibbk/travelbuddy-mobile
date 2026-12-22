@@ -1,4 +1,6 @@
-import { Image, StyleSheet, Text, View } from "react-native";
+import { Image, StyleSheet, View } from "react-native";
+import { AppText as Text } from "./app-text";
+import { colors } from "./theme";
 
 type AvatarProps = {
   initials: string;
@@ -7,7 +9,7 @@ type AvatarProps = {
   size?: number;
 };
 
-export function Avatar({ initials, imageUrl, color = "#B98264", size = 42 }: AvatarProps) {
+export function Avatar({ initials, imageUrl, color = colors.leaf, size = 42 }: AvatarProps) {
   return (
     <View style={[styles.avatar, { width: size, height: size, borderRadius: size / 2, backgroundColor: color }]}>
       {imageUrl
@@ -20,5 +22,5 @@ export function Avatar({ initials, imageUrl, color = "#B98264", size = 42 }: Ava
 const styles = StyleSheet.create({
   avatar: { overflow: "hidden", alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: "#FFFFFF" },
   image: { width: "100%", height: "100%" },
-  initials: { color: "#FFFFFF", fontWeight: "800", letterSpacing: 0 },
+  initials: { color: colors.onAvatar, fontWeight: "800", letterSpacing: 0 },
 });

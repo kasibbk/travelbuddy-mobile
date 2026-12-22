@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { ArrowLeft, FileText, Film, Image as ImageIcon, Music2 } from "lucide-react-native";
-import { ActivityIndicator, FlatList, Image, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, FlatList, Image, Pressable, StyleSheet, View } from "react-native";
+import { AppText as Text } from "../../components/app-text";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { EmptyState } from "../../components/empty-state";
 import { VideoAttachmentThumbnail } from "../../components/video-attachment-thumbnail";
@@ -119,7 +120,7 @@ export default function ChatMediaScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.paper },
   header: { minHeight: 72, paddingHorizontal: 15, paddingBottom: 10, flexDirection: "row", alignItems: "center", gap: 11 },
-  back: { width: 36, height: 38, alignItems: "center", justifyContent: "center", borderRadius: 10, backgroundColor: colors.surface },
+  back: { width: 36, height: 38, alignItems: "center", justifyContent: "center", borderRadius: 18, backgroundColor: colors.surface },
   heading: { flex: 1, gap: 3 },
   title: { color: colors.ink, fontSize: 15, fontWeight: "800" },
   subtitle: { color: colors.muted, fontSize: 9 },
@@ -128,11 +129,11 @@ const styles = StyleSheet.create({
   selectedTab: { borderBottomWidth: 2, borderBottomColor: colors.forest },
   tabText: { color: colors.muted, fontSize: 10, fontWeight: "700" },
   selectedTabText: { color: colors.forest },
-  error: { marginHorizontal: 16, marginBottom: 8, color: "#9B493C", fontSize: 9 },
+  error: { marginHorizontal: 16, marginBottom: 8, color: colors.danger, fontSize: 9 },
   loader: { marginTop: 28 },
   list: { flexGrow: 1, paddingHorizontal: 16, paddingBottom: 24 },
   gridRow: { justifyContent: "space-between", gap: 10, marginBottom: 10 },
-  mediaCard: { flex: 1, maxWidth: "49%", minHeight: 150, overflow: "hidden", borderWidth: 1, borderColor: colors.line, borderRadius: 11, backgroundColor: colors.surface },
+  mediaCard: { flex: 1, maxWidth: "49%", minHeight: 150, overflow: "hidden", borderWidth: 1, borderColor: colors.line, borderRadius: 18, backgroundColor: colors.surface },
   mediaPreview: { height: 112, backgroundColor: colors.paleGreen },
   mediaImage: { width: "100%", height: "100%" },
   mediaPlaceholder: { flex: 1, alignItems: "center", justifyContent: "center" },
@@ -140,6 +141,6 @@ const styles = StyleSheet.create({
   attachmentName: { color: colors.ink, fontSize: 9, fontWeight: "700" },
   attachmentDetail: { color: colors.muted, fontSize: 7 },
   documentCard: { minHeight: 62, paddingHorizontal: 10, borderBottomWidth: 1, borderBottomColor: colors.line, flexDirection: "row", alignItems: "center", gap: 10 },
-  documentIcon: { width: 36, height: 36, borderRadius: 9, alignItems: "center", justifyContent: "center", backgroundColor: colors.paleGreen },
+  documentIcon: { width: 36, height: 36, borderRadius: 16, alignItems: "center", justifyContent: "center", backgroundColor: colors.paleGreen },
   documentCopy: { flex: 1, gap: 4 },
 });

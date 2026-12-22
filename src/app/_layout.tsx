@@ -5,6 +5,7 @@ import { Platform } from "react-native";
 import * as Notifications from "expo-notifications";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { AuthProvider, useAuth } from "../components/auth-provider";
+import { FontProvider } from "../components/font-provider";
 import { SyncProvider } from "../components/sync-provider";
 import { colors } from "../components/theme";
 import { markNotificationRead, notificationHref } from "../lib/notifications";
@@ -13,12 +14,14 @@ import "../services/location/live-tracking";
 export default function RootLayout() {
   return (
     <AuthProvider>
-      <SafeAreaProvider>
-        <StatusBar style="dark" />
-        <SafeAreaView style={{ flex: 1, backgroundColor: colors.paper }} edges={["top"]}>
-          <SyncProvider><RouteGuard /></SyncProvider>
-        </SafeAreaView>
-      </SafeAreaProvider>
+      <FontProvider>
+        <SafeAreaProvider>
+          <StatusBar style="dark" />
+          <SafeAreaView style={{ flex: 1, backgroundColor: colors.paper }} edges={["top"]}>
+            <SyncProvider><RouteGuard /></SyncProvider>
+          </SafeAreaView>
+        </SafeAreaProvider>
+      </FontProvider>
     </AuthProvider>
   );
 }

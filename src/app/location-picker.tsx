@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { ArrowLeft, Check, LocateFixed, MapPin } from "lucide-react-native";
 import * as Location from "expo-location";
-import { ActivityIndicator, Keyboard, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Keyboard, Pressable, StyleSheet, View } from "react-native";
+import { AppText as Text, AppTextInput as TextInput } from "../components/app-text";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { UnifiedMapView } from "../components/UnifiedMapView";
 import { colors } from "../components/theme";
@@ -215,28 +216,28 @@ export default function LocationPickerScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.paper },
   header: { minHeight: 60, flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, borderBottomWidth: 1, borderBottomColor: colors.line },
-  backButton: { width: 36, height: 36, alignItems: "center", justifyContent: "center", borderRadius: 18, backgroundColor: "#EBEEE7" },
+  backButton: { width: 36, height: 36, alignItems: "center", justifyContent: "center", borderRadius: 18, backgroundColor: colors.track },
   heading: { flex: 1 },
   eyebrow: { color: colors.leaf, fontSize: 8, fontWeight: "800", letterSpacing: 1 },
   title: { marginTop: 3, color: colors.ink, fontFamily: "Georgia", fontSize: 21 },
   instruction: { minHeight: 44, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8, paddingHorizontal: 17, paddingVertical: 7 },
   instructionText: { flex: 1, color: colors.muted, fontSize: 9 },
   searchSection: { zIndex: 2, paddingHorizontal: 14, paddingVertical: 9 },
-  searchRow: { minHeight: 42, flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 10, borderWidth: 1, borderColor: colors.line, borderRadius: 9, backgroundColor: colors.surface },
+  searchRow: { minHeight: 42, flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 10, borderWidth: 1, borderColor: colors.line, borderRadius: 16, backgroundColor: colors.surface },
   searchInput: { flex: 1, minWidth: 0, color: colors.ink, fontSize: 10 },
-  results: { marginTop: 4, overflow: "hidden", borderWidth: 1, borderColor: colors.line, borderRadius: 9, backgroundColor: colors.surface },
+  results: { marginTop: 4, overflow: "hidden", borderWidth: 1, borderColor: colors.line, borderRadius: 16, backgroundColor: colors.surface },
   resultRow: { minHeight: 42, flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 10, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: colors.line },
   resultText: { flex: 1, color: colors.ink, fontSize: 9, lineHeight: 13 },
   searchMessage: { marginTop: 5, color: colors.muted, fontSize: 8 },
-  currentLocationButton: { minHeight: 32, flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 8, borderRadius: 7, backgroundColor: colors.paleGreen },
+  currentLocationButton: { minHeight: 32, flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 8, borderRadius: 14, backgroundColor: colors.paleGreen },
   currentLocationText: { color: colors.forest, fontSize: 8, fontWeight: "700" },
   map: { flex: 1, minHeight: 260, marginHorizontal: 12 },
   footer: { gap: 9, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 12 },
   loading: { flexDirection: "row", alignItems: "center", gap: 7 },
   helper: { color: colors.muted, fontSize: 9 },
   selected: { color: colors.muted, fontSize: 9 },
-  error: { color: "#9B493C", fontSize: 9, lineHeight: 14 },
-  confirmButton: { minHeight: 45, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, borderRadius: 9, backgroundColor: colors.forest },
+  error: { color: colors.danger, fontSize: 9, lineHeight: 14 },
+  confirmButton: { minHeight: 45, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, borderRadius: 16, backgroundColor: colors.forest },
   confirmText: { color: colors.surface, fontSize: 11, fontWeight: "700" },
   disabled: { opacity: 0.55 },
 });

@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { ArrowLeft, Navigation } from "lucide-react-native";
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
+import { AppText as Text } from "../../../components/app-text";
 import { EmptyState } from "../../../components/empty-state";
 import { PageShell } from "../../../components/page-shell";
 import { colors } from "../../../components/theme";
@@ -91,18 +92,18 @@ export default function RideDirectionsScreen() {
 
 const styles = StyleSheet.create({
   topbar: { minHeight: 52, marginHorizontal: 16, marginTop: 6, marginBottom: 10, flexDirection: "row", alignItems: "center", gap: 10 },
-  backButton: { width: 36, height: 36, alignItems: "center", justifyContent: "center", borderRadius: 10, backgroundColor: colors.surface },
+  backButton: { width: 36, height: 36, alignItems: "center", justifyContent: "center", borderRadius: 18, backgroundColor: colors.surface },
   heading: { flex: 1, gap: 3 },
   eyebrow: { color: colors.muted, fontSize: 7, fontWeight: "800", letterSpacing: 0.8 },
   title: { color: colors.ink, fontSize: 15, fontWeight: "800" },
   loader: { marginVertical: 28 },
-  summary: { marginHorizontal: 16, marginBottom: 12, padding: 14, borderWidth: 1, borderColor: colors.line, borderRadius: 12, backgroundColor: colors.surface },
+  summary: { marginHorizontal: 16, marginBottom: 12, padding: 14, borderWidth: 1, borderColor: colors.line, borderRadius: 20, backgroundColor: colors.surface },
   rideTitle: { color: colors.ink, fontFamily: "Georgia", fontSize: 16 },
   routeName: { marginTop: 5, color: colors.muted, fontSize: 9, lineHeight: 14 },
   summaryMetrics: { marginTop: 9, flexDirection: "row", gap: 12 },
   metric: { color: colors.forest, fontSize: 9, fontWeight: "700" },
-  steps: { marginHorizontal: 16, paddingHorizontal: 12, borderWidth: 1, borderColor: colors.line, borderRadius: 12, backgroundColor: colors.surface },
-  step: { minHeight: 68, flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: "#EEF0E9" },
+  steps: { marginHorizontal: 16, paddingHorizontal: 12, borderWidth: 1, borderColor: colors.line, borderRadius: 20, backgroundColor: colors.surface },
+  step: { minHeight: 68, flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: colors.hair },
   stepNumber: { width: 27, height: 27, alignItems: "center", justifyContent: "center", borderRadius: 14, backgroundColor: colors.paleGreen },
   stepNumberText: { color: colors.forest, fontSize: 9, fontWeight: "800" },
   stepCopy: { flex: 1, gap: 4 },
