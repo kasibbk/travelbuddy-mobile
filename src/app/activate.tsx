@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useLocalSearchParams } from "expo-router";
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
+import { AppText as Text } from "../components/app-text";
 import { supabase } from "../lib/supabase";
 import { colors } from "../components/theme";
 import { stopLiveLocationTracking } from "../services/location/live-tracking";
@@ -60,7 +61,7 @@ const styles = StyleSheet.create({
   eyebrow: { color: colors.leaf, fontSize: 8, fontWeight: "800", letterSpacing: 1 },
   title: { color: colors.ink, fontFamily: "Georgia", fontSize: 29 },
   message: { color: colors.muted, fontSize: 11, lineHeight: 17 },
-  error: { color: "#A25743", fontSize: 11, lineHeight: 17 },
-  button: { minHeight: 44, alignItems: "center", justifyContent: "center", borderRadius: 8, backgroundColor: colors.forest },
+  error: { color: colors.danger, fontSize: 11, lineHeight: 17 },
+  button: { minHeight: 44, alignItems: "center", justifyContent: "center", borderRadius: 14, backgroundColor: colors.forest },
   buttonText: { color: colors.surface, fontSize: 10, fontWeight: "800" },
 });

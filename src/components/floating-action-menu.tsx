@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import { Animated, Pressable, StyleSheet, View } from "react-native";
 import { Bike, MapPin, MessageCircle, Plus } from "lucide-react-native";
 import { useRouter } from "expo-router";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { haptic } from "../lib/haptics";
+import { FAB_SIZE, SIDE_GAP, useTabBarMetrics } from "./tab-bar-metrics";
 import { CreateRideModal } from "./create-ride-modal";
 import { colors } from "./theme";
 import type { RideCardData } from "../lib/app-data";
@@ -11,13 +12,13 @@ type FloatingActionMenuProps = {
   onRideCreated?: (ride: RideCardData) => void;
 };
 
-const MAIN_SIZE = 58;
+const MAIN_SIZE = FAB_SIZE;
 const ACTION_SIZE = 46;
 const RADIUS = 92;
 
 export function FloatingActionMenu({ onRideCreated }: FloatingActionMenuProps) {
   const router = useRouter();
-  const insets = useSafeAreaInsets();
+  const { fabBottom } = useTabBarMetrics();
   const [expanded, setExpanded] = useState(false);
   const [createRideVisible, setCreateRideVisible] = useState(false);
   const [progress] = useState(() => new Animated.Value(0));
@@ -46,10 +47,10 @@ export function FloatingActionMenu({ onRideCreated }: FloatingActionMenuProps) {
       const Icon = action.icon;
       return <Animated.View key={action.label} style={[
         styles.actionPosition,
-        { right: 49 - x - ACTION_SIZE / 2, bottom: Math.max(12, insets.bottom) + 41 - ACTION_SIZE / 2 + y },
+        { right: SIDE_GAP + MAIN_SIZE / 2 - x - ACTION_SIZE / 2, bottom: fabBottom + MAIN_SIZE / 2 - ACTION_SIZE / 2 + y },
         { opacity: progress },
       ]}>
-        <Pressable hitSlop={8} accessibilityRole="button" accessibilityLabel={action.label} onPress={() => { setExpanded(false); action.onPress(); }} style={styles.actionButton}>
+        <Pressable hitSlop={8} accessibilityRole="button" accessibilityLabel={action.label} onPress={() => { haptic.light(); setExpanded(false); action.onPress(); }} style={styles.actionButton}>
           <Icon color={colors.forest} size={19} />
         </Pressable>
       </Animated.View>;
@@ -59,8 +60,8 @@ export function FloatingActionMenu({ onRideCreated }: FloatingActionMenuProps) {
       hitSlop={8}
       accessibilityLabel={expanded ? "Close actions menu" : "Open actions menu"}
       accessibilityState={{ expanded }}
-      onPress={() => setExpanded((value) => !value)}
-      style={[styles.mainButton, { right: 20, bottom: Math.max(12, insets.bottom) + 12 }]}
+      onPress={() => { haptic.medium(); setExpanded((value) => !value); }}
+      style={[styles.mainButton, { right: SIDE_GAP, bottom: fabBottom }]}
     >
       <Animated.View style={{ transform: [{ rotate: progress.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "45deg"] }) }] }}>
         <Plus color={colors.surface} size={25} strokeWidth={2.5} />
@@ -80,7 +81,7 @@ export function FloatingActionMenu({ onRideCreated }: FloatingActionMenuProps) {
 
 const styles = StyleSheet.create({
   menuLayer: { ...StyleSheet.absoluteFill, zIndex: 20, elevation: 20 },
-  backdrop: { ...StyleSheet.absoluteFill, zIndex: 0, backgroundColor: "#193A3210" },
+  backdrop: { ...StyleSheet.absoluteFill, zIndex: 0, backgroundColor: "rgba(20, 48, 42, 0.28)" },
   actionPosition: { position: "absolute", zIndex: 1, elevation: 6, width: ACTION_SIZE, height: ACTION_SIZE, alignItems: "center", justifyContent: "center" },
   actionButton: { width: ACTION_SIZE, height: ACTION_SIZE, borderRadius: ACTION_SIZE / 2, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface, elevation: 5, shadowColor: "#193A32", shadowOpacity: 0.16, shadowRadius: 8, shadowOffset: { width: 0, height: 3 } },
   mainButton: { position: "absolute", zIndex: 2, width: MAIN_SIZE, height: MAIN_SIZE, borderRadius: MAIN_SIZE / 2, alignItems: "center", justifyContent: "center", backgroundColor: colors.forest, elevation: 7, shadowColor: "#193A32", shadowOpacity: 0.25, shadowRadius: 9, shadowOffset: { width: 0, height: 4 } },

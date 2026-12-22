@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { DateTimePickerAndroid } from "@react-native-community/datetimepicker";
 import DateTimePicker from "@react-native-community/datetimepicker";
-import { Modal, Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { Modal, Platform, Pressable, StyleSheet, View } from "react-native";
+import { AppText as Text } from "./app-text";
 import { colors } from "./theme";
 
 type DateTimeFieldProps = {
@@ -65,8 +66,8 @@ export function DateTimeField({ label, mode, value, onChange }: DateTimeFieldPro
 
 const styles = StyleSheet.create({
   field: { flex: 1, gap: 6 },
-  label: { color: "#66796D", fontSize: 9, fontWeight: "700" },
-  input: { minHeight: 43, justifyContent: "center", paddingHorizontal: 12, borderWidth: 1, borderColor: colors.line, borderRadius: 8, backgroundColor: colors.surface },
+  label: { color: colors.muted, fontSize: 9, fontWeight: "700" },
+  input: { minHeight: 43, justifyContent: "center", paddingHorizontal: 12, borderWidth: 1, borderColor: colors.line, borderRadius: 14, backgroundColor: colors.surface },
   value: { color: colors.ink, fontSize: 12 },
   placeholder: { color: colors.subtle },
   backdrop: { flex: 1, justifyContent: "flex-end", backgroundColor: "#13251F99" },
