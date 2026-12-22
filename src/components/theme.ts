@@ -16,6 +16,7 @@ type Palette = {
   // Coastal maps them to the photo: sea = act, ground = go/live, sky = place, mud = waiting.
   success: string; successTint: string; onSuccessTint: string;     // live, confirmed, accepted, start point
   attention: string; attentionTint: string; onAttentionTint: string; // pending, unread counts, destination
+  gold: string; goldTint: string; onGoldTint: string;               // host
   info: string; infoTint: string; onInfoTint: string;               // location, maps, nearby, tips
   mapRoute: string; mapRouteDone: string; mapStart: string; mapEnd: string; mapMe: string; mapFriend: string;
 };
@@ -46,6 +47,7 @@ function makePalette({ primary, accent, info = "#3B7DD8", success = "#2F8A57", d
     danger, onBadge: readableOn(accent, ink), onAvatar: ink, track: mix(primary, "#ECEEEA", 0.9), sky: info,
     success, successTint: mix(success, "#FFFFFF", 0.86), onSuccessTint: mix(success, "#000000", 0.35),
     attention: accent, attentionTint: mix(accent, "#FFFFFF", 0.85), onAttentionTint: mix(accent, "#000000", 0.45),
+    gold: "#C4931D", goldTint: "#FFF1C9", onGoldTint: "#705100",
     info, infoTint: mix(info, "#FFFFFF", 0.88), onInfoTint: mix(info, "#000000", 0.4),
     mapRoute: primary, mapRouteDone: mix(primary, "#B8BDB9", 0.75), mapStart: success, mapEnd: accent, mapMe: info, mapFriend: primary,
   };
@@ -60,6 +62,7 @@ const PALETTES: Record<PaletteKey, Palette> = {
     track: "#E9EEE7", sky: "#9CBEE6",
     success: "#2F8A57", successTint: "#E3F1E4", onSuccessTint: "#1F6B3A",
     attention: "#E2A93B", attentionTint: "#FBEFD9", onAttentionTint: "#8A5A0C",
+    gold: "#C4931D", goldTint: "#FFF1C9", onGoldTint: "#705100",
     info: "#7FA38A", infoTint: "#E4EFE6", onInfoTint: "#1F5B45",
     mapRoute: "#1F5B45", mapRouteDone: "#89968E", mapStart: "#1F5B45", mapEnd: "#E2A93B", mapMe: "#276EF1", mapFriend: "#1F5B45",
   },
@@ -74,6 +77,7 @@ const PALETTES: Record<PaletteKey, Palette> = {
     success: "#B2B854", successTint: "#EEF1D4", onSuccessTint: "#555A17",
     // Mud: warm hay.
     attention: "#A5771F", attentionTint: "#F5EBD8", onAttentionTint: "#6E4E12",
+    gold: "#C4931D", goldTint: "#FFF1C9", onGoldTint: "#705100",
     // Sky: clear skies (deepened for icons so they stay visible on white).
     info: "#5E8FC7", infoTint: "#E7EFFA", onInfoTint: "#2D5786",
     // Map: the sea is the road you take; you start on the ground, end at the hay barn, sky-blue is you.

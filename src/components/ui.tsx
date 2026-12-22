@@ -31,7 +31,7 @@ export function PillButton({ label, onPress, tone = "primary", size = "medium", 
   </Pressable>;
 }
 
-export type ChipTone = "green" | "amber" | "grey" | "red" | "live" | "info";
+export type ChipTone = "green" | "amber" | "gold" | "grey" | "red" | "live" | "info";
 export function StatusChip({ label, tone = "grey" }: { label: string; tone?: ChipTone }) {
   return <View style={[styles.chip, chipTones[tone].box]}>
     {tone === "live" && <View style={styles.liveDot} />}
@@ -101,6 +101,7 @@ const spinnerFor: Record<Tone, string> = { primary: colors.surface, tint: colors
 const chipTones = {
   green: StyleSheet.create({ box: { backgroundColor: colors.successTint }, text: { color: colors.onSuccessTint } }),
   amber: StyleSheet.create({ box: { backgroundColor: colors.attentionTint }, text: { color: colors.onAttentionTint } }),
+  gold: StyleSheet.create({ box: { backgroundColor: colors.goldTint }, text: { color: colors.onGoldTint } }),
   grey: StyleSheet.create({ box: { backgroundColor: colors.track }, text: { color: colors.muted } }),
   red: StyleSheet.create({ box: { backgroundColor: "#FBEDE8" }, text: { color: colors.danger } }),
   live: StyleSheet.create({ box: { backgroundColor: colors.successTint }, text: { color: colors.onSuccessTint } }),

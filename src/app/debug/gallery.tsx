@@ -124,7 +124,7 @@ function MyRidesPreview({ long }: { long: boolean }) {
     <View style={styles.list}>
       <RideCard variant="compact" ride={ride({ title: long ? LONG : "Bengaluru to Coorg" })} bannerUri={banner("hills")} chips={[{ label: "Confirmed", tone: "green" }, { label: "Admin", tone: "grey" }]} onViewMap={() => router.push({ pathname: "/rides/[id]/map", params: { id: "demo-map" } })} />
       <RideCard variant="compact" ride={ride({})} bannerUri={banner("sunset")} chips={[{ label: "Pending", tone: "amber" }]} onViewMap={() => router.push({ pathname: "/rides/[id]/map", params: { id: "demo-map" } })} />
-      <RideCard variant="compact" ride={ride({ title: "Night ride to Nandi", status: "started" })} chips={[{ label: "Live", tone: "live" }, { label: "Host", tone: "grey" }]} onViewMap={() => router.push({ pathname: "/rides/[id]/map", params: { id: "demo-map" } })} />
+      <RideCard variant="compact" ride={ride({ title: "Night ride to Nandi", status: "started" })} chips={[{ label: "Live", tone: "live" }, { label: "Host", tone: "gold" }]} onViewMap={() => router.push({ pathname: "/rides/[id]/map", params: { id: "demo-map" } })} />
       <RideCard variant="compact" ride={ride({ title: "Old ride", status: "cancelled" })} chips={[{ label: "Cancelled", tone: "red" }]} onViewMap={() => router.push({ pathname: "/rides/[id]/map", params: { id: "demo-map" } })} />
     </View>
   </>;
