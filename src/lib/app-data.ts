@@ -105,7 +105,7 @@ export type RideAdminData = {
   role: "owner" | "admin";
 };
 
-export type RideRequestStatus = "pending" | "approved" | "declined" | "cancelled";
+export type RideRequestStatus = "pending" | "approved" | "declined" | "cancelled" | "removed";
 
 export type RideRequestData = {
   id: string;
@@ -170,6 +170,8 @@ export type MessageData = {
   attachmentName: string | null;
   attachmentMimeType: string | null;
   isForwarded: boolean;
+  sharedProfileId?: string | null;
+  sharedRideId?: string | null;
   attachmentUrl?: string | null;
   deliveryStatus?: MessageDeliveryStatus;
 };
@@ -298,23 +300,26 @@ export async function createRide(input: {
   bannerImagePath?: string | null;
   startCoords?: AppCoords;
   destinationCoords?: AppCoords;
+  adminUserIds?: string[];
 }): Promise<RideCardData> {
   const { start, destination, route } = await calculateRideMetrics(input.startLabel, input.destinationLabel, input.startCoords, input.destinationCoords);
-  const { data, error } = await supabase.from("rides").insert({
-    creator_id: input.creatorId,
-    title: input.title,
-    description: input.description,
-    start_label: input.startLabel,
-    destination_label: input.destinationLabel,
-    starts_at: input.startsAt,
-    distance_meters: Math.round(route.distanceKilometers * 1000),
-    estimated_duration_minutes: route.estimatedDurationMinutes,
-    route_data: { start, destination },
-    capacity: input.capacity,
-    banner_image_path: input.bannerImagePath ?? null,
-    status: "open",
-  }).select(rideSelect).single();
+  const { data: rideId, error } = await supabase.rpc("create_ride_with_admins", {
+    p_creator_id: input.creatorId,
+    p_title: input.title,
+    p_description: input.description,
+    p_start_label: input.startLabel,
+    p_destination_label: input.destinationLabel,
+    p_starts_at: input.startsAt,
+    p_distance_meters: Math.round(route.distanceKilometers * 1000),
+    p_estimated_duration_minutes: route.estimatedDurationMinutes,
+    p_route_data: { start, destination },
+    p_capacity: input.capacity,
+    p_banner_image_path: input.bannerImagePath ?? null,
+    p_admin_user_ids: input.adminUserIds ?? [],
+  });
   if (error) throw error;
+  const { data, error: loadError } = await supabase.from("rides").select(rideSelect).eq("id", rideId).single();
+  if (loadError) throw new Error(`Ride was created, but it could not be loaded: ${loadError.message}`);
   const ride = mapRide(data as unknown as RideRow);
   await Promise.all([
     updateStored<RideCardData[]>(input.creatorId, openRidesKey, (rides) => [...rides, ride].sort((a, b) => a.startsAt.localeCompare(b.startsAt))),
@@ -410,7 +415,7 @@ export async function loadUserRideRequests(userId: string, force = false): Promi
     const { data, error } = await supabase.from("ride_requests")
       .select("id, ride_id, status")
       .eq("user_id", userId)
-      .in("status", ["pending", "approved", "declined", "cancelled"])
+      .in("status", ["pending", "approved", "declined", "cancelled", "removed"])
       .order("created_at", { ascending: false });
     if (error) throw error;
     return (data ?? []).map((request) => ({ id: request.id, rideId: request.ride_id, status: request.status as RideRequestStatus }));
@@ -477,9 +482,29 @@ export async function loadRideAdmins(rideIds: string[], userId: string, force = 
 }
 
 export async function assignRideAdmin(rideId: string, userId: string, assignedBy: string): Promise<void> {
-  const { error } = await supabase.from("ride_admins").insert({ ride_id: rideId, user_id: userId, role: "admin", assigned_by: assignedBy });
+  const { error } = await supabase.rpc("assign_ride_admin", { p_ride_id: rideId, p_user_id: userId });
   if (error) throw error;
   await refreshStored(loadRideAdmins([rideId], assignedBy, true));
+}
+
+export async function removeRideMember(rideId: string, memberId: string, removedBy: string): Promise<void> {
+  const { error } = await supabase.rpc("remove_ride_member", { p_ride_id: rideId, p_user_id: memberId });
+  if (error) throw error;
+  await refreshStored(
+    loadRideParticipants(rideId, removedBy, true),
+    loadRideRequests(rideId, removedBy, true),
+    loadConversations(removedBy, true),
+  );
+}
+
+export async function removeRideAdmin(rideId: string, adminId: string, removedBy: string): Promise<void> {
+  const { error } = await supabase.rpc("remove_ride_admin", { p_ride_id: rideId, p_admin_user_id: adminId });
+  if (error) throw error;
+  await refreshStored(
+    loadRideAdmins([rideId], removedBy, true),
+    loadRideParticipants(rideId, removedBy, true),
+    loadConversations(removedBy, true),
+  );
 }
 
 export async function loadUserRides(userId: string, force = false): Promise<RideCardData[]> {
@@ -955,12 +980,12 @@ export async function endRide(rideId: string, userId: string): Promise<void> {
 export async function leaveRide(rideId: string, userId: string): Promise<void> {
   const { error } = await supabase.rpc("leave_ride", { p_ride_id: rideId });
   if (error) throw error;
-  await Promise.all([
+  await refreshStored(
     updateStored<RideCardData[]>(userId, userRidesKey, (rides) => rides.filter((ride) => ride.id !== rideId)),
     updateStored<RideRequestData[]>(userId, "user-ride-requests", (requests) => requests.map((request) => request.rideId === rideId && request.status === "approved" ? { ...request, status: "cancelled" } : request)),
     updateStored<RideParticipantData[]>(userId, `ride-participants:${rideId}`, (people) => people.filter((person) => person.userId !== userId)),
     updateStored<ConversationData[]>(userId, conversationsKey, (rows) => rows.filter((row) => row.rideId !== rideId)),
-  ]);
+  );
 }
 
 export async function loadConversationParticipants(conversationId: string, userId: string, force = false): Promise<ConversationParticipantData[]> {
@@ -1010,7 +1035,7 @@ export async function loadMessages(
   const clearedAt = settings?.cleared_at ?? null;
   const messages = await localFirst(userId, `messages:${conversationId}`, async () => {
     let query = supabase.from("messages")
-      .select("id, sender_id, body, created_at, reply_to_message_id, attachment_path, attachment_name, attachment_mime_type, is_forwarded")
+      .select("id, sender_id, body, created_at, reply_to_message_id, attachment_path, attachment_name, attachment_mime_type, is_forwarded, shared_profile_id, shared_ride_id")
       .eq("conversation_id", conversationId)
       .order("created_at", { ascending: true });
     if (clearedAt) query = query.gt("created_at", clearedAt);
@@ -1026,6 +1051,8 @@ export async function loadMessages(
       attachmentName: message.attachment_name,
       attachmentMimeType: message.attachment_mime_type,
       isForwarded: message.is_forwarded,
+      sharedProfileId: message.shared_profile_id,
+      sharedRideId: message.shared_ride_id,
     }));
   }, { force });
   const visibleMessages = clearedAt
@@ -1157,7 +1184,7 @@ export async function syncMessages(conversationId: string, userId: string): Prom
     return;
   }
   const last = stored[stored.length - 1]?.createdAt;
-  let query = supabase.from("messages").select("id, sender_id, body, created_at, reply_to_message_id, attachment_path, attachment_name, attachment_mime_type, is_forwarded").eq("conversation_id", conversationId).order("created_at", { ascending: true });
+  let query = supabase.from("messages").select("id, sender_id, body, created_at, reply_to_message_id, attachment_path, attachment_name, attachment_mime_type, is_forwarded, shared_profile_id, shared_ride_id").eq("conversation_id", conversationId).order("created_at", { ascending: true });
   if (clearedAt) query = query.gt("created_at", clearedAt);
   if (last) query = query.gte("created_at", last);
   const { data, error } = await query;
@@ -1173,6 +1200,8 @@ export async function syncMessages(conversationId: string, userId: string): Prom
     attachmentName: message.attachment_name,
     attachmentMimeType: message.attachment_mime_type,
     isForwarded: message.is_forwarded,
+    sharedProfileId: message.shared_profile_id,
+    sharedRideId: message.shared_ride_id,
   }));
   const combined = [...stored, ...fresh].sort((left, right) => left.createdAt.localeCompare(right.createdAt));
   await acknowledgeMessagesDelivered(conversationId, userId, fresh);
@@ -1193,6 +1222,8 @@ export async function sendMessage(
     attachmentName?: string | null;
     attachmentMimeType?: string | null;
     isForwarded?: boolean;
+    sharedProfileId?: string | null;
+    sharedRideId?: string | null;
     resolveImageUrl?: (path: string) => Promise<string>;
   } = {},
 ): Promise<MessageData> {
@@ -1208,8 +1239,10 @@ export async function sendMessage(
       attachment_name: options.attachmentName ?? null,
       attachment_mime_type: options.attachmentMimeType ?? null,
       is_forwarded: options.isForwarded ?? false,
+      shared_profile_id: options.sharedProfileId ?? null,
+      shared_ride_id: options.sharedRideId ?? null,
     })
-    .select("id, sender_id, body, created_at, reply_to_message_id, attachment_path, attachment_name, attachment_mime_type, is_forwarded")
+    .select("id, sender_id, body, created_at, reply_to_message_id, attachment_path, attachment_name, attachment_mime_type, is_forwarded, shared_profile_id, shared_ride_id")
     .single();
   if (error) throw error;
   const message: MessageData = {
@@ -1222,6 +1255,8 @@ export async function sendMessage(
     attachmentName: data.attachment_name,
     attachmentMimeType: data.attachment_mime_type,
     isForwarded: data.is_forwarded,
+    sharedProfileId: data.shared_profile_id,
+    sharedRideId: data.shared_ride_id,
     attachmentUrl: data.attachment_path
       && getAttachmentKind(data.attachment_mime_type, data.attachment_name, data.attachment_path) === "image"
       ? await (options.resolveImageUrl ?? getMessageImageUrl)(data.attachment_path)

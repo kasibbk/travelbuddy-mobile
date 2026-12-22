@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
-import { ArrowLeft, CalendarDays, Check, MessageCircle, Pencil, ShieldCheck, Users, X } from "lucide-react-native";
+import { ArrowLeft, CalendarDays, Check, MessageCircle, Pencil, ShieldCheck, UserMinus, UserPlus, Users, X } from "lucide-react-native";
 import { ActivityIndicator, Image, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { AppText as Text } from "../../components/app-text";
 import { useAuth } from "../../components/auth-provider";
@@ -9,6 +9,8 @@ import { Avatar } from "../../components/avatar";
 import { EmptyState } from "../../components/empty-state";
 import { ImagePreviewModal } from "../../components/image-preview-modal";
 import { CreateRideModal } from "../../components/create-ride-modal";
+import { AssignRideAdminModal } from "../../components/assign-ride-admin-modal";
+import { InviteRideUsersModal } from "../../components/invite-ride-users-modal";
 import { UnifiedMapView } from "../../components/UnifiedMapView";
 import { PageScrollLockContext } from "../../components/page-shell";
 import { colors } from "../../components/theme";
@@ -33,7 +35,10 @@ import {
   loadRideRequests,
   loadUserRideRequests,
   requestRide,
+  removeRideAdmin,
+  removeRideMember,
   reviewRideRequest,
+  RideAdminData,
   RideCardData,
   RideParticipantData,
   RideRequestData,
@@ -52,6 +57,7 @@ export default function RideDetailsScreen() {
   const { ready, userId } = useAuth();
   const [ride, setRide] = useState<RideCardData | null>(null);
   const [participants, setParticipants] = useState<RideParticipantData[]>([]);
+  const [admins, setAdmins] = useState<RideAdminData[]>([]);
   const [requests, setRequests] = useState<AdminRequestData[]>([]);
   const [friendships, setFriendships] = useState<FriendData[]>([]);
   const [requestState, setRequestState] = useState<RideRequestData | null>(null);
@@ -71,6 +77,9 @@ export default function RideDetailsScreen() {
   const [startDialog, setStartDialog] = useState(false);
   const [endDialog, setEndDialog] = useState(false);
   const [editDialog, setEditDialog] = useState(false);
+  const [assignAdminDialog, setAssignAdminDialog] = useState(false);
+  const [inviteUsersDialog, setInviteUsersDialog] = useState(false);
+  const [removeTarget, setRemoveTarget] = useState<{ id: string; name: string; role: "admin" | "member" } | null>(null);
   const [routePreview, setRoutePreview] = useState<RideRoutePreview | null>(null);
   const [bannerPreviewOpen, setBannerPreviewOpen] = useState(false);
   const [now, setNow] = useState(() => Date.now());
@@ -88,9 +97,9 @@ export default function RideDetailsScreen() {
     async function load() {
       try {
         const [rideRow, ownRequests, adminRows, allFriendships, conversations] = await Promise.all([
-          loadRideDetails(id, viewerId),
-          loadUserRideRequests(viewerId),
-          loadRideAdmins([id], viewerId),
+          loadRideDetails(id, viewerId, true),
+          loadUserRideRequests(viewerId, true),
+          loadRideAdmins([id], viewerId, true),
           loadFriendRequests(viewerId),
           loadConversations(viewerId),
         ]);
@@ -102,6 +111,7 @@ export default function RideDetailsScreen() {
         const approved = currentRequest?.status === "approved";
         const maySeeMembers = owned || admin || approved;
         setRide(rideRow);
+        setAdmins(adminRows[id] ?? []);
         setRequestState(currentRequest);
         setFriendships(allFriendships);
         setIsOwner(owned);
@@ -109,8 +119,8 @@ export default function RideDetailsScreen() {
         setCanSeeMembers(maySeeMembers);
         setDirectConversations(conversations.filter((item) => item.kind === "direct"));
         setConversation(conversations.find((item) => item.kind === "ride" && item.rideId === id) ?? null);
-        setRequests(owned || admin ? await loadRideRequests(id, viewerId) : []);
-        setParticipants(maySeeMembers ? await loadRideParticipants(id, viewerId) : []);
+        setRequests(owned || admin ? await loadRideRequests(id, viewerId, true) : []);
+        setParticipants(maySeeMembers ? await loadRideParticipants(id, viewerId, true) : []);
       } catch (cause) {
         if (active) setError(cause instanceof Error ? cause.message : "Could not load this ride.");
       } finally {
@@ -298,6 +308,32 @@ export default function RideDetailsScreen() {
     }
   }
 
+  async function confirmRemoveParticipant() {
+    if (!userId || !ride || !removeTarget || busy) return;
+    setBusy(true);
+    setError("");
+    const target = removeTarget;
+    try {
+      if (target.role === "admin") {
+        await removeRideAdmin(ride.id, target.id, userId);
+        setAdmins((current) => current.filter((admin) => admin.userId !== target.id));
+      } else {
+        await removeRideMember(ride.id, target.id, userId);
+      }
+      setRemoveTarget(null);
+      try {
+        setParticipants(await loadRideParticipants(ride.id, userId, true));
+      } catch (cause) {
+        setError(`Removed ${target.name}, but the rider list could not be refreshed: ${cause instanceof Error ? cause.message : "Refresh the page to see the latest list."}`);
+      }
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not remove this rider.");
+      setRemoveTarget(null);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function refreshDetails() {
     if (!userId || !id || Array.isArray(id) || refreshing) return;
     setRefreshing(true);
@@ -320,6 +356,7 @@ export default function RideDetailsScreen() {
         maySeeMembers ? loadRideParticipants(id, userId, true) : Promise.resolve([] as RideParticipantData[]),
       ]);
       setRide(rideRow);
+      setAdmins(adminRows[id] ?? []);
       setRequestState(currentRequest);
       setFriendships(allFriendships);
       setIsOwner(owned);
@@ -389,15 +426,21 @@ export default function RideDetailsScreen() {
           {(isOwner || isAdmin) && ride.status === "started" && <Pressable accessibilityRole="button" disabled={busy} onPress={() => setEndDialog(true)} style={[styles.dangerButton, busy && styles.actionBusy]}><Text style={styles.dangerText}>End ride</Text></Pressable>}
           {effectiveRideStatus === "open" && rideStartTime > now && isOwner && <Pressable accessibilityRole="button" onPress={() => setEditDialog(true)} style={[styles.secondaryButton, styles.editButton]}><Pencil color={colors.forest} size={14} /><Text style={styles.secondaryText}>Edit ride details</Text></Pressable>}
           {effectiveRideStatus === "open" && isOwner && <Pressable accessibilityRole="button" onPress={() => setCancelDialog(true)} style={styles.dangerButton}><X color={colors.danger} size={15} /><Text style={styles.dangerText}>Cancel ride for everyone</Text></Pressable>}
-          {effectiveRideStatus === "open" && !isOwner && !isAdmin && requestState?.status === "approved" && <Pressable accessibilityRole="button" disabled={busy} onPress={() => setLeaveDialog(true)} style={styles.secondaryButton}><Text style={styles.secondaryText}>Leave ride</Text></Pressable>}
+          {(effectiveRideStatus === "open" || effectiveRideStatus === "started") && !isOwner && !isAdmin && requestState?.status === "approved" && <Pressable accessibilityRole="button" disabled={busy} onPress={() => setLeaveDialog(true)} style={styles.secondaryButton}><Text style={styles.secondaryText}>Leave ride</Text></Pressable>}
           {effectiveRideStatus === "open" && !isOwner && !isAdmin && requestState?.status !== "approved" && (rideStartTime > now || requestState?.status === "pending") && <Pressable accessibilityRole="button" disabled={busy} onPress={handleRequest} style={styles.primaryButton}>{busy ? <ActivityIndicator color={colors.surface} /> : <Text style={styles.primaryText}>{requestState?.status === "pending" ? "Cancel request" : "Request a spot"}</Text>}</Pressable>}
           {conversation && <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: "/chat/[id]", params: { id: conversation.id } })} style={styles.chatButton}><MessageCircle color={colors.surface} size={15} /><Text style={styles.primaryText}>Go to ride chat</Text></Pressable>}
+          {effectiveRideStatus === "open" && isOwner && <Pressable accessibilityRole="button" disabled={busy} onPress={() => setAssignAdminDialog(true)} style={styles.secondaryButton}><ShieldCheck color={colors.forest} size={15} /><Text style={styles.secondaryText}>Add co-admins</Text></Pressable>}
+          {effectiveRideStatus === "open" && (isOwner || isAdmin) && <Pressable accessibilityRole="button" disabled={busy} onPress={() => setInviteUsersDialog(true)} style={styles.secondaryButton}><UserPlus color={colors.forest} size={15} /><Text style={styles.secondaryText}>Invite friends to ride</Text></Pressable>}
         </View> : tab === "Members" ? canSeeMembers ? participants.length ? <View style={styles.list}>{participants.map((person) => {
           const relationship = friendships.find((friend) => friend.otherUserId === person.userId);
           const isSelf = person.userId === userId;
           return <View key={person.userId} style={styles.personRow}>
             <Pressable accessibilityRole="button" accessibilityState={{ disabled: isSelf }} disabled={isSelf} onPress={() => router.push({ pathname: "/users/[id]", params: { id: person.userId } })} style={styles.personLink}><Avatar initials={person.displayName.split(/\s+/).map((part) => part[0]).join("").slice(0, 2).toUpperCase()} imageUrl={getImagePublicUrl("profile-images", person.avatarPath)} size={38} /><View style={styles.personCopy}><Text style={styles.personName}>{person.displayName}{isSelf ? " · You" : ""}</Text><Text style={styles.personRole}>{person.role}</Text></View></Pressable>
-            {!isSelf && relationship?.status === "accepted" ? <Pressable accessibilityRole="button" accessibilityLabel={`Chat with ${person.displayName}`} disabled={busy} onPress={() => openFriendChat(person.userId, person.displayName)} style={[styles.smallAction, busy && styles.actionBusy]}>{busy ? <ActivityIndicator size="small" color={colors.forest} /> : <><MessageCircle color={colors.forest} size={13} /><Text style={styles.smallActionText}>Chat</Text></>}</Pressable> : !isSelf && relationship?.status === "pending" ? <Text style={styles.friendState}>{relationship.direction === "outgoing" ? "Request sent" : "Respond in Friends"}</Text> : !isSelf ? <Pressable disabled={busy} onPress={() => addFriend(person.userId)} style={styles.smallAction}><Text style={styles.smallActionText}>Add friend</Text></Pressable> : null}
+            {!isSelf && person.role === "member" && (isOwner || isAdmin) && (ride.status === "open" || ride.status === "started")
+              ? <Pressable accessibilityRole="button" accessibilityLabel={`Remove ${person.displayName} from ride`} disabled={busy} onPress={() => setRemoveTarget({ id: person.userId, name: person.displayName, role: "member" })} style={[styles.smallAction, styles.removeAction, busy && styles.actionBusy]}><UserMinus color="#9B493C" size={13} /><Text style={[styles.smallActionText, styles.removeText]}>Remove</Text></Pressable>
+              : !isSelf && person.role === "admin" && isOwner && (ride.status === "open" || ride.status === "started")
+                ? <Pressable accessibilityRole="button" accessibilityLabel={`Remove ${person.displayName} as co-admin`} disabled={busy} onPress={() => setRemoveTarget({ id: person.userId, name: person.displayName, role: "admin" })} style={[styles.smallAction, styles.removeAction, busy && styles.actionBusy]}><UserMinus color="#9B493C" size={13} /><Text style={[styles.smallActionText, styles.removeText]}>Remove admin</Text></Pressable>
+                : !isSelf && relationship?.status === "accepted" ? <Pressable accessibilityRole="button" accessibilityLabel={`Chat with ${person.displayName}`} disabled={busy} onPress={() => openFriendChat(person.userId, person.displayName)} style={[styles.smallAction, busy && styles.actionBusy]}>{busy ? <ActivityIndicator size="small" color={colors.forest} /> : <><MessageCircle color={colors.forest} size={13} /><Text style={styles.smallActionText}>Chat</Text></>}</Pressable> : !isSelf && relationship?.status === "pending" ? <Text style={styles.friendState}>{relationship.direction === "outgoing" ? "Request sent" : "Respond in Friends"}</Text> : !isSelf ? <Pressable disabled={busy} onPress={() => addFriend(person.userId)} style={styles.smallAction}><Text style={styles.smallActionText}>Add friend</Text></Pressable> : null}
           </View>;
         })}</View> : <EmptyState icon={Users} title="No members yet" description="Ride owners and approved riders will appear here." /> : <EmptyState icon={ShieldCheck} title="Members are private" description="Request and get approved to see who’s riding." /> : requests.length ? <View style={styles.list}>{requests.map((request) => <View key={request.id} style={styles.personRow}><Avatar initials={request.riderName.split(/\s+/).map((part) => part[0]).join("").slice(0, 2).toUpperCase()} imageUrl={getImagePublicUrl("profile-images", request.avatarPath)} size={38} /><View style={styles.personCopy}><Text style={styles.personName}>{request.riderName}</Text><Text style={styles.personRole}>{request.message || "Requested a spot"}</Text></View><Pressable accessibilityLabel={`Approve ${request.riderName}`} disabled={busy} onPress={() => review(request, "approved")} style={styles.approveAction}>{busy ? <ActivityIndicator size="small" color={colors.forest} /> : <Check color={colors.forest} size={17} />}</Pressable><Pressable accessibilityLabel={`Decline ${request.riderName}`} disabled={busy} onPress={() => review(request, "declined")} style={styles.declineAction}><X color={colors.danger} size={16} /></Pressable></View>)}</View> : <EmptyState icon={ShieldCheck} title="No requests yet" description="Pending join requests will appear in this tab." />}
         </ScrollView>
@@ -406,6 +449,19 @@ export default function RideDetailsScreen() {
 
     {!!error && !!ride && <Text accessibilityRole="alert" style={styles.floatingError}>{error}</Text>}
     <CreateRideModal visible={editDialog} ride={ride ?? undefined} onClose={() => setEditDialog(false)} onOpen={() => setEditDialog(true)} onCreated={setRide} onUpdated={(updatedRide) => { setRide(updatedRide); setEditDialog(false); }} />
+    {ride && userId && <AssignRideAdminModal visible={assignAdminDialog} ride={ride} friends={friendships} admins={admins} assignedBy={userId} onClose={() => setAssignAdminDialog(false)} onAssigned={(friend) => {
+      setAdmins((current) => current.some((admin) => admin.userId === friend.otherUserId)
+        ? current
+        : [...current, { rideId: ride.id, userId: friend.otherUserId, name: friend.name, role: "admin" }]);
+      setParticipants((current) => {
+        const existing = current.find((person) => person.userId === friend.otherUserId);
+        return existing
+          ? current.map((person) => person.userId === friend.otherUserId ? { ...person, role: "admin" } : person)
+          : [...current, { userId: friend.otherUserId, displayName: friend.name, avatarPath: friend.avatarPath, role: "admin" }];
+      });
+    }} />}
+    {ride && userId && inviteUsersDialog && <InviteRideUsersModal ride={ride} userId={userId} friends={friendships} participants={participants} conversations={directConversations} onClose={() => setInviteUsersDialog(false)} />}
+    <ConfirmModal visible={!!removeTarget} title={removeTarget?.role === "admin" ? "Remove co-admin?" : "Remove rider?"} message={removeTarget?.role === "admin" ? `${removeTarget.name} will lose co-admin privileges and ride-chat access unless they are also an approved rider.` : `${removeTarget?.name ?? "This rider"} will be removed from the ride and its chat.`} confirmText={removeTarget?.role === "admin" ? "Remove co-admin" : "Remove rider"} cancelText="Cancel" busy={busy} onClose={() => { if (!busy) setRemoveTarget(null); }} onConfirm={() => void confirmRemoveParticipant()} />
     <ConfirmModal visible={cancelDialog} title="Cancel this ride?" message="The ride will be marked cancelled for everyone and move out of Active." confirmText="Cancel ride" busy={busy} onClose={() => setCancelDialog(false)} onConfirm={confirmCancel} />
     <ConfirmModal visible={leaveDialog} title="Leave this ride?" message="You’ll be removed from the ride and its chat." confirmText="Leave ride" busy={busy} onClose={() => setLeaveDialog(false)} onConfirm={confirmLeave} />
     <ConfirmModal visible={startDialog} title="Start this ride?" message="Starting the ride makes live locations from sharing ride members visible to the whole ride and closes pending join requests." confirmText="Start ride" tone="primary" busy={busy} onClose={() => setStartDialog(false)} onConfirm={confirmStart} />
@@ -413,8 +469,8 @@ export default function RideDetailsScreen() {
   </View>;
 }
 
-function ConfirmModal({ visible, title, message, confirmText, tone = "danger", busy, onClose, onConfirm }: { visible: boolean; title: string; message: string; confirmText: string; tone?: "primary" | "danger"; busy: boolean; onClose: () => void; onConfirm: () => void }) {
-  return <Modal transparent visible={visible} animationType="fade" onRequestClose={onClose}><View style={styles.modalBackdrop}><View style={styles.modalPanel}><Text style={styles.modalTitle}>{title}</Text><Text style={styles.modalMessage}>{message}</Text><View style={styles.modalActions}><Pressable disabled={busy} onPress={onClose} style={styles.modalCancel}><Text style={styles.modalCancelText}>Keep ride</Text></Pressable><Pressable disabled={busy} onPress={onConfirm} style={[styles.modalConfirm, tone === "primary" && styles.modalPrimary]}>{busy ? <ActivityIndicator color={colors.surface} /> : <Text style={styles.modalConfirmText}>{confirmText}</Text>}</Pressable></View></View></View></Modal>;
+function ConfirmModal({ visible, title, message, confirmText, cancelText = "Keep ride", tone = "danger", busy, onClose, onConfirm }: { visible: boolean; title: string; message: string; confirmText: string; cancelText?: string; tone?: "primary" | "danger"; busy: boolean; onClose: () => void; onConfirm: () => void }) {
+  return <Modal transparent visible={visible} animationType="fade" onRequestClose={onClose}><View style={styles.modalBackdrop}><View style={styles.modalPanel}><Text style={styles.modalTitle}>{title}</Text><Text style={styles.modalMessage}>{message}</Text><View style={styles.modalActions}><Pressable disabled={busy} onPress={onClose} style={styles.modalCancel}><Text style={styles.modalCancelText}>{cancelText}</Text></Pressable><Pressable disabled={busy} onPress={onConfirm} style={[styles.modalConfirm, tone === "primary" && styles.modalPrimary]}>{busy ? <ActivityIndicator color={colors.surface} /> : <Text style={styles.modalConfirmText}>{confirmText}</Text>}</Pressable></View></View></View></Modal>;
 }
 
 const styles = StyleSheet.create({
@@ -425,7 +481,8 @@ const styles = StyleSheet.create({
   tabs: { marginHorizontal: 16, marginBottom: 12, borderBottomWidth: 1, borderBottomColor: colors.line, flexDirection: "row", gap: 20 }, tab: { paddingBottom: 9 }, activeTab: { borderBottomWidth: 2, borderBottomColor: colors.forest }, tabText: { color: colors.muted, fontSize: 9, fontWeight: "600" }, activeTabText: { color: colors.forest, fontWeight: "800" },
   panel: { marginHorizontal: 16, padding: 15, borderWidth: 1, borderColor: colors.line, borderRadius: 18, backgroundColor: colors.surface }, sectionTitle: { color: colors.ink, fontSize: 12, fontWeight: "800" }, description: { marginTop: 8, color: colors.muted, fontSize: 9, lineHeight: 15 }, detailRow: { minHeight: 36, borderTopWidth: 1, borderTopColor: colors.line, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }, detailLabel: { color: colors.muted, fontSize: 9 }, detailValue: { color: colors.ink, fontSize: 9, fontWeight: "700" },
   routeMapTitle: { marginTop: 12, marginBottom: 8, color: colors.ink, fontSize: 10, fontWeight: "800" }, routeMap: { height: 210, borderRadius: 16 }, routeMapLoading: { height: 170, alignItems: "center", justifyContent: "center", gap: 8, borderRadius: 16, backgroundColor: colors.paleGreen }, routeMapLoadingText: { color: colors.muted, fontSize: 9 }, routeMapError: { padding: 12, color: colors.danger, fontSize: 9, lineHeight: 14, borderRadius: 16, backgroundColor: "#FBF1EB" },
-  list: { marginHorizontal: 16, paddingHorizontal: 12, borderWidth: 1, borderColor: colors.line, borderRadius: 18, backgroundColor: colors.surface }, personRow: { minHeight: 61, borderBottomWidth: 1, borderBottomColor: colors.line, flexDirection: "row", alignItems: "center", gap: 8 }, personLink: { flex: 1, flexDirection: "row", alignItems: "center", gap: 9 }, personCopy: { flex: 1, gap: 3 }, personName: { color: colors.ink, fontSize: 10, fontWeight: "700" }, personRole: { color: colors.muted, fontSize: 8 }, friendState: { color: colors.leaf, fontSize: 8, fontWeight: "700" }, smallAction: { minHeight: 29, paddingHorizontal: 8, borderRadius: 14, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 5, backgroundColor: colors.paleGreen }, smallActionText: { color: colors.forest, fontSize: 8, fontWeight: "700" }, actionBusy: { opacity: 0.65 }, approveAction: { width: 30, height: 30, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: colors.paleGreen }, declineAction: { width: 30, height: 30, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: "#FBF1EB" },
+  list: { marginHorizontal: 16, paddingHorizontal: 12, borderWidth: 1, borderColor: colors.line, borderRadius: 18, backgroundColor: colors.surface }, personRow: { minHeight: 61, borderBottomWidth: 1, borderBottomColor: colors.line, flexDirection: "row", alignItems: "center", gap: 8 }, personLink: { flex: 1, flexDirection: "row", alignItems: "center", gap: 9 }, personCopy: { flex: 1, gap: 3 }, personName: { color: colors.ink, fontSize: 10, fontWeight: "700" }, personRole: { color: colors.muted, fontSize: 8 }, friendState: { color: colors.leaf, fontSize: 8, fontWeight: "700" }, smallAction: { minHeight: 29, paddingHorizontal: 8, borderRadius: 14, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 5, backgroundColor: colors.paleGreen }, smallActionText: { color: colors.forest, fontSize: 8, fontWeight: "700" }, removeAction: { paddingHorizontal: 5 }, removeText: { color: colors.danger }, actionBusy: { opacity: 0.65 }, approveAction: { width: 30, height: 30, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: colors.paleGreen }, declineAction: { width: 30, height: 30, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: "#FBF1EB" },
   primaryButton: { minHeight: 40, marginTop: 12, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: colors.forest }, primaryText: { color: colors.surface, fontSize: 9, fontWeight: "700" }, chatButton: { minHeight: 40, marginTop: 9, borderRadius: 14, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, backgroundColor: colors.forest }, secondaryButton: { minHeight: 38, marginTop: 12, borderWidth: 1, borderColor: colors.line, borderRadius: 14, alignItems: "center", justifyContent: "center" }, editButton: { flexDirection: "row", gap: 7 }, secondaryText: { color: colors.forest, fontSize: 9, fontWeight: "700" }, dangerButton: { minHeight: 38, marginTop: 12, borderWidth: 1, borderColor: "#EBD6CF", borderRadius: 14, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, backgroundColor: "#FBF1EB" }, dangerText: { color: colors.danger, fontSize: 9, fontWeight: "700" }, error: { marginTop: 9, color: colors.danger, fontSize: 8 }, floatingError: { marginHorizontal: 16, marginBottom: 6, color: colors.danger, fontSize: 8 }, loader: { marginVertical: 26 },
   modalBackdrop: { flex: 1, padding: 20, justifyContent: "center", backgroundColor: "#13251F99" }, modalPanel: { padding: 17, borderRadius: 20, backgroundColor: colors.surface }, modalTitle: { color: colors.ink, fontFamily: "Georgia", fontSize: 20 }, modalMessage: { marginTop: 8, color: colors.muted, fontSize: 9, lineHeight: 14 }, modalActions: { marginTop: 16, flexDirection: "row", justifyContent: "flex-end", gap: 8 }, modalCancel: { minHeight: 36, paddingHorizontal: 12, borderWidth: 1, borderColor: colors.line, borderRadius: 14, justifyContent: "center" }, modalCancelText: { color: colors.ink, fontSize: 9 }, modalConfirm: { minWidth: 86, minHeight: 36, paddingHorizontal: 12, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: colors.danger }, modalPrimary: { backgroundColor: colors.forest }, modalConfirmText: { color: colors.surface, fontSize: 9, fontWeight: "700" },
+
 });
