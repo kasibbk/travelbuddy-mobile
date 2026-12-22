@@ -1,8 +1,13 @@
 import { useCallback, useMemo, useState } from "react";
-import { MessageCircle, Users } from "lucide-react-native";
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
-import { useFocusEffect, useRouter } from "expo-router";
+import { MessageCircle, Search, Users, X } from "lucide-react-native";
+import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
+import { AppText as Text, AppTextInput as TextInput } from "../../../components/app-text";
 import { AppHeader } from "../../../components/app-header";
+import { SegmentedControl } from "../../../components/segmented-control";
+import { SearchField } from "../../../components/ui";
+import { haptic } from "../../../lib/haptics";
+
+import { useFocusEffect, useRouter } from "expo-router";
 import { Avatar } from "../../../components/avatar";
 import { EmptyState } from "../../../components/empty-state";
 import { PageShell } from "../../../components/page-shell";
@@ -15,6 +20,7 @@ export default function MessagesScreen() {
   const router = useRouter();
   const { ready, userId } = useAuth();
   const [tab, setTab] = useState("All");
+  const [search, setSearch] = useState("");
   const [conversations, setConversations] = useState<ConversationData[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -48,21 +54,29 @@ export default function MessagesScreen() {
     }
   }
 
-  const visible = useMemo(() => conversations.filter((conversation) => tab === "All" || conversation.kind === "ride"), [conversations, tab]);
+  const visible = useMemo(() => conversations.filter((conversation) => {
+    const matchesTab = tab === "All" || (tab === "Ride chats" ? conversation.kind === "ride" : conversation.kind !== "ride");
+    const query = search.trim().toLocaleLowerCase();
+    return matchesTab && (!query || `${conversation.title} ${conversation.lastMessage} ${conversation.detail}`.toLocaleLowerCase().includes(query));
+  }), [conversations, search, tab]);
 
-  return <PageShell refreshing={refreshing} onRefresh={refreshConversations}><AppHeader eyebrow="MAKE THE PLAN, KEEP THE FRIEND" title="Messages" subtitle="Ride details, coffee stops, and the occasional “where are you?”" />
-    <View style={styles.tabs}>{["All", "Ride chats"].map((item) => <Pressable key={item} onPress={() => setTab(item)} style={[styles.tab, tab === item && styles.tabActive]}><Text style={[styles.tabText, tab === item && styles.tabTextActive]}>{item}</Text></Pressable>)}</View>
-    <View style={styles.inboxNote}><MessageCircle color={colors.leaf} size={15} /><Text style={styles.inboxNoteText}>Ride conversations are visible to approved riders and their admins.</Text></View>
+  return <PageShell refreshing={refreshing} onRefresh={refreshConversations} showFloatingActions showAppTopBar>
+    <AppHeader title="Messages" />
+    <SearchField value={search} onChangeText={setSearch} placeholder="Search messages" style={styles.searchField} />
+    <SegmentedControl style={styles.segments} value={tab} onChange={setTab} options={[{ key: "All", label: "All" }, { key: "Ride chats", label: "Ride chats" }, { key: "Direct", label: "Direct" }]} />
     {!!refreshError && <Text accessibilityRole="alert" style={styles.refreshError}>{refreshError}</Text>}
-    {loading ? <ActivityIndicator color={colors.leaf} style={styles.loader} /> : error ? <EmptyState icon={MessageCircle} title="Messages couldn’t load" description={error} /> : visible.length ? <View style={styles.conversationList}>{visible.map((conversation) => { const initials = conversation.title.split(/\s+/).map((part) => part[0]).join("").slice(0, 2).toUpperCase(); const updatedAt = conversation.updatedAt ? new Date(conversation.updatedAt) : null; const showSenderTitle = conversation.kind === "ride" || conversation.lastMessageSender === "You"; return <Pressable style={styles.conversation} key={conversation.id} onPress={() => router.push({ pathname: "/chat/[id]", params: { id: conversation.id } })}><View style={styles.avatarWrap}><Avatar initials={initials} imageUrl={conversation.kind === "direct" ? getImagePublicUrl("profile-images", conversation.avatarPath) : null} color={colors.leaf} size={42} />{conversation.kind === "ride" && <View style={styles.groupMark}><Users color={colors.surface} size={9} /></View>}</View><View style={styles.conversationContent}><View style={styles.conversationTop}><Text numberOfLines={1} ellipsizeMode="tail" style={styles.conversationName}>{conversation.title}</Text>{showSenderTitle && conversation.lastMessageSender && <Text numberOfLines={1} ellipsizeMode="tail" style={styles.senderTitle}>{conversation.lastMessageSender}</Text>}<Text numberOfLines={1} ellipsizeMode="tail" style={styles.preview}>{conversation.lastMessage ?? "No messages yet"}</Text></View></View><View style={styles.conversationActions}><View style={styles.messageTimestamp}>{updatedAt && <><Text style={styles.time}>{updatedAt.toLocaleDateString()}</Text><Text style={styles.time}>{updatedAt.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}</Text></>}</View>{conversation.lastMessageStatus && <Text style={styles.deliveryStatus}>{conversation.lastMessageStatus[0].toUpperCase() + conversation.lastMessageStatus.slice(1)}</Text>}{conversation.unreadCount > 0 && <View style={styles.unreadBadge}><Text style={styles.unreadBadgeText}>{conversation.unreadCount > 99 ? "99+" : conversation.unreadCount}</Text></View>}</View></Pressable>; })}</View> : <EmptyState icon={tab === "All" ? MessageCircle : Users} title={tab === "All" ? "No conversations yet" : "No ride chats yet"} description={tab === "All" ? "Ride chats and direct conversations available to your account will appear here." : "Ride chats appear once you’re approved for a ride or assigned as its admin."} />}
+    {loading ? <ActivityIndicator color={colors.leaf} style={styles.loader} /> : error ? <EmptyState icon={MessageCircle} title="Messages couldn’t load" description={error} /> : visible.length ? <View style={styles.conversationList}>{visible.map((conversation) => { const initials = conversation.title.split(/\s+/).map((part) => part[0]).join("").slice(0, 2).toUpperCase(); const updatedAt = conversation.updatedAt ? new Date(conversation.updatedAt) : null; const showSenderTitle = conversation.kind !== "direct" || conversation.lastMessageSender === "You"; return <Pressable style={styles.conversation} key={conversation.id} onPress={() => { haptic.light(); router.push({ pathname: "/chat/[id]", params: { id: conversation.id } }); }}><View style={styles.avatarWrap}><Avatar initials={initials} imageUrl={conversation.kind === "direct" ? getImagePublicUrl("profile-images", conversation.avatarPath) : null} color={colors.leaf} size={54} />{conversation.kind !== "direct" && <View style={styles.groupMark}><Users color={colors.forest} size={12} /></View>}</View><View style={styles.conversationContent}><View style={styles.conversationTop}><Text numberOfLines={1} ellipsizeMode="tail" style={styles.conversationName}>{conversation.title}</Text>{showSenderTitle && conversation.lastMessageSender && <Text numberOfLines={1} ellipsizeMode="tail" style={styles.senderTitle}>{conversation.lastMessageSender}</Text>}<Text numberOfLines={1} ellipsizeMode="tail" style={styles.preview}>{conversation.lastMessage ?? "No messages yet"}</Text></View></View><View style={styles.conversationActions}><View style={styles.messageTimestamp}>{updatedAt && <><Text style={styles.time}>{updatedAt.toLocaleDateString()}</Text><Text style={styles.time}>{updatedAt.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}</Text></>}</View>{conversation.lastMessageStatus && <Text style={styles.deliveryStatus}>{conversation.lastMessageStatus[0].toUpperCase() + conversation.lastMessageStatus.slice(1)}</Text>}{conversation.unreadCount > 0 && <View style={styles.unreadBadge}><Text style={styles.unreadBadgeText}>{conversation.unreadCount > 99 ? "99+" : conversation.unreadCount}</Text></View>}</View></Pressable>; })}</View> : <EmptyState icon={tab === "All" ? MessageCircle : Users} title={search ? "No matching chats" : tab === "All" ? "No conversations yet" : "No ride chats yet"} description={search ? "Try another name or message." : tab === "All" ? "Ride chats and direct conversations available to your account will appear here." : "Ride chats appear once you’re approved for a ride or assigned as its admin."} />}
   </PageShell>;
 }
 
 const styles = StyleSheet.create({
+  searchBar: { minHeight: 44, marginHorizontal: 16, marginTop: 10, marginBottom: 13, paddingHorizontal: 12, borderWidth: 1, borderColor: colors.line, borderRadius: 20, backgroundColor: colors.surface, flexDirection: "row", alignItems: "center", gap: 9 },
+  searchInput: { flex: 1, minWidth: 0, paddingVertical: 8, color: colors.ink, fontSize: 11 },
+  segments: { marginBottom: 16 },
+  searchField: { marginBottom: 14 },
   tabs: { marginHorizontal: 20, marginBottom: 13, borderBottomWidth: 1, borderBottomColor: colors.line, flexDirection: "row", gap: 20 }, tab: { paddingBottom: 9 }, tabActive: { borderBottomWidth: 2, borderBottomColor: colors.forest }, tabText: { color: colors.muted, fontSize: 10, fontWeight: "600" }, tabTextActive: { color: colors.forest, fontWeight: "800" },
-  inboxNote: { marginHorizontal: 16, marginBottom: 13, paddingHorizontal: 11, paddingVertical: 10, borderRadius: 8, backgroundColor: "#E9EFE1", flexDirection: "row", alignItems: "center", gap: 7 }, inboxNoteText: { flex: 1, color: "#65796A", fontSize: 8 },
-  refreshError: { marginHorizontal: 20, marginBottom: 8, color: "#9B493C", fontSize: 8, lineHeight: 12 },
+  refreshError: { marginHorizontal: 20, marginBottom: 8, color: colors.danger, fontSize: 8, lineHeight: 12 },
   loader: { marginVertical: 24 },
-  conversationList: { marginHorizontal: 16, paddingHorizontal: 12, borderWidth: 1, borderColor: colors.line, borderRadius: 11, backgroundColor: colors.surface }, conversation: { minHeight: 75, borderBottomWidth: 1, borderBottomColor: "#EEF0E9", flexDirection: "row", alignItems: "center", gap: 10 }, avatarWrap: { position: "relative" }, groupMark: { position: "absolute", right: -3, bottom: -2, width: 18, height: 18, borderRadius: 9, alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: colors.surface, backgroundColor: colors.forest }, unreadBadge: { minWidth: 20, height: 20, paddingHorizontal: 5, borderRadius: 10, alignItems: "center", justifyContent: "center", backgroundColor: colors.orange }, unreadBadgeText: { color: colors.surface, fontSize: 8, fontWeight: "800" },
-  conversationContent: { flex: 1, minWidth: 0, gap: 4 }, conversationTop: { gap: 4 }, conversationName: { color: colors.ink, fontSize: 10, fontWeight: "700" }, messageTimestamp: { alignItems: "flex-end", gap: 2 }, time: { color: colors.subtle, fontSize: 7, fontWeight: "700" }, senderTitle: { color: colors.forest, fontSize: 8, fontWeight: "800" }, preview: { color: colors.muted, fontSize: 8 }, conversationActions: { alignItems: "flex-end", justifyContent: "center", gap: 5 }, deliveryStatus: { color: colors.subtle, fontSize: 7, fontWeight: "700" },
+  conversationList: { marginHorizontal: 16, paddingHorizontal: 16, borderRadius: 24, backgroundColor: colors.surface }, conversation: { minHeight: 88, paddingVertical: 12, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line, flexDirection: "row", alignItems: "center", gap: 14 }, avatarWrap: { position: "relative" }, groupMark: { position: "absolute", right: -4, bottom: -3, width: 24, height: 24, borderRadius: 20, alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: colors.surface, backgroundColor: colors.paleGreen }, unreadBadge: { minWidth: 26, height: 26, paddingHorizontal: 7, borderRadius: 13, alignItems: "center", justifyContent: "center", backgroundColor: colors.forest }, unreadBadgeText: { color: colors.surface, fontSize: 9, fontWeight: "800" },
+  conversationContent: { flex: 1, minWidth: 0, gap: 4 }, conversationTop: { gap: 4 }, conversationName: { color: colors.ink, fontSize: 13, fontWeight: "700" }, messageTimestamp: { alignItems: "flex-end", gap: 2 }, time: { color: colors.muted, fontSize: 9, fontWeight: "500" }, senderTitle: { color: colors.muted, fontSize: 10, fontWeight: "500" }, preview: { color: colors.ink, fontSize: 10 }, conversationActions: { alignItems: "flex-end", justifyContent: "center", gap: 5 }, deliveryStatus: { color: colors.subtle, fontSize: 8, fontWeight: "600" },
 });

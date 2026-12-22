@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "expo-router";
 import * as ImagePicker from "expo-image-picker";
-import { ActivityIndicator, Image, Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Image, Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { AppText as Text, AppTextInput as TextInput } from "./app-text";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { CalendarDays, ImagePlus, MapPin, ShieldCheck, X } from "lucide-react-native";
+import { CalendarDays, Check, ImagePlus, MapPin, ShieldCheck, Users, X } from "lucide-react-native";
 import { DateTimeField } from "./date-time-field";
 import { useAuth } from "./auth-provider";
-import { createRide, getImagePublicUrl, ImageUploadAsset, RideCardData, updateRideDetails, uploadRideBannerImage } from "../lib/app-data";
+import { createRide, FriendData, getImagePublicUrl, ImageUploadAsset, loadFriendRequests, RideCardData, updateRideDetails, uploadRideBannerImage } from "../lib/app-data";
+import { Avatar } from "./avatar";
 import { beginRideLocationSelection } from "../services/location/picker";
 import type { AppCoords } from "../services/location/types";
 import { colors } from "./theme";
@@ -39,6 +41,11 @@ export function CreateRideModal({ visible, onClose, onOpen, onCreated, ride: rid
   const [bannerAsset, setBannerAsset] = useState<ImageUploadAsset | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
+  const [adminPickerOpen, setAdminPickerOpen] = useState(false);
+  const [friendsLoading, setFriendsLoading] = useState(false);
+  const [friends, setFriends] = useState<FriendData[]>([]);
+  const [selectedAdminIds, setSelectedAdminIds] = useState<string[]>([]);
+  const [adminPickerError, setAdminPickerError] = useState("");
   const formRef = useRef<ScrollView>(null);
   const focusedFieldY = useRef<number | null>(null);
   const keyboardVisible = useRef(false);
@@ -113,6 +120,7 @@ export function CreateRideModal({ visible, onClose, onOpen, onCreated, ride: rid
       setDestinationCoords(undefined);
       setStartsAt(null);
       setCapacity("6");
+      setSelectedAdminIds([]);
     }
     setBannerAsset(null);
     setError("");
@@ -138,6 +146,33 @@ export function CreateRideModal({ visible, onClose, onOpen, onCreated, ride: rid
     }
   }
 
+  async function openAdminPicker() {
+    if (!userId || submitting) return;
+    setAdminPickerOpen(true);
+    setFriendsLoading(true);
+    setAdminPickerError("");
+    try {
+      setFriends((await loadFriendRequests(userId, true)).filter((friend) => friend.status === "accepted"));
+    } catch (cause) {
+      setAdminPickerError(getErrorMessage(cause, "Could not load accepted friends."));
+    } finally {
+      setFriendsLoading(false);
+    }
+  }
+
+  function toggleAdmin(friendId: string) {
+    if (selectedAdminIds.includes(friendId)) {
+      setSelectedAdminIds(selectedAdminIds.filter((id) => id !== friendId));
+      return;
+    }
+    if (selectedAdminIds.length >= 20) {
+      setAdminPickerError("Choose no more than 20 co-admins.");
+      return;
+    }
+    setAdminPickerError("");
+    setSelectedAdminIds([...selectedAdminIds, friendId]);
+  }
+
   async function submitRide() {
     setError("");
     if (!userId) { setError("Sign in before creating a ride."); return; }
@@ -146,6 +181,7 @@ export function CreateRideModal({ visible, onClose, onOpen, onCreated, ride: rid
     if (description.trim().length > 2000) { setError("Description must be 2,000 characters or fewer."); return; }
     const capacityNumber = Number(capacity);
     if (!Number.isInteger(capacityNumber) || capacityNumber < 2 || capacityNumber > 100) { setError("Rider limit must be a whole number from 2 to 100."); return; }
+    if (!rideToEdit && selectedAdminIds.length + 1 > capacityNumber) { setError("The rider limit must include you and all selected co-admins."); return; }
 
     if (!startsAt || Number.isNaN(startsAt.getTime())) {
       setError("Choose a date and meet-up time.");
@@ -181,6 +217,7 @@ export function CreateRideModal({ visible, onClose, onOpen, onCreated, ride: rid
           bannerImagePath,
           startCoords,
           destinationCoords,
+          adminUserIds: selectedAdminIds,
         });
       if (rideToEdit) onUpdated?.(ride);
       else onCreated(ride);
@@ -216,12 +253,34 @@ export function CreateRideModal({ visible, onClose, onOpen, onCreated, ride: rid
             <View style={styles.sectionLabel}><CalendarDays color={colors.leaf} size={14} /><Text style={styles.sectionText}>WHEN & WHO</Text></View>
             <View style={styles.split}><DateTimeField label="Date" mode="date" value={startsAt} onChange={setStartsAt} /><DateTimeField label="Meet-up time" mode="time" value={startsAt} onChange={setStartsAt} /></View>
             <Field label="Rider limit" value={capacity} onChangeText={(value) => setCapacity(value.replace(/\D/g, "").slice(0, 3))} onFocus={focusField} keyboardType="number-pad" maxLength={3} />
-            {!rideToEdit && <View style={styles.adminBox}><ShieldCheck color={colors.leaf} size={18} /><View style={styles.adminCopy}><Text style={styles.adminTitle}>Ride admin</Text><Text style={styles.adminText}>You’ll be assigned as the ride owner.</Text></View></View>}
+            {!rideToEdit && <>
+              <View style={styles.adminBox}><ShieldCheck color={colors.leaf} size={18} /><View style={styles.adminCopy}><Text style={styles.adminTitle}>Ride admin</Text><Text style={styles.adminText}>You’ll be assigned as the ride owner.</Text></View></View>
+              <Pressable accessibilityRole="button" disabled={submitting} onPress={() => void openAdminPicker()} style={styles.adminPickerButton}><Users color={colors.forest} size={15} /><Text style={styles.adminPickerText}>Choose co-admins{selectedAdminIds.length ? ` · ${selectedAdminIds.length} selected` : ""}</Text></Pressable>
+            </>}
             {!!error && <Text accessibilityRole="alert" style={styles.errorText}>{error}</Text>}
             <Pressable accessibilityRole="button" accessibilityState={{ disabled: submitting }} disabled={submitting} style={[styles.primaryButton, submitting && styles.submittingButton]} onPress={submitRide}>{submitting ? <ActivityIndicator color={colors.surface} /> : <Text style={styles.primaryText}>{rideToEdit ? "Save changes" : "Create ride"}</Text>}</Pressable>
           </ScrollView>
         </View>
       </KeyboardAvoidingView>
+      {adminPickerOpen && <View style={styles.adminPickerBackdrop}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Close co-admin picker" onPress={() => setAdminPickerOpen(false)} style={StyleSheet.absoluteFill} />
+        <View style={styles.adminPickerPanel}>
+          <View style={styles.adminPickerHeader}><Text style={styles.adminPickerTitle}>Choose co-admins</Text><Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={() => setAdminPickerOpen(false)}><X color={colors.muted} size={19} /></Pressable></View>
+          <Text style={styles.adminPickerHint}>Only accepted friends can be assigned as co-admins.</Text>
+          {friendsLoading ? <ActivityIndicator color={colors.leaf} /> : adminPickerError ? <Text accessibilityRole="alert" style={styles.adminPickerError}>{adminPickerError}</Text> : friends.length ? <ScrollView>
+            {friends.map((friend) => {
+              const selected = selectedAdminIds.includes(friend.otherUserId);
+              const initials = friend.name.split(/\s+/).map((part) => part[0]).join("").slice(0, 2).toUpperCase();
+              return <Pressable key={friend.otherUserId} accessibilityRole="checkbox" accessibilityState={{ checked: selected }} onPress={() => toggleAdmin(friend.otherUserId)} style={styles.adminFriendRow}>
+                <Avatar initials={initials} imageUrl={getImagePublicUrl("profile-images", friend.avatarPath)} size={34} />
+                <Text numberOfLines={1} style={styles.adminFriendName}>{friend.name}</Text>
+                <View style={[styles.adminCheck, selected && styles.adminCheckSelected]}>{selected && <Check color={colors.surface} size={13} />}</View>
+              </Pressable>;
+            })}
+          </ScrollView> : <Text style={styles.adminPickerHint}>No accepted friends to assign.</Text>}
+          <Pressable accessibilityRole="button" onPress={() => setAdminPickerOpen(false)} style={styles.adminDone}><Text style={styles.adminDoneText}>Done</Text></Pressable>
+        </View>
+      </View>}
     </Modal>
   );
 }
@@ -244,34 +303,47 @@ function LocationField({ label, value, placeholder, disabled, onPress }: { label
 const styles = StyleSheet.create({
   backdrop: { flex: 1, justifyContent: "flex-end", backgroundColor: "#13251FD9" },
   sheet: { maxHeight: "93%", paddingHorizontal: 19, paddingTop: 9, paddingBottom: Platform.OS === "ios" ? 26 : 16, borderTopLeftRadius: 22, borderTopRightRadius: 22, backgroundColor: colors.paper },
-  sheetHandle: { width: 37, height: 4, alignSelf: "center", marginBottom: 14, borderRadius: 4, backgroundColor: "#D2D9CE" },
+  sheetHandle: { width: 37, height: 4, alignSelf: "center", marginBottom: 14, borderRadius: 4, backgroundColor: colors.line },
   sheetHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingBottom: 13, borderBottomWidth: 1, borderBottomColor: colors.line },
   eyebrow: { color: colors.muted, fontSize: 8, fontWeight: "800", letterSpacing: 1 },
   heading: { marginTop: 4, color: colors.ink, fontFamily: "Georgia", fontSize: 25, fontWeight: "500" },
-  closeButton: { width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center", backgroundColor: "#EBEEE7" },
+  closeButton: { width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center", backgroundColor: colors.track },
   form: { gap: 12, paddingTop: 15, paddingBottom: 5 },
   sectionLabel: { marginTop: 3, flexDirection: "row", alignItems: "center", gap: 7 },
   sectionText: { color: colors.muted, fontSize: 9, fontWeight: "800", letterSpacing: 0.9 },
   field: { gap: 6 },
-  label: { color: "#66796D", fontSize: 9, fontWeight: "700" },
-  input: { minHeight: 43, paddingHorizontal: 12, borderWidth: 1, borderColor: colors.line, borderRadius: 8, backgroundColor: colors.surface, color: colors.ink, fontSize: 12 },
-  locationButton: { minHeight: 43, flexDirection: "row", alignItems: "center", gap: 9, paddingHorizontal: 12, paddingVertical: 9, borderWidth: 1, borderColor: colors.line, borderRadius: 8, backgroundColor: colors.surface },
+  label: { color: colors.muted, fontSize: 9, fontWeight: "700" },
+  input: { minHeight: 43, paddingHorizontal: 12, borderWidth: 1, borderColor: colors.line, borderRadius: 14, backgroundColor: colors.surface, color: colors.ink, fontSize: 12 },
+  locationButton: { minHeight: 43, flexDirection: "row", alignItems: "center", gap: 9, paddingHorizontal: 12, paddingVertical: 9, borderWidth: 1, borderColor: colors.line, borderRadius: 14, backgroundColor: colors.surface },
   locationText: { flex: 1, color: colors.ink, fontSize: 11, lineHeight: 15 },
   locationPlaceholder: { color: colors.subtle },
-  bannerPicker: { minHeight: 125, overflow: "hidden", borderWidth: 1, borderColor: colors.line, borderRadius: 9, backgroundColor: "#E6ECDF" },
+  bannerPicker: { minHeight: 125, overflow: "hidden", borderWidth: 1, borderColor: colors.line, borderRadius: 16, backgroundColor: colors.paleGreen },
   bannerPreview: { width: "100%", height: 145, resizeMode: "cover" },
   bannerPlaceholder: { minHeight: 125, alignItems: "center", justifyContent: "center", gap: 7 },
   bannerPlaceholderText: { color: colors.muted, fontSize: 9, fontWeight: "700" },
-  bannerLabel: { position: "absolute", right: 8, bottom: 8, flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 9, paddingVertical: 6, borderRadius: 7, backgroundColor: "#13251FD9" },
+  bannerLabel: { position: "absolute", right: 8, bottom: 8, flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 9, paddingVertical: 6, borderRadius: 14, backgroundColor: "#13251FD9" },
   bannerLabelText: { color: colors.surface, fontSize: 8, fontWeight: "700" },
   split: { flexDirection: "row", gap: 10 },
   half: { flex: 1 },
-  adminBox: { flexDirection: "row", alignItems: "center", gap: 10, padding: 12, borderRadius: 9, backgroundColor: colors.paleGreen },
+  adminBox: { flexDirection: "row", alignItems: "center", gap: 10, padding: 12, borderRadius: 16, backgroundColor: colors.paleGreen },
   adminCopy: { flex: 1, gap: 3 },
   adminTitle: { color: colors.ink, fontSize: 10, fontWeight: "700" },
-  adminText: { color: colors.muted, fontSize: 8 },
-  errorText: { color: "#9B493C", fontSize: 9, lineHeight: 14 },
-  primaryButton: { minHeight: 45, marginTop: 3, borderRadius: 9, alignItems: "center", justifyContent: "center", backgroundColor: colors.forest },
+  adminPickerButton: { minHeight: 43, paddingHorizontal: 12, borderWidth: 1, borderColor: colors.line, borderRadius: 14, flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: colors.surface },
+  adminPickerText: { color: colors.forest, fontSize: 9, fontWeight: "700" },
+  adminPickerBackdrop: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, justifyContent: "center", paddingHorizontal: 22, backgroundColor: "#13251FD9" },
+  adminPickerPanel: { maxHeight: "70%", padding: 16, borderRadius: 20, backgroundColor: colors.paper },
+  adminPickerHeader: { marginBottom: 8, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  adminPickerTitle: { color: colors.ink, fontFamily: "Georgia", fontSize: 18 },
+  adminPickerHint: { marginBottom: 9, color: colors.muted, fontSize: 9 },
+  adminPickerError: { marginVertical: 8, color: colors.danger, fontSize: 9 },
+  adminFriendRow: { minHeight: 49, borderTopWidth: 1, borderTopColor: colors.line, flexDirection: "row", alignItems: "center", gap: 9 },
+  adminFriendName: { flex: 1, color: colors.ink, fontSize: 10, fontWeight: "700" },
+  adminCheck: { width: 21, height: 21, borderWidth: 1, borderColor: colors.line, borderRadius: 6, alignItems: "center", justifyContent: "center" },
+  adminCheckSelected: { borderColor: colors.forest, backgroundColor: colors.forest },
+  adminDone: { minHeight: 40, marginTop: 10, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: colors.forest },
+  adminDoneText: { color: colors.surface, fontSize: 10, fontWeight: "700" },
+  errorText: { color: colors.danger, fontSize: 9, lineHeight: 14 },
+  primaryButton: { minHeight: 45, marginTop: 3, borderRadius: 16, alignItems: "center", justifyContent: "center", backgroundColor: colors.forest },
   submittingButton: { opacity: 0.7 },
   primaryText: { color: colors.surface, fontSize: 11, fontWeight: "700" },
 });

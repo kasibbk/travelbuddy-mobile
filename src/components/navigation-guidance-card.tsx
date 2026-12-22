@@ -1,5 +1,6 @@
 import { Navigation } from "lucide-react-native";
-import { StyleProp, StyleSheet, Text, View, ViewStyle } from "react-native";
+import { StyleProp, StyleSheet, View, ViewStyle } from "react-native";
+import { AppText as Text } from "./app-text";
 import { colors } from "./theme";
 import { formatManeuverDistance, type NavigationGuidance } from "../services/location/navigation-guidance";
 
@@ -23,7 +24,7 @@ export function NavigationGuidanceCard({ guidance, style }: NavigationGuidanceCa
 
 const styles = StyleSheet.create({
   card: { minHeight: 66, padding: 10, flexDirection: "row", alignItems: "center", gap: 9, borderWidth: 1, borderColor: colors.line, borderRadius: 13, backgroundColor: colors.surface, shadowColor: "#000000", shadowOpacity: 0.14, shadowRadius: 8, elevation: 4 },
-  icon: { width: 36, height: 36, alignItems: "center", justifyContent: "center", borderRadius: 10, backgroundColor: colors.paleGreen },
+  icon: { width: 36, height: 36, alignItems: "center", justifyContent: "center", borderRadius: 18, backgroundColor: colors.paleGreen },
   copy: { flex: 1, minWidth: 0, gap: 3 },
   eyebrow: { color: colors.muted, fontSize: 7, fontWeight: "800", letterSpacing: 0.7 },
   instruction: { color: colors.ink, fontSize: 10, fontWeight: "800", lineHeight: 14 },

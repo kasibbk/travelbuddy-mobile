@@ -1,8 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useFocusEffect, useRouter } from "expo-router";
 import { CalendarDays, Check, ShieldCheck, UserPlus, X } from "lucide-react-native";
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
+import { AppText as Text } from "../../../components/app-text";
 import { AppHeader } from "../../../components/app-header";
+import { SegmentedControl } from "../../../components/segmented-control";
+import type { ChipTone } from "../../../components/ui";
+
 import { Avatar } from "../../../components/avatar";
 import { AssignRideAdminModal } from "../../../components/assign-ride-admin-modal";
 import { EmptyState } from "../../../components/empty-state";
@@ -127,20 +131,19 @@ export default function MyRidesScreen() {
     }
   }
 
-  return <PageShell refreshing={refreshing} onRefresh={refreshData}>
-    <AppHeader eyebrow="YOUR ROUTES, YOUR CREW" title="My rides" subtitle="Everything you’re planning or taking the lead on." />
+  return <PageShell refreshing={refreshing} onRefresh={refreshData} showFloatingActions showAppTopBar onRideCreated={(ride) => setRides((current) => [ride, ...current.filter((item) => item.id !== ride.id)].sort((left, right) => left.startsAt.localeCompare(right.startsAt)))}>
+    <AppHeader title="My rides" />
     <View style={styles.stats}>
-      <Stat value={String(activeRides.length).padStart(2, "0")} label="ACTIVE" />
-      <View style={styles.statDivider} />
-      <Stat value={String(requests.length).padStart(2, "0")} label="TO REVIEW" />
-      <View style={styles.statDivider} />
-      <Stat value={String(past.length).padStart(2, "0")} label="ENDED" />
+      <Stat value={String(activeRides.length)} label="Active" onPress={() => setTab("Active")} />
+      <Stat value={String(requests.length)} label="To review" onPress={() => setTab("Requests")} />
+      <Stat value={String(past.length)} label="Ended" onPress={() => setTab("Past")} />
     </View>
-    <View style={styles.tabs}>
-      {["Active", "Requests", "Past", "Admins"].map((item) => <Pressable key={item} style={[styles.tab, tab === item && styles.activeTab]} onPress={() => setTab(item)}>
-        <Text style={[styles.tabText, tab === item && styles.activeTabText]}>{item}{item === "Requests" && requests.length ? ` · ${requests.length}` : ""}</Text>
-      </Pressable>)}
-    </View>
+    <SegmentedControl style={styles.segments} value={tab} onChange={setTab} options={[
+      { key: "Active", label: "Active" },
+      { key: "Requests", label: "Requests", count: requests.length },
+      { key: "Past", label: "Past" },
+      { key: "Admins", label: "Admin" },
+    ]} />
 
     {loading ? <ActivityIndicator color={colors.leaf} style={styles.loader} /> : error ? <EmptyState icon={ShieldCheck} title="Your rides couldn’t load" description={error} /> : tab === "Requests" ? requests.length ? <View style={styles.requestPanel}>
       <View style={styles.requestHeader}><View><Text style={styles.eyebrow}>YOU’RE THE RIDE ADMIN</Text><Text style={styles.panelTitle}>Join requests</Text></View><ShieldCheck color={colors.leaf} size={21} /></View>
@@ -158,7 +161,7 @@ export default function MyRidesScreen() {
             {isReviewing && reviewing.decision === "approved" ? <ActivityIndicator size="small" color={colors.forest} /> : <Check color={colors.forest} size={17} />}
           </Pressable>
           <Pressable accessibilityLabel={`Decline ${request.riderName}`} disabled={!!reviewing} onPress={() => reviewRequest(request, "declined")} style={[styles.decisionButton, styles.declineButton, !!reviewing && styles.decisionDisabled]}>
-            {isReviewing && reviewing.decision === "declined" ? <ActivityIndicator size="small" color="#9B684F" /> : <X color="#9B684F" size={16} />}
+            {isReviewing && reviewing.decision === "declined" ? <ActivityIndicator size="small" color={colors.danger} /> : <X color={colors.danger} size={16} />}
           </Pressable>
         </View>;
       })}
@@ -174,27 +177,38 @@ export default function MyRidesScreen() {
         </View>;
       })}
     </View> : <EmptyState icon={ShieldCheck} title="No rides to manage" description="Upcoming rides you created will appear here for co-admin assignment." /> : visibleRides.length ? <View style={styles.rideList}>
-      {visibleRides.map((ride) => <RideCard key={ride.id} ride={ride} onViewDetails={() => router.push({ pathname: "/rides/[id]", params: { id: ride.id } })} onViewMap={() => router.push({ pathname: "/rides/[id]/map", params: { id: ride.id } })} />)}
+      {visibleRides.map((ride) => <RideCard key={ride.id} variant="compact" chips={rideChips(ride, userId)} ride={ride} onViewDetails={() => router.push({ pathname: "/rides/[id]", params: { id: ride.id } })} onViewMap={() => router.push({ pathname: "/rides/[id]/map", params: { id: ride.id } })} />)}
     </View> : <EmptyState icon={CalendarDays} title={tab === "Past" ? "No past rides yet" : "No active rides yet"} description="Rides you create, administer, or are approved to join will appear here." />}
 
     <AssignRideAdminModal visible={!!selectedAdminRide} ride={selectedAdminRide} friends={friends} admins={selectedAdminRide ? rideAdmins[selectedAdminRide.id] ?? [] : []} assignedBy={userId ?? ""} onClose={() => setAdminRideId("")} onAssigned={(friend) => selectedAdminRide && addAssignedFriend(selectedAdminRide.id, friend)} />
   </PageShell>;
 }
 
-function Stat({ value, label }: { value: string; label: string }) {
-  return <View style={styles.stat}><Text style={styles.statValue}>{value}</Text><Text style={styles.statLabel}>{label}</Text></View>;
+function rideChips(ride: RideCardData, userId: string | null | undefined): { label: string; tone: ChipTone }[] {
+  const chips: { label: string; tone: ChipTone }[] = [];
+  if (ride.status === "started") chips.push({ label: "Live", tone: "live" });
+  else if (ride.status === "cancelled") chips.push({ label: "Cancelled", tone: "red" });
+  else if (ride.status === "completed" || ride.status === "expired") chips.push({ label: "Ended", tone: "grey" });
+  else chips.push({ label: "Confirmed", tone: "green" });
+  if (ride.creatorId === userId) chips.push({ label: "Host", tone: "grey" });
+  return chips;
+}
+
+function Stat({ value, label, onPress }: { value: string; label: string; onPress?: () => void }) {
+  return <Pressable accessibilityRole="button" accessibilityLabel={`${value} ${label}`} onPress={onPress} style={({ pressed }) => [styles.stat, pressed && { opacity: 0.7 }]}><Text style={styles.statValue}>{value}</Text><Text style={styles.statLabel}>{label}</Text></Pressable>;
 }
 
 const styles = StyleSheet.create({
-  stats: { marginHorizontal: 20, marginBottom: 17, paddingVertical: 14, borderRadius: 12, backgroundColor: colors.surface, flexDirection: "row", alignItems: "center", justifyContent: "space-around" },
-  stat: { alignItems: "center", gap: 3 }, statValue: { color: colors.ink, fontFamily: "Georgia", fontSize: 21 }, statLabel: { color: colors.muted, fontSize: 7, fontWeight: "800", letterSpacing: 0.7 }, statDivider: { width: 1, height: 28, backgroundColor: colors.line },
-  tabs: { marginHorizontal: 20, marginBottom: 14, padding: 3, borderRadius: 9, backgroundColor: "#EAEEE6", flexDirection: "row" },
-  tab: { flex: 1, minHeight: 34, borderRadius: 7, alignItems: "center", justifyContent: "center" }, activeTab: { backgroundColor: colors.surface }, tabText: { color: colors.muted, fontSize: 8, fontWeight: "600" }, activeTabText: { color: colors.forest, fontWeight: "800" },
-  rideList: { gap: 12, paddingHorizontal: 16 },
-  requestPanel: { marginHorizontal: 16, padding: 15, borderWidth: 1, borderColor: colors.line, borderRadius: 12, backgroundColor: colors.surface },
+  stats: { marginHorizontal: 16, marginBottom: 16, flexDirection: "row", gap: 10 },
+  stat: { flex: 1, minHeight: 92, paddingVertical: 14, alignItems: "center", justifyContent: "center", gap: 2, borderRadius: 18, backgroundColor: colors.track }, statValue: { color: colors.ink, fontSize: 30, fontWeight: "800", fontVariant: ["tabular-nums"] }, statLabel: { color: colors.muted, fontSize: 10, fontWeight: "500" },
+  segments: { marginBottom: 16 },
+  tabs: { marginHorizontal: 20, marginBottom: 14, padding: 3, borderRadius: 16, backgroundColor: colors.track, flexDirection: "row" },
+  tab: { flex: 1, minHeight: 34, borderRadius: 14, alignItems: "center", justifyContent: "center" }, activeTab: { backgroundColor: colors.surface }, tabText: { color: colors.muted, fontSize: 8, fontWeight: "600" }, activeTabText: { color: colors.forest, fontWeight: "800" },
+  rideList: { gap: 18, paddingHorizontal: 16 },
+  requestPanel: { marginHorizontal: 16, padding: 15, borderWidth: 1, borderColor: colors.line, borderRadius: 20, backgroundColor: colors.surface },
   requestHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" }, eyebrow: { color: colors.muted, fontSize: 8, fontWeight: "800", letterSpacing: 0.8 }, panelTitle: { marginTop: 4, color: colors.ink, fontFamily: "Georgia", fontSize: 21 }, helper: { marginTop: 8, marginBottom: 11, color: colors.muted, fontSize: 9, lineHeight: 14 },
-  requestRow: { minHeight: 57, borderTopWidth: 1, borderTopColor: colors.line, flexDirection: "row", alignItems: "center", gap: 8 }, requestInfo: { flex: 1, gap: 3 }, requestName: { color: colors.ink, fontSize: 10, fontWeight: "700" }, requestMessage: { color: colors.muted, fontSize: 7 }, requestError: { color: "#9B493C", fontSize: 7 },
-  decisionButton: { width: 32, height: 32, borderRadius: 8, alignItems: "center", justifyContent: "center" }, approveButton: { backgroundColor: "#EAF0DF" }, declineButton: { backgroundColor: "#FBF1EB" }, decisionDisabled: { opacity: 0.55 },
-  adminList: { gap: 10, paddingHorizontal: 16 }, adminRide: { padding: 13, borderWidth: 1, borderColor: colors.line, borderRadius: 10, backgroundColor: colors.surface }, adminRideHeader: { flexDirection: "row", alignItems: "center", gap: 8 }, adminRideCopy: { flex: 1, gap: 4 }, adminRideTitle: { color: colors.ink, fontSize: 11, fontWeight: "700" }, adminRideRoute: { color: colors.muted, fontSize: 8 }, adminRideMetrics: { marginTop: 8, color: colors.forest, fontSize: 8, fontWeight: "700" }, adminNames: { marginTop: 10, color: colors.muted, fontSize: 8, lineHeight: 13 }, assignButton: { minHeight: 35, marginTop: 10, borderRadius: 8, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 6, backgroundColor: colors.forest }, assignButtonText: { color: colors.surface, fontSize: 9, fontWeight: "700" },
+  requestRow: { minHeight: 57, borderTopWidth: 1, borderTopColor: colors.line, flexDirection: "row", alignItems: "center", gap: 8 }, requestInfo: { flex: 1, gap: 3 }, requestName: { color: colors.ink, fontSize: 10, fontWeight: "700" }, requestMessage: { color: colors.muted, fontSize: 7 }, requestError: { color: colors.danger, fontSize: 7 },
+  decisionButton: { width: 32, height: 32, borderRadius: 14, alignItems: "center", justifyContent: "center" }, approveButton: { backgroundColor: colors.paleGreen }, declineButton: { backgroundColor: "#FBF1EB" }, decisionDisabled: { opacity: 0.55 },
+  adminList: { gap: 10, paddingHorizontal: 16 }, adminRide: { padding: 13, borderWidth: 1, borderColor: colors.line, borderRadius: 18, backgroundColor: colors.surface }, adminRideHeader: { flexDirection: "row", alignItems: "center", gap: 8 }, adminRideCopy: { flex: 1, gap: 4 }, adminRideTitle: { color: colors.ink, fontSize: 11, fontWeight: "700" }, adminRideRoute: { color: colors.muted, fontSize: 8 }, adminRideMetrics: { marginTop: 8, color: colors.forest, fontSize: 8, fontWeight: "700" }, adminNames: { marginTop: 10, color: colors.muted, fontSize: 8, lineHeight: 13 }, assignButton: { minHeight: 35, marginTop: 10, borderRadius: 14, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 6, backgroundColor: colors.forest }, assignButtonText: { color: colors.surface, fontSize: 9, fontWeight: "700" },
   loader: { marginVertical: 26 },
 });
