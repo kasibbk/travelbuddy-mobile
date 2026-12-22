@@ -172,6 +172,7 @@ export type MessageData = {
   isForwarded: boolean;
   sharedProfileId?: string | null;
   sharedRideId?: string | null;
+  sharedBlogPostId?: string | null;
   attachmentUrl?: string | null;
   deliveryStatus?: MessageDeliveryStatus;
 };
@@ -184,6 +185,60 @@ export type SharedAttachmentData = {
   createdAt: string;
   kind: "image" | "video" | "audio" | "document";
 };
+
+export type BlogPostMediaData = {
+  id: string;
+  storagePath: string;
+  fileName: string;
+  mimeType: string;
+  fileSize: number;
+  sortOrder: number;
+  kind: SharedAttachmentData["kind"];
+  signedUrl: string;
+};
+
+export type BlogAuthorData = {
+  id: string;
+  displayName: string;
+  avatarPath: string | null;
+};
+
+export type BlogPostData = {
+  id: string;
+  authorId: string;
+  author: BlogAuthorData;
+  body: string;
+  createdAt: string;
+  media: BlogPostMediaData[];
+  mentions: BlogMentionData[];
+};
+
+export type BlogCommentData = {
+  id: string;
+  postId: string;
+  authorId: string;
+  author: BlogAuthorData;
+  parentCommentId: string | null;
+  body: string;
+  createdAt: string;
+  media: BlogPostMediaData[];
+  mentions: BlogMentionData[];
+};
+
+export type BlogMentionData =
+  | { type: "user"; entityId: string; startIndex: number; endIndex: number }
+  | { type: "ride"; entityId: string; startIndex: number; endIndex: number };
+
+export type BlogMentionInput = BlogMentionData;
+
+export type BlogRideMentionCandidateData = {
+  id: string;
+  title: string;
+  route: string;
+  startsAt: string;
+};
+
+export type BlogMentionCandidateData = BlogAuthorData;
 
 export function getAttachmentKind(
   mimeType: string | null | undefined,
@@ -1035,7 +1090,7 @@ export async function loadMessages(
   const clearedAt = settings?.cleared_at ?? null;
   const messages = await localFirst(userId, `messages:${conversationId}`, async () => {
     let query = supabase.from("messages")
-      .select("id, sender_id, body, created_at, reply_to_message_id, attachment_path, attachment_name, attachment_mime_type, is_forwarded, shared_profile_id, shared_ride_id")
+      .select("id, sender_id, body, created_at, reply_to_message_id, attachment_path, attachment_name, attachment_mime_type, is_forwarded, shared_profile_id, shared_ride_id, shared_blog_post_id")
       .eq("conversation_id", conversationId)
       .order("created_at", { ascending: true });
     if (clearedAt) query = query.gt("created_at", clearedAt);
@@ -1053,6 +1108,7 @@ export async function loadMessages(
       isForwarded: message.is_forwarded,
       sharedProfileId: message.shared_profile_id,
       sharedRideId: message.shared_ride_id,
+      sharedBlogPostId: message.shared_blog_post_id,
     }));
   }, { force });
   const visibleMessages = clearedAt
@@ -1184,7 +1240,7 @@ export async function syncMessages(conversationId: string, userId: string): Prom
     return;
   }
   const last = stored[stored.length - 1]?.createdAt;
-  let query = supabase.from("messages").select("id, sender_id, body, created_at, reply_to_message_id, attachment_path, attachment_name, attachment_mime_type, is_forwarded, shared_profile_id, shared_ride_id").eq("conversation_id", conversationId).order("created_at", { ascending: true });
+  let query = supabase.from("messages").select("id, sender_id, body, created_at, reply_to_message_id, attachment_path, attachment_name, attachment_mime_type, is_forwarded, shared_profile_id, shared_ride_id, shared_blog_post_id").eq("conversation_id", conversationId).order("created_at", { ascending: true });
   if (clearedAt) query = query.gt("created_at", clearedAt);
   if (last) query = query.gte("created_at", last);
   const { data, error } = await query;
@@ -1202,6 +1258,7 @@ export async function syncMessages(conversationId: string, userId: string): Prom
     isForwarded: message.is_forwarded,
     sharedProfileId: message.shared_profile_id,
     sharedRideId: message.shared_ride_id,
+    sharedBlogPostId: message.shared_blog_post_id,
   }));
   const combined = [...stored, ...fresh].sort((left, right) => left.createdAt.localeCompare(right.createdAt));
   await acknowledgeMessagesDelivered(conversationId, userId, fresh);
@@ -1224,6 +1281,7 @@ export async function sendMessage(
     isForwarded?: boolean;
     sharedProfileId?: string | null;
     sharedRideId?: string | null;
+    sharedBlogPostId?: string | null;
     resolveImageUrl?: (path: string) => Promise<string>;
   } = {},
 ): Promise<MessageData> {
@@ -1241,8 +1299,9 @@ export async function sendMessage(
       is_forwarded: options.isForwarded ?? false,
       shared_profile_id: options.sharedProfileId ?? null,
       shared_ride_id: options.sharedRideId ?? null,
+      shared_blog_post_id: options.sharedBlogPostId ?? null,
     })
-    .select("id, sender_id, body, created_at, reply_to_message_id, attachment_path, attachment_name, attachment_mime_type, is_forwarded, shared_profile_id, shared_ride_id")
+    .select("id, sender_id, body, created_at, reply_to_message_id, attachment_path, attachment_name, attachment_mime_type, is_forwarded, shared_profile_id, shared_ride_id, shared_blog_post_id")
     .single();
   if (error) throw error;
   const message: MessageData = {
@@ -1257,6 +1316,7 @@ export async function sendMessage(
     isForwarded: data.is_forwarded,
     sharedProfileId: data.shared_profile_id,
     sharedRideId: data.shared_ride_id,
+    sharedBlogPostId: data.shared_blog_post_id,
     attachmentUrl: data.attachment_path
       && getAttachmentKind(data.attachment_mime_type, data.attachment_name, data.attachment_path) === "image"
       ? await (options.resolveImageUrl ?? getMessageImageUrl)(data.attachment_path)
@@ -1417,6 +1477,383 @@ export async function getMessageImageUrl(path: string): Promise<string> {
   const { data, error } = await supabase.storage.from("message-media").createSignedUrl(path, 60 * 60);
   if (error) throw error;
   return data.signedUrl;
+}
+
+type BlogPostRow = { id: string; author_id: string; body: string; created_at: string };
+type BlogPostMediaRow = {
+  id: string;
+  post_id: string;
+  storage_path: string;
+  file_name: string;
+  mime_type: string;
+  file_size: number;
+  sort_order: number;
+};
+
+async function loadBlogAuthors(userIds: string[]): Promise<Map<string, BlogAuthorData>> {
+  const ids = [...new Set(userIds)];
+  if (ids.length === 0) return new Map();
+  const { data, error } = await supabase.rpc("blog_post_authors", { p_user_ids: ids });
+  if (error) throw error;
+  const rows = (data ?? []) as { id: string; display_name: string; avatar_path: string | null }[];
+  return new Map(rows.map((row) => [row.id, {
+    id: row.id,
+    displayName: row.display_name,
+    avatarPath: row.avatar_path,
+  }]));
+}
+
+async function loadBlogMedia(rows: BlogPostMediaRow[]): Promise<BlogPostMediaData[]> {
+  if (rows.length === 0) return [];
+  const { data, error } = await supabase.storage.from("blog-media")
+    .createSignedUrls(rows.map((row) => row.storage_path), 24 * 60 * 60);
+  if (error) throw error;
+  return rows.map((row, index) => {
+    const signedUrl = data?.[index]?.signedUrl;
+    if (!signedUrl) throw new Error(`Could not create a viewing link for ${row.file_name}.`);
+    return {
+      id: row.id,
+      storagePath: row.storage_path,
+      fileName: row.file_name,
+      mimeType: row.mime_type,
+      fileSize: row.file_size,
+      sortOrder: row.sort_order,
+      kind: getAttachmentKind(row.mime_type, row.file_name, row.storage_path),
+      signedUrl,
+    };
+  });
+}
+
+export async function refreshBlogPostMedia(media: BlogPostMediaData[]): Promise<BlogPostMediaData[]> {
+  if (media.length === 0) return [];
+  const { data, error } = await supabase.storage.from("blog-media")
+    .createSignedUrls(media.map((item) => item.storagePath), 60 * 60);
+  if (error) throw error;
+  return media.map((item, index) => {
+    const signedUrl = data?.[index]?.signedUrl;
+    if (!signedUrl) throw new Error(`Could not create a viewing link for ${item.fileName}.`);
+    return { ...item, signedUrl };
+  });
+}
+
+async function mapBlogPosts(rows: BlogPostRow[]): Promise<BlogPostData[]> {
+  if (rows.length === 0) return [];
+  const postIds = rows.map((row) => row.id);
+  const [mediaResult, userMentionResult, rideMentionResult, authors] = await Promise.all([
+    supabase.from("blog_post_media")
+      .select("id, post_id, storage_path, file_name, mime_type, file_size, sort_order")
+      .in("post_id", postIds)
+      .order("sort_order", { ascending: true }),
+    supabase.from("blog_post_mentions")
+      .select("post_id, mentioned_user_id, start_index, end_index")
+      .in("post_id", postIds),
+    supabase.from("blog_ride_mentions")
+      .select("post_id, ride_id, start_index, end_index")
+      .in("post_id", postIds),
+    loadBlogAuthors(rows.map((row) => row.author_id)),
+  ]);
+  if (mediaResult.error) throw mediaResult.error;
+  if (userMentionResult.error) throw userMentionResult.error;
+  if (rideMentionResult.error) throw rideMentionResult.error;
+  const media = await loadBlogMedia((mediaResult.data ?? []) as BlogPostMediaRow[]);
+  const mediaByPost = new Map<string, BlogPostMediaData[]>();
+  const mediaByPath = new Map(media.map((item) => [item.storagePath, item]));
+  const mentionsByPost = new Map<string, BlogMentionData[]>();
+  (mediaResult.data ?? []).forEach((row) => {
+    const resolved = mediaByPath.get(row.storage_path);
+    if (!resolved) throw new Error(`Could not load ${row.file_name}.`);
+    const postMedia = mediaByPost.get(row.post_id) ?? [];
+    postMedia.push(resolved);
+    mediaByPost.set(row.post_id, postMedia);
+  });
+  (userMentionResult.data ?? []).forEach((row) => {
+    const postMentions = mentionsByPost.get(row.post_id) ?? [];
+    postMentions.push({
+      type: "user",
+      entityId: row.mentioned_user_id,
+      startIndex: row.start_index,
+      endIndex: row.end_index,
+    });
+    mentionsByPost.set(row.post_id, postMentions);
+  });
+  (rideMentionResult.data ?? []).forEach((row) => {
+    if (!row.post_id) return;
+    const postMentions = mentionsByPost.get(row.post_id) ?? [];
+    postMentions.push({
+      type: "ride",
+      entityId: row.ride_id,
+      startIndex: row.start_index,
+      endIndex: row.end_index,
+    });
+    mentionsByPost.set(row.post_id, postMentions);
+  });
+  return rows.map((row) => {
+    const author = authors.get(row.author_id);
+    if (!author) throw new Error("Could not load a blog post author.");
+    return {
+      id: row.id,
+      authorId: row.author_id,
+      author,
+      body: row.body,
+      createdAt: row.created_at,
+      media: mediaByPost.get(row.id) ?? [],
+      mentions: mentionsByPost.get(row.id) ?? [],
+    };
+  });
+}
+
+export async function loadBlogPosts(limit = 30): Promise<BlogPostData[]> {
+  const { data, error } = await supabase.from("blog_posts")
+    .select("id, author_id, body, created_at")
+    .order("created_at", { ascending: false })
+    .limit(limit);
+  if (error) throw error;
+  return mapBlogPosts((data ?? []) as BlogPostRow[]);
+}
+
+export async function loadBlogPost(postId: string): Promise<BlogPostData> {
+  const { data, error } = await supabase.from("blog_posts")
+    .select("id, author_id, body, created_at")
+    .eq("id", postId)
+    .maybeSingle();
+  if (error) throw error;
+  if (!data) throw new Error("This blog post is no longer available.");
+  const [post] = await mapBlogPosts([data as BlogPostRow]);
+  return post;
+}
+
+export async function loadBlogComments(postId: string): Promise<BlogCommentData[]> {
+  const commentsResult = await supabase.from("blog_comments")
+    .select("id, post_id, author_id, parent_comment_id, body, created_at")
+    .eq("post_id", postId)
+    .order("created_at", { ascending: true });
+  if (commentsResult.error) throw commentsResult.error;
+  const rows = (commentsResult.data ?? []) as {
+    id: string;
+    post_id: string;
+    author_id: string;
+    parent_comment_id: string | null;
+    body: string;
+    created_at: string;
+  }[];
+  if (rows.length === 0) return [];
+  const commentIds = rows.map((row) => row.id);
+  const [mediaResult, mentionsResult, rideMentionResult, authors] = await Promise.all([
+    supabase.from("blog_comment_media")
+      .select("id, comment_id, storage_path, file_name, mime_type, file_size, sort_order")
+      .in("comment_id", commentIds)
+      .order("sort_order", { ascending: true }),
+    supabase.from("blog_comment_mentions")
+      .select("comment_id, mentioned_user_id, start_index, end_index")
+      .in("comment_id", commentIds),
+    supabase.from("blog_ride_mentions")
+      .select("comment_id, ride_id, start_index, end_index")
+      .in("comment_id", commentIds),
+    loadBlogAuthors(rows.map((row) => row.author_id)),
+  ]);
+  if (mediaResult.error) throw mediaResult.error;
+  if (mentionsResult.error) throw mentionsResult.error;
+  if (rideMentionResult.error) throw rideMentionResult.error;
+  const media = await loadBlogMedia((mediaResult.data ?? []).map((row) => ({
+    ...row,
+    post_id: row.comment_id,
+  })) as BlogPostMediaRow[]);
+  const mediaByComment = new Map<string, BlogPostMediaData[]>();
+  const mediaById = new Map(media.map((item) => [item.id, item]));
+  (mediaResult.data ?? []).forEach((row) => {
+    const resolved = mediaById.get(row.id);
+    if (!resolved) throw new Error(`Could not load ${row.file_name}.`);
+    const commentMedia = mediaByComment.get(row.comment_id) ?? [];
+    commentMedia.push(resolved);
+    mediaByComment.set(row.comment_id, commentMedia);
+  });
+  const mentionsByComment = new Map<string, BlogMentionData[]>();
+  (mentionsResult.data ?? []).forEach((row) => {
+    const commentMentions = mentionsByComment.get(row.comment_id) ?? [];
+    commentMentions.push({
+      type: "user",
+      entityId: row.mentioned_user_id,
+      startIndex: row.start_index,
+      endIndex: row.end_index,
+    });
+    mentionsByComment.set(row.comment_id, commentMentions);
+  });
+  (rideMentionResult.data ?? []).forEach((row) => {
+    if (!row.comment_id) return;
+    const commentMentions = mentionsByComment.get(row.comment_id) ?? [];
+    commentMentions.push({
+      type: "ride",
+      entityId: row.ride_id,
+      startIndex: row.start_index,
+      endIndex: row.end_index,
+    });
+    mentionsByComment.set(row.comment_id, commentMentions);
+  });
+  return rows.map((row) => {
+    const author = authors.get(row.author_id);
+    if (!author) throw new Error("Could not load a comment author.");
+    return {
+      id: row.id,
+      postId: row.post_id,
+      authorId: row.author_id,
+      author,
+      parentCommentId: row.parent_comment_id,
+      body: row.body,
+      createdAt: row.created_at,
+      media: mediaByComment.get(row.id) ?? [],
+      mentions: mentionsByComment.get(row.id) ?? [],
+    };
+  });
+}
+
+export async function loadBlogMentionCandidates(query: string): Promise<BlogMentionCandidateData[]> {
+  const { data, error } = await supabase.rpc("blog_mention_candidates", { p_query: query });
+  if (error) throw error;
+  return ((data ?? []) as { id: string; display_name: string; avatar_path: string | null }[]).map((row) => ({
+    id: row.id,
+    displayName: row.display_name,
+    avatarPath: row.avatar_path,
+  }));
+}
+
+export async function loadBlogRideMentionCandidates(query: string): Promise<BlogRideMentionCandidateData[]> {
+  const { data, error } = await supabase.rpc("blog_ride_mention_candidates", { p_query: query });
+  if (error) throw error;
+  return ((data ?? []) as { id: string; title: string; route: string; starts_at: string }[]).map((row) => ({
+    id: row.id,
+    title: row.title,
+    route: row.route,
+    startsAt: row.starts_at,
+  }));
+}
+
+export async function createBlogComment(
+  postId: string,
+  body: string,
+  parentCommentId: string | null,
+  authorId: string,
+  media: ImageUploadAsset[],
+  mentions: BlogMentionInput[],
+): Promise<void> {
+  const uploads = await Promise.allSettled(media.map((asset) => uploadBlogMedia(authorId, asset)));
+  const successfulUploads = uploads.flatMap((result) => result.status === "fulfilled" ? [result.value] : []);
+  const failedUpload = uploads.find((result) => result.status === "rejected");
+  if (failedUpload?.status === "rejected") {
+    await removeBlogUploads(successfulUploads.map((asset) => asset.storage_path));
+    throw failedUpload.reason;
+  }
+  const toCodePointOffset = (index: number) => Array.from(body.slice(0, index)).length;
+  const { data, error } = await supabase.rpc("create_blog_comment_with_rides", {
+    p_post_id: postId,
+    p_parent_comment_id: parentCommentId,
+    p_body: body,
+    p_media: successfulUploads,
+    p_user_mentions: mentions.filter((mention) => mention.type === "user").map((mention) => ({
+      mentioned_user_id: mention.entityId,
+      start_index: toCodePointOffset(mention.startIndex),
+      end_index: toCodePointOffset(mention.endIndex),
+    })),
+    p_ride_mentions: mentions.filter((mention) => mention.type === "ride").map((mention) => ({
+      ride_id: mention.entityId,
+      start_index: toCodePointOffset(mention.startIndex),
+      end_index: toCodePointOffset(mention.endIndex),
+    })),
+  });
+  if (error) {
+    await removeBlogUploads(successfulUploads.map((asset) => asset.storage_path));
+    throw error;
+  }
+  if (typeof data !== "string") throw new Error("The comment was created but its ID was not returned.");
+}
+
+async function uploadBlogMedia(userId: string, asset: ImageUploadAsset): Promise<{
+  storage_path: string;
+  file_name: string;
+  mime_type: string;
+  file_size: number;
+}> {
+  if (asset.fileSize != null && asset.fileSize > MAX_MESSAGE_ATTACHMENT_SIZE_BYTES) {
+    throw new Error("Choose media smaller than 20 MB.");
+  }
+  const response = await fetch(asset.uri);
+  if (!response.ok) throw new Error(`Could not read ${asset.fileName ?? "the selected media"}.`);
+  const file = await response.arrayBuffer();
+  if (file.byteLength > MAX_MESSAGE_ATTACHMENT_SIZE_BYTES) {
+    throw new Error("Choose media smaller than 20 MB.");
+  }
+  const mimeType = (asset.mimeType || response.headers.get("content-type") || "application/octet-stream")
+    .split(";")[0].trim().toLowerCase();
+  const extension = asset.fileName?.match(/\.([a-z0-9]{1,10})$/i)?.[1]?.toLowerCase()
+    ?? ({
+      "image/jpeg": "jpg",
+      "image/png": "png",
+      "image/webp": "webp",
+      "image/heic": "heic",
+      "video/mp4": "mp4",
+      "video/quicktime": "mov",
+      "video/webm": "webm",
+      "audio/mpeg": "mp3",
+      "audio/mp4": "m4a",
+      "audio/wav": "wav",
+      "application/pdf": "pdf",
+    } as Record<string, string>)[mimeType]
+    ?? "bin";
+  const storagePath = `${userId}/${Date.now()}-${Math.random().toString(36).slice(2, 10)}.${extension}`;
+  const { error } = await supabase.storage.from("blog-media").upload(storagePath, file, {
+    cacheControl: "3600",
+    contentType: mimeType,
+  });
+  if (error) throw error;
+  return {
+    storage_path: storagePath,
+    file_name: asset.fileName ?? `Media.${extension}`,
+    mime_type: mimeType,
+    file_size: file.byteLength,
+  };
+}
+
+async function removeBlogUploads(paths: string[]): Promise<void> {
+  if (paths.length === 0) return;
+  const { error } = await supabase.storage.from("blog-media").remove(paths);
+  if (error) console.warn("[blog] Could not clean up uploaded media", error);
+}
+
+export async function createBlogPost(
+  userId: string,
+  body: string,
+  media: ImageUploadAsset[],
+  mentions: BlogMentionInput[],
+): Promise<string> {
+  const uploads = await Promise.allSettled(media.map((asset) => uploadBlogMedia(userId, asset)));
+  const successfulUploads = uploads.flatMap((result) => result.status === "fulfilled" ? [result.value] : []);
+  const failedUpload = uploads.find((result) => result.status === "rejected");
+  if (failedUpload?.status === "rejected") {
+    await removeBlogUploads(successfulUploads.map((asset) => asset.storage_path));
+    throw failedUpload.reason;
+  }
+  const leadingTrimLength = body.length - body.trimStart().length;
+  const publishedBody = body.trim();
+  const toCodePointOffset = (index: number) => Array.from(publishedBody.slice(0, Math.max(0, index - leadingTrimLength))).length;
+  const { data, error } = await supabase.rpc("create_blog_post_with_mentions", {
+    p_body: publishedBody,
+    p_media: successfulUploads,
+    p_user_mentions: mentions.filter((mention) => mention.type === "user").map((mention) => ({
+      user_id: mention.entityId,
+      start_index: toCodePointOffset(mention.startIndex),
+      end_index: toCodePointOffset(mention.endIndex),
+    })),
+    p_ride_mentions: mentions.filter((mention) => mention.type === "ride").map((mention) => ({
+      ride_id: mention.entityId,
+      start_index: toCodePointOffset(mention.startIndex),
+      end_index: toCodePointOffset(mention.endIndex),
+    })),
+  });
+  if (error) {
+    await removeBlogUploads(successfulUploads.map((asset) => asset.storage_path));
+    throw error;
+  }
+  if (typeof data !== "string") throw new Error("The post was created but its ID was not returned.");
+  return data;
 }
 
 // Pulls every top-level dataset into storage; screens only read from storage afterwards.

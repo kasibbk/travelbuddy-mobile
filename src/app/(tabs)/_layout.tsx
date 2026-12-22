@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Tabs, useRouter } from "expo-router";
-import { ChevronRight, Compass, MessageCircle, Route, Users } from "lucide-react-native";
+import { BookOpen, ChevronRight, Compass, MessageCircle, Route, Users } from "lucide-react-native";
 import { Pressable, StyleSheet, View } from "react-native";
 import { FloatingTabBar, type TabMeta } from "../../components/floating-tab-bar";
 import { FAB_SIZE, SIDE_GAP, TAB_BAR_HEIGHT, useTabBarMetrics } from "../../components/tab-bar-metrics";
@@ -59,6 +59,7 @@ export default function TabLayout() {
     rides: { label: "My rides", Icon: Route, count: unreadByTab.rides },
     friends: { label: "Friends", Icon: Users, count: unreadByTab.friends },
     messages: { label: "Messages", Icon: MessageCircle, count: unreadByTab.messages },
+    blog: { label: "Blog", Icon: BookOpen },
   };
 
   return (
@@ -93,6 +94,7 @@ export default function TabLayout() {
       <Tabs.Screen name="rides/index" options={{ title: "My rides" }} />
       <Tabs.Screen name="friends/index" options={{ title: "Friends" }} />
       <Tabs.Screen name="messages/index" options={{ title: "Messages" }} />
+      <Tabs.Screen name="blog/index" options={{ title: "Blog" }} />
     </Tabs>
   );
 }

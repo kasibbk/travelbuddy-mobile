@@ -558,7 +558,7 @@ export default function ChatScreen() {
               {senderName && <Text style={styles.senderName}>{senderName}</Text>}
               {message.isForwarded && <View style={styles.forwardedIndicator}><Forward color={colors.forest} size={12} /><Text style={styles.forwardedLabel}>Forwarded</Text></View>}
               {message.replyToMessageId && <Pressable accessibilityRole="button" accessibilityLabel={`Go to message replied to by ${senderDisplayName}`} onPress={() => scrollToMessage(message.replyToMessageId!)} style={styles.replyPreview}><Text numberOfLines={1} style={styles.replyPreviewText}><Text style={styles.replyPreviewSender}>{repliedTo ? senderNames[repliedTo.senderId] ?? "Rider" : "Message"}: </Text>{repliedTo ? repliedTo.attachmentPath ? getAttachmentLabel(repliedTo) : repliedTo.body : "Original message unavailable"}</Text></Pressable>}
-              {!!userId && (!!message.sharedProfileId || !!message.sharedRideId) && <SharedMessageCard userId={userId} profileId={message.sharedProfileId} rideId={message.sharedRideId} />}
+              {!!userId && (!!message.sharedProfileId || !!message.sharedRideId || !!message.sharedBlogPostId) && <SharedMessageCard userId={userId} profileId={message.sharedProfileId} rideId={message.sharedRideId} blogPostId={message.sharedBlogPostId} />}
               {message.attachmentPath && (attachmentKind === "image" && message.attachmentUrl
                 ? <Pressable accessibilityRole="imagebutton" accessibilityLabel={`View ${message.attachmentName ?? "shared image"}`} onPress={() => setPreviewImage({ uri: message.attachmentUrl!, label: message.attachmentName ?? "Shared image" })}><Image source={{ uri: message.attachmentUrl }} resizeMode="cover" style={styles.messageImage} /></Pressable>
                 : attachmentKind === "video"
@@ -569,7 +569,7 @@ export default function ChatScreen() {
                       : attachmentKind === "image" ? <ImagePlus color={colors.forest} size={19} /> : <FileText color={colors.forest} size={19} />}</View>
                     <View style={styles.attachmentMessageCopy}><Text numberOfLines={1} style={styles.attachmentMessageName}>{message.attachmentName ?? "Attachment"}</Text><Text style={styles.attachmentMessageType}>{message.attachmentMimeType ?? "Tap to open"}</Text></View>
                   </Pressable>)}
-              {message.body && !message.sharedProfileId && !message.sharedRideId && (!message.attachmentPath || (message.body !== "Photo" && message.body !== "Attachment")) && <Text style={[styles.message, message.attachmentPath && styles.attachmentMessage]}>{message.body}</Text>}
+              {message.body && !message.sharedProfileId && !message.sharedRideId && !message.sharedBlogPostId && (!message.attachmentPath || (message.body !== "Photo" && message.body !== "Attachment")) && <Text style={[styles.message, message.attachmentPath && styles.attachmentMessage]}>{message.body}</Text>}
               <Text style={styles.messageTime}>{new Date(message.createdAt).toLocaleString(undefined, { hour: "numeric", minute: "2-digit" })}</Text>
               {deliveryStatus && <Text style={styles.deliveryStatus}>{deliveryStatus[0].toUpperCase() + deliveryStatus.slice(1)}</Text>}
             </Pressable>

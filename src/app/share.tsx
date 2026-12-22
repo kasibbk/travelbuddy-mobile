@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useState } from "react";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { ArrowLeft, Check, Forward, MessageCircle, Search, Users, X } from "lucide-react-native";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { AppText as Text, AppTextInput as TextInput } from "../components/app-text";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Avatar } from "../components/avatar";
@@ -9,7 +9,9 @@ import { EmptyState } from "../components/empty-state";
 import { colors } from "../components/theme";
 import { useAuth } from "../components/auth-provider";
 import {
+  BlogPostData,
   ConversationData,
+  loadBlogPost,
   getImagePublicUrl,
   getMessageImageUrl,
   loadConversations,
@@ -32,18 +34,21 @@ function getErrorMessage(cause: unknown, fallback: string): string {
 export default function ShareScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { sourceConversationId: sourceConversationParam, messageId: messageParam, profileId: profileParam } = useLocalSearchParams<{
+  const { sourceConversationId: sourceConversationParam, messageId: messageParam, profileId: profileParam, blogPostId: blogPostParam } = useLocalSearchParams<{
     sourceConversationId?: string;
     messageId?: string;
     profileId?: string;
+    blogPostId?: string;
   }>();
   const sourceConversationId = typeof sourceConversationParam === "string" ? sourceConversationParam : null;
   const messageId = typeof messageParam === "string" ? messageParam : null;
   const profileId = typeof profileParam === "string" ? profileParam : null;
+  const blogPostId = typeof blogPostParam === "string" ? blogPostParam : null;
   const { ready, userId } = useAuth();
   const [conversations, setConversations] = useState<ConversationData[]>([]);
   const [sourceMessage, setSourceMessage] = useState<MessageData | null>(null);
   const [sharedProfile, setSharedProfile] = useState<PublicProfileData | null>(null);
+  const [sharedPost, setSharedPost] = useState<BlogPostData | null>(null);
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
   const [selectedConversationIds, setSelectedConversationIds] = useState<string[]>([]);
@@ -52,22 +57,28 @@ export default function ShareScreen() {
   const [notice, setNotice] = useState("");
 
   useFocusEffect(useCallback(() => {
-    if (!ready || !userId || (!profileId && (!sourceConversationId || !messageId))) return;
+    if (!ready || !userId || (!profileId && !blogPostId && (!sourceConversationId || !messageId))) return;
     let active = true;
     setLoading(true);
     setError("");
+    setSourceMessage(null);
+    setSharedProfile(null);
+    setSharedPost(null);
     Promise.all([
       loadConversations(userId, true),
-      profileId ? Promise.resolve([] as MessageData[]) : loadMessages(sourceConversationId!, userId, true),
+      profileId || blogPostId ? Promise.resolve([] as MessageData[]) : loadMessages(sourceConversationId!, userId, true),
       profileId ? loadPublicProfile(profileId, userId, true) : Promise.resolve(null),
-    ]).then(([rows, messages, profile]) => {
+      blogPostId ? loadBlogPost(blogPostId) : Promise.resolve(null),
+    ]).then(([rows, messages, profile, post]) => {
       if (!active) return;
       const selectedMessage = profileId ? null : messages.find((message) => message.id === messageId) ?? null;
       if (profileId && !profile) throw new Error("This profile is no longer available to share.");
-      if (!profileId && !selectedMessage) throw new Error("This message is no longer available to forward.");
+      if (blogPostId && !post) throw new Error("This post is no longer available to share.");
+      if (!profileId && !blogPostId && !selectedMessage) throw new Error("This message is no longer available to forward.");
       setConversations(rows);
       setSourceMessage(selectedMessage);
       setSharedProfile(profile);
+      setSharedPost(post);
       setSelectedConversationIds([]);
     }).catch((cause: unknown) => {
       if (active) setError(getErrorMessage(cause, "Could not load the share page."));
@@ -75,7 +86,7 @@ export default function ShareScreen() {
       if (active) setLoading(false);
     });
     return () => { active = false; };
-  }, [ready, userId, sourceConversationId, messageId, profileId]));
+  }, [ready, userId, sourceConversationId, messageId, profileId, blogPostId]));
 
   const visibleConversations = useMemo(() => {
     const query = search.trim().toLocaleLowerCase();
@@ -92,7 +103,7 @@ export default function ShareScreen() {
   }
 
   async function forwardToSelected() {
-    if (!userId || (!sourceMessage && !sharedProfile) || sending || selectedConversationIds.length === 0) return;
+    if (!userId || (!sourceMessage && !sharedProfile && !sharedPost) || sending || selectedConversationIds.length === 0) return;
     const targets = conversations.filter((conversation) => selectedConversationIds.includes(conversation.id));
     if (targets.length === 0) return;
     setSending(true);
@@ -105,6 +116,10 @@ export default function ShareScreen() {
       const results = await Promise.allSettled(targets.map(async (conversation) => {
         if (sharedProfile) {
           await sendMessage(conversation.id, userId, "Shared profile", { sharedProfileId: sharedProfile.id });
+          return conversation.id;
+        }
+        if (sharedPost) {
+          await sendMessage(conversation.id, userId, "Shared blog post", { sharedBlogPostId: sharedPost.id });
           return conversation.id;
         }
         if (!sourceMessage) throw new Error("The message is no longer available.");
@@ -125,6 +140,7 @@ export default function ShareScreen() {
           isForwarded: true,
           sharedProfileId: sourceMessage.sharedProfileId,
           sharedRideId: sourceMessage.sharedRideId,
+          sharedBlogPostId: sourceMessage.sharedBlogPostId,
         });
         return conversation.id;
       }));
@@ -161,7 +177,7 @@ export default function ShareScreen() {
       </Pressable>
       <View style={styles.heading}>
         <Text style={styles.title}>Share to a chat</Text>
-        <Text style={styles.subtitle}>{sharedProfile ? "Choose chats. Recipients can only view profiles they have access to." : "Choose where to send this message or photo."}</Text>
+        <Text style={styles.subtitle}>{sharedProfile ? "Choose chats. Recipients can only view profiles they have access to." : sharedPost ? "Choose chats to share this post with." : "Choose where to send this message or photo."}</Text>
       </View>
     </View>
     {sourceMessage && <View style={styles.sourceCard}>
@@ -172,6 +188,12 @@ export default function ShareScreen() {
       <Avatar initials={sharedProfile.displayName.slice(0, 2).toUpperCase()} imageUrl={getImagePublicUrl("profile-images", sharedProfile.avatarPath)} size={40} />
       <Text numberOfLines={2} style={styles.sourceText}>{sharedProfile.displayName}</Text>
     </View>}
+    {sharedPost && <View style={styles.sourceCard}>
+      {sharedPost.media[0]?.kind === "image"
+        ? <Image source={{ uri: sharedPost.media[0].signedUrl }} style={styles.postImage} />
+        : <View style={styles.postImagePlaceholder}><Forward color={colors.forest} size={17} /></View>}
+      <Text numberOfLines={2} style={styles.sourceText}>{sharedPost.body || `Post by ${sharedPost.author.displayName}`}</Text>
+    </View>}
     <View style={styles.searchBar}>
       <Search color={colors.muted} size={17} />
       <TextInput value={search} onChangeText={setSearch} placeholder="Search chats" placeholderTextColor={colors.subtle} returnKeyType="search" style={styles.searchInput} />
@@ -179,14 +201,14 @@ export default function ShareScreen() {
     </View>
     {!!error && <Text accessibilityRole="alert" style={styles.error}>{error}</Text>}
     {!!notice && <Text accessibilityLiveRegion="polite" style={styles.notice}>{notice}</Text>}
-    {loading ? <ActivityIndicator color={colors.leaf} style={styles.loader} /> : error && !sourceMessage && !sharedProfile
+    {loading ? <ActivityIndicator color={colors.leaf} style={styles.loader} /> : error && !sourceMessage && !sharedProfile && !sharedPost
       ? <EmptyState icon={MessageCircle} title="Share unavailable" description={error} />
       : visibleConversations.length
         ? <ScrollView style={styles.conversationList} contentContainerStyle={styles.list}>
           {visibleConversations.map((conversation) => {
             const initials = conversation.title.split(/\s+/).map((part) => part[0]).join("").slice(0, 2).toUpperCase();
             const selected = selectedConversationIds.includes(conversation.id);
-            return <Pressable key={conversation.id} accessibilityRole="checkbox" accessibilityState={{ checked: selected, disabled: sending }} disabled={(!sourceMessage && !sharedProfile) || sending} onPress={() => toggleConversation(conversation.id)} style={[styles.conversation, sending && styles.dimmed]}>
+            return <Pressable key={conversation.id} accessibilityRole="checkbox" accessibilityState={{ checked: selected, disabled: sending }} disabled={(!sourceMessage && !sharedProfile && !sharedPost) || sending} onPress={() => toggleConversation(conversation.id)} style={[styles.conversation, sending && styles.dimmed]}>
               <View style={styles.avatar}>
                 <Avatar initials={initials} imageUrl={conversation.kind === "direct" ? getImagePublicUrl("profile-images", conversation.avatarPath) : null} color={colors.leaf} size={42} />
                 {conversation.kind !== "direct" && <View style={styles.groupMark}><Users color={colors.surface} size={9} /></View>}
@@ -202,13 +224,13 @@ export default function ShareScreen() {
           })}
         </ScrollView>
         : <EmptyState icon={MessageCircle} title={search ? "No matching chats" : "No chats available"} description={search ? "Try another chat name." : "Your conversations will appear here."} />}
-    {!loading && (!!sourceMessage || !!sharedProfile) && conversations.length > 0 && <View style={[styles.footer, { paddingBottom: Math.max(12, insets.bottom) }]}>
+    {!loading && (!!sourceMessage || !!sharedProfile || !!sharedPost) && conversations.length > 0 && <View style={[styles.footer, { paddingBottom: Math.max(12, insets.bottom) }]}>
       <Text style={styles.selectionCount}>{selectedConversationIds.length === 0
         ? "Select one or more chats"
         : `${selectedConversationIds.length} ${selectedConversationIds.length === 1 ? "chat" : "chats"} selected`}</Text>
       <Pressable accessibilityRole="button" disabled={selectedConversationIds.length === 0 || sending} onPress={() => void forwardToSelected()} style={[styles.forwardButton, (selectedConversationIds.length === 0 || sending) && styles.forwardButtonDisabled]}>
         {sending ? <ActivityIndicator size="small" color={colors.surface} /> : <Forward color={colors.surface} size={16} />}
-        <Text style={styles.forwardButtonText}>{sharedProfile ? "Share" : "Forward"}</Text>
+        <Text style={styles.forwardButtonText}>{sharedProfile || sharedPost ? "Share" : "Forward"}</Text>
       </Pressable>
     </View>}
   </View>;
@@ -223,6 +245,8 @@ const styles = StyleSheet.create({
   subtitle: { color: colors.muted, fontSize: 9 },
   sourceCard: { marginHorizontal: 16, marginTop: 4, padding: 11, borderWidth: 1, borderColor: colors.line, borderRadius: 18, backgroundColor: colors.surface, flexDirection: "row", alignItems: "center", gap: 9 },
   sourceText: { flex: 1, color: colors.ink, fontSize: 10, lineHeight: 14 },
+  postImage: { width: 40, height: 40, borderRadius: 9 },
+  postImagePlaceholder: { width: 40, height: 40, borderRadius: 9, alignItems: "center", justifyContent: "center", backgroundColor: colors.paleGreen },
   searchBar: { minHeight: 44, marginHorizontal: 16, marginTop: 12, marginBottom: 9, paddingHorizontal: 12, borderWidth: 1, borderColor: colors.line, borderRadius: 20, backgroundColor: colors.surface, flexDirection: "row", alignItems: "center", gap: 9 },
   searchInput: { flex: 1, minWidth: 0, paddingVertical: 8, color: colors.ink, fontSize: 11 },
   error: { marginHorizontal: 16, marginVertical: 5, color: colors.danger, fontSize: 9 },

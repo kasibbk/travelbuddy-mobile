@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Animated, Pressable, StyleSheet, View } from "react-native";
-import { Bike, MapPin, MessageCircle, Plus } from "lucide-react-native";
+import { Bike, BookOpen, MapPin, MessageCircle, Plus } from "lucide-react-native";
 import { useRouter } from "expo-router";
 import { haptic } from "../lib/haptics";
 import { FAB_SIZE, SIDE_GAP, useTabBarMetrics } from "./tab-bar-metrics";
@@ -26,6 +26,7 @@ export function FloatingActionMenu({ onRideCreated }: FloatingActionMenuProps) {
     { label: "New ride", icon: Bike, onPress: () => setCreateRideVisible(true) },
     { label: "New chat", icon: MessageCircle, onPress: () => router.push({ pathname: "/chat-members/[id]", params: { id: "new", mode: "new-chat" } }) },
     { label: "Friends map", icon: MapPin, onPress: () => router.push("/friends-map") },
+    { label: "New post", icon: BookOpen, onPress: () => router.push("/blog/new") },
   ];
 
   useEffect(() => {

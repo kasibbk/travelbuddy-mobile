@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useFocusEffect, useRouter } from "expo-router";
-import { MapPin, Navigation, Search, Users } from "lucide-react-native";
+import { BookOpen, MapPin, Navigation, Search, Users } from "lucide-react-native";
 import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
 import { AppText as Text, AppTextInput as TextInput } from "../../components/app-text";
 import { AppHeader } from "../../components/app-header";
@@ -8,11 +8,12 @@ import { Avatar } from "../../components/avatar";
 import { EmptyState } from "../../components/empty-state";
 import { PageShell } from "../../components/page-shell";
 import { RideCard } from "../../components/ride-card";
+import { BlogPostCard } from "../../components/blog-post-card";
 import { FilterChips, SearchField } from "../../components/ui";
 import { colors } from "../../components/theme";
 import { useAuth } from "../../components/auth-provider";
 import { useStoreVersion } from "../../lib/store-events";
-import { cancelRideRequest, getImagePublicUrl, loadNearbyRiders, loadOpenRides, loadUserRideRequests, NearbyRiderData, requestRide, RideCardData, RideRequestData } from "../../lib/app-data";
+import { BlogPostData, cancelRideRequest, getImagePublicUrl, loadBlogPosts, loadNearbyRiders, loadOpenRides, loadUserRideRequests, NearbyRiderData, requestRide, RideCardData, RideRequestData } from "../../lib/app-data";
 
 type WhenFilter = "all" | "today" | "week" | "weekend" | "month";
 const WHEN_FILTERS: { key: WhenFilter; label: string }[] = [
@@ -47,6 +48,9 @@ export default function DiscoverScreen() {
   const [requestsLoading, setRequestsLoading] = useState(true);
   const [requestLoadError, setRequestLoadError] = useState("");
   const [nearbyRiders, setNearbyRiders] = useState<NearbyRiderData[]>([]);
+  const [blogPosts, setBlogPosts] = useState<BlogPostData[]>([]);
+  const [blogLoading, setBlogLoading] = useState(true);
+  const [blogError, setBlogError] = useState("");
   const [ridesLoading, setRidesLoading] = useState(true);
   const [nearbyLoading, setNearbyLoading] = useState(true);
   const [ridesError, setRidesError] = useState("");
@@ -74,6 +78,17 @@ export default function DiscoverScreen() {
       .finally(() => { if (active) setNearbyLoading(false); });
     return () => { active = false; };
   }, [ready, userId, storeVersion]));
+
+  useFocusEffect(useCallback(() => {
+    if (!ready || !userId) return;
+    let active = true;
+    setBlogError("");
+    loadBlogPosts(3)
+      .then((posts) => { if (active) setBlogPosts(posts); })
+      .catch((cause: unknown) => { if (active) setBlogError(cause instanceof Error ? cause.message : "Could not load blog posts."); })
+      .finally(() => { if (active) setBlogLoading(false); });
+    return () => { active = false; };
+  }, [ready, userId]));
 
   useFocusEffect(useCallback(() => {
     if (!ready) return;
@@ -123,11 +138,13 @@ export default function DiscoverScreen() {
     setRidesError("");
     setNearbyError("");
     setRequestLoadError("");
+    setBlogError("");
     setRequestsLoading(true);
-    const [rideResult, nearbyResult, requestResult] = await Promise.allSettled([
+    const [rideResult, nearbyResult, requestResult, blogResult] = await Promise.allSettled([
       userId ? loadOpenRides(userId, true) : Promise.resolve([] as RideCardData[]),
       userId ? loadNearbyRiders(userId, true) : Promise.resolve([] as NearbyRiderData[]),
       userId ? loadUserRideRequests(userId, true) : Promise.resolve([] as RideRequestData[]),
+      userId ? loadBlogPosts(3) : Promise.resolve([] as BlogPostData[]),
     ]);
     if (rideResult.status === "fulfilled") setRides(rideResult.value);
     else setRidesError(rideResult.reason instanceof Error ? rideResult.reason.message : "Could not refresh rides.");
@@ -138,6 +155,9 @@ export default function DiscoverScreen() {
       for (const request of requestResult.value) if (!latestByRide[request.rideId]) latestByRide[request.rideId] = request;
       setRequestsByRide(latestByRide);
     } else setRequestLoadError(requestResult.reason instanceof Error ? requestResult.reason.message : "Could not refresh your request status.");
+    if (blogResult.status === "fulfilled") setBlogPosts(blogResult.value);
+    else setBlogError(blogResult.reason instanceof Error ? blogResult.reason.message : "Could not refresh blog posts.");
+    setBlogLoading(false);
     setRequestsLoading(false);
     setRefreshing(false);
   }
@@ -150,6 +170,20 @@ export default function DiscoverScreen() {
     <SearchField value={search} onChangeText={setSearch} placeholder="Search rides or routes" style={styles.searchField} />
     <FilterChips value={when} onChange={setWhen} options={WHEN_FILTERS} />
     {ridesLoading ? <ActivityIndicator color={colors.leaf} style={styles.loader} /> : ridesError ? <EmptyState icon={MapPin} title="Rides couldn’t load" description={ridesError} /> : visibleRides.length ? <View style={styles.rideList}>{visibleRides.map((ride) => <RideCard key={ride.id} ride={ride} viewerIsOwner={ride.creatorId === userId} requestState={requestsByRide[ride.id]} actionPending={Boolean(busyRideIds[ride.id])} actionDisabled={requestsLoading || !!requestLoadError} actionError={requestErrors[ride.id] || requestLoadError} onViewDetails={() => router.push({ pathname: "/rides/[id]", params: { id: ride.id } })} onViewMap={() => router.push({ pathname: "/rides/[id]/map", params: { id: ride.id } })} onRequestSpot={() => handleRideRequest(ride)} onCancelRequest={() => handleRideRequest(ride)} />)}</View> : <EmptyState icon={MapPin} title={search ? "No matching rides" : "No open rides yet"} description={search ? "Try another route or clear your search." : "When riders publish open trips, they’ll appear here."} />}
+    <View style={styles.blogSection}>
+      <View style={styles.sectionHeading}>
+        <View><Text style={styles.eyebrow}>RECENT STORIES</Text><Text style={styles.sectionTitle}>Community blog</Text></View>
+        <Pressable accessibilityRole="button" onPress={() => router.push("/blog")}><Text style={styles.seeAllText}>See all</Text></Pressable>
+      </View>
+      {blogLoading ? <ActivityIndicator color={colors.leaf} style={styles.loader} />
+        : blogError ? <EmptyState icon={BookOpen} title="Blog posts couldn’t load" description={blogError} />
+          : blogPosts.length ? <View style={styles.blogList}>{blogPosts.map((post) => <BlogPostCard
+            key={post.id}
+            post={post}
+            onPress={() => router.push({ pathname: "/blog/[id]", params: { id: post.id } })}
+          />)}</View>
+            : <EmptyState icon={BookOpen} title="No stories yet" description="Share a riding story or travel tip with the community." />}
+    </View>
     <View style={styles.nearbySection}><View style={styles.sectionHeading}><View><Text style={styles.eyebrow}>LOCATION-BASED SUGGESTIONS</Text><Text style={styles.sectionTitle}>Riders nearby</Text></View><Navigation color={colors.leaf} size={18} /></View>
       {nearbyLoading ? <ActivityIndicator color={colors.leaf} style={styles.loader} /> : nearbyError ? <EmptyState icon={Users} title="Nearby riders couldn’t load" description={nearbyError} /> : nearbyRiders.length ? <View style={styles.peopleList}>{nearbyRiders.map((person) => <Pressable accessibilityRole="button" accessibilityLabel={`View ${person.name}'s public profile`} onPress={() => router.push({ pathname: "/users/[id]", params: { id: person.id } })} style={styles.personRow} key={person.id}><Avatar initials={person.name.split(/\s+/).map((part) => part[0]).join("").slice(0, 2).toUpperCase()} imageUrl={getImagePublicUrl("profile-images", person.avatarPath)} size={37} /><View style={styles.personInfo}><Text style={styles.personName}>{person.name}</Text><Text style={styles.personNote}>{person.city ?? "Nearby rider"} · {person.distanceKm.toFixed(1)} km</Text></View></Pressable>)}</View> : <EmptyState icon={Users} title="No nearby riders to show" description="Suggestions appear when you share an approximate location and opted-in riders are in range." />}
     </View>
@@ -188,6 +222,8 @@ const styles = StyleSheet.create({
   filter: { paddingHorizontal: 12, paddingVertical: 8, borderWidth: 1, borderColor: colors.line, borderRadius: 18, backgroundColor: colors.surface },
   filterText: { color: colors.muted, fontSize: 9, fontWeight: "600" },
   rideList: { gap: 18, paddingHorizontal: 16, paddingTop: 18 },
+  blogSection: { marginTop: 19, paddingBottom: 8 },
+  blogList: { gap: 12 },
   nearbySection: { marginTop: 26, paddingTop: 2, paddingBottom: 10 },
   nearbyDescription: { marginHorizontal: 20, marginBottom: 5, color: colors.muted, fontSize: 9 },
   personRow: { minHeight: 61, marginHorizontal: 20, borderBottomWidth: 1, borderBottomColor: colors.line, flexDirection: "row", alignItems: "center", gap: 10 },
