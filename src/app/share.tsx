@@ -14,7 +14,9 @@ import {
   getMessageImageUrl,
   loadConversations,
   loadMessages,
+  loadPublicProfile,
   MessageData,
+  PublicProfileData,
   sendMessage,
   uploadMessageMedia,
 } from "../lib/app-data";
@@ -30,15 +32,18 @@ function getErrorMessage(cause: unknown, fallback: string): string {
 export default function ShareScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { sourceConversationId: sourceConversationParam, messageId: messageParam } = useLocalSearchParams<{
-    sourceConversationId: string;
-    messageId: string;
+  const { sourceConversationId: sourceConversationParam, messageId: messageParam, profileId: profileParam } = useLocalSearchParams<{
+    sourceConversationId?: string;
+    messageId?: string;
+    profileId?: string;
   }>();
   const sourceConversationId = typeof sourceConversationParam === "string" ? sourceConversationParam : null;
   const messageId = typeof messageParam === "string" ? messageParam : null;
+  const profileId = typeof profileParam === "string" ? profileParam : null;
   const { ready, userId } = useAuth();
   const [conversations, setConversations] = useState<ConversationData[]>([]);
   const [sourceMessage, setSourceMessage] = useState<MessageData | null>(null);
+  const [sharedProfile, setSharedProfile] = useState<PublicProfileData | null>(null);
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
   const [selectedConversationIds, setSelectedConversationIds] = useState<string[]>([]);
@@ -47,19 +52,22 @@ export default function ShareScreen() {
   const [notice, setNotice] = useState("");
 
   useFocusEffect(useCallback(() => {
-    if (!ready || !userId || !sourceConversationId || !messageId) return;
+    if (!ready || !userId || (!profileId && (!sourceConversationId || !messageId))) return;
     let active = true;
     setLoading(true);
     setError("");
     Promise.all([
       loadConversations(userId, true),
-      loadMessages(sourceConversationId, userId, true),
-    ]).then(([rows, messages]) => {
+      profileId ? Promise.resolve([] as MessageData[]) : loadMessages(sourceConversationId!, userId, true),
+      profileId ? loadPublicProfile(profileId, userId, true) : Promise.resolve(null),
+    ]).then(([rows, messages, profile]) => {
       if (!active) return;
-      const selectedMessage = messages.find((message) => message.id === messageId) ?? null;
-      if (!selectedMessage) throw new Error("This message is no longer available to forward.");
+      const selectedMessage = profileId ? null : messages.find((message) => message.id === messageId) ?? null;
+      if (profileId && !profile) throw new Error("This profile is no longer available to share.");
+      if (!profileId && !selectedMessage) throw new Error("This message is no longer available to forward.");
       setConversations(rows);
       setSourceMessage(selectedMessage);
+      setSharedProfile(profile);
       setSelectedConversationIds([]);
     }).catch((cause: unknown) => {
       if (active) setError(getErrorMessage(cause, "Could not load the share page."));
@@ -67,7 +75,7 @@ export default function ShareScreen() {
       if (active) setLoading(false);
     });
     return () => { active = false; };
-  }, [ready, userId, sourceConversationId, messageId]));
+  }, [ready, userId, sourceConversationId, messageId, profileId]));
 
   const visibleConversations = useMemo(() => {
     const query = search.trim().toLocaleLowerCase();
@@ -84,17 +92,22 @@ export default function ShareScreen() {
   }
 
   async function forwardToSelected() {
-    if (!userId || !sourceMessage || !sourceConversationId || sending || selectedConversationIds.length === 0) return;
+    if (!userId || (!sourceMessage && !sharedProfile) || sending || selectedConversationIds.length === 0) return;
     const targets = conversations.filter((conversation) => selectedConversationIds.includes(conversation.id));
     if (targets.length === 0) return;
     setSending(true);
     setError("");
     setNotice("");
     try {
-      const signedUrl = sourceMessage.attachmentPath
+      const signedUrl = sourceMessage?.attachmentPath
         ? sourceMessage.attachmentUrl ?? await getMessageImageUrl(sourceMessage.attachmentPath)
         : null;
       const results = await Promise.allSettled(targets.map(async (conversation) => {
+        if (sharedProfile) {
+          await sendMessage(conversation.id, userId, "Shared profile", { sharedProfileId: sharedProfile.id });
+          return conversation.id;
+        }
+        if (!sourceMessage) throw new Error("The message is no longer available.");
         const attachmentPath = sourceMessage.attachmentPath && signedUrl
           ? await uploadMessageMedia(userId, conversation.id, {
             uri: signedUrl,
@@ -110,6 +123,8 @@ export default function ShareScreen() {
           attachmentName: sourceMessage.attachmentName,
           attachmentMimeType: sourceMessage.attachmentMimeType,
           isForwarded: true,
+          sharedProfileId: sourceMessage.sharedProfileId,
+          sharedRideId: sourceMessage.sharedRideId,
         });
         return conversation.id;
       }));
@@ -129,7 +144,8 @@ export default function ShareScreen() {
           : "Could not forward this message.";
         setError(`Could not forward to ${failedTargets.map((conversation) => conversation.title).join(", ")}. ${reason}`);
       } else {
-        router.replace({ pathname: "/chat/[id]", params: { id: sourceConversationId } });
+        if (sourceConversationId) router.replace({ pathname: "/chat/[id]", params: { id: sourceConversationId } });
+        else router.back();
       }
     } catch (cause) {
       setError(getErrorMessage(cause, "Could not forward this message."));
@@ -145,12 +161,16 @@ export default function ShareScreen() {
       </Pressable>
       <View style={styles.heading}>
         <Text style={styles.title}>Share to a chat</Text>
-        <Text style={styles.subtitle}>Choose where to send this message or photo.</Text>
+        <Text style={styles.subtitle}>{sharedProfile ? "Choose chats. Recipients can only view profiles they have access to." : "Choose where to send this message or photo."}</Text>
       </View>
     </View>
     {sourceMessage && <View style={styles.sourceCard}>
       <Forward color={colors.forest} size={16} />
       <Text numberOfLines={2} style={styles.sourceText}>{sourceMessage.attachmentPath && (sourceMessage.body === "Photo" || sourceMessage.body === "Attachment") ? sourceMessage.attachmentName ?? sourceMessage.body : sourceMessage.body}</Text>
+    </View>}
+    {sharedProfile && <View style={styles.sourceCard}>
+      <Avatar initials={sharedProfile.displayName.slice(0, 2).toUpperCase()} imageUrl={getImagePublicUrl("profile-images", sharedProfile.avatarPath)} size={40} />
+      <Text numberOfLines={2} style={styles.sourceText}>{sharedProfile.displayName}</Text>
     </View>}
     <View style={styles.searchBar}>
       <Search color={colors.muted} size={17} />
@@ -159,14 +179,14 @@ export default function ShareScreen() {
     </View>
     {!!error && <Text accessibilityRole="alert" style={styles.error}>{error}</Text>}
     {!!notice && <Text accessibilityLiveRegion="polite" style={styles.notice}>{notice}</Text>}
-    {loading ? <ActivityIndicator color={colors.leaf} style={styles.loader} /> : error && !sourceMessage
+    {loading ? <ActivityIndicator color={colors.leaf} style={styles.loader} /> : error && !sourceMessage && !sharedProfile
       ? <EmptyState icon={MessageCircle} title="Share unavailable" description={error} />
       : visibleConversations.length
         ? <ScrollView style={styles.conversationList} contentContainerStyle={styles.list}>
           {visibleConversations.map((conversation) => {
             const initials = conversation.title.split(/\s+/).map((part) => part[0]).join("").slice(0, 2).toUpperCase();
             const selected = selectedConversationIds.includes(conversation.id);
-            return <Pressable key={conversation.id} accessibilityRole="checkbox" accessibilityState={{ checked: selected, disabled: sending }} disabled={!sourceMessage || sending} onPress={() => toggleConversation(conversation.id)} style={[styles.conversation, sending && styles.dimmed]}>
+            return <Pressable key={conversation.id} accessibilityRole="checkbox" accessibilityState={{ checked: selected, disabled: sending }} disabled={(!sourceMessage && !sharedProfile) || sending} onPress={() => toggleConversation(conversation.id)} style={[styles.conversation, sending && styles.dimmed]}>
               <View style={styles.avatar}>
                 <Avatar initials={initials} imageUrl={conversation.kind === "direct" ? getImagePublicUrl("profile-images", conversation.avatarPath) : null} color={colors.leaf} size={42} />
                 {conversation.kind !== "direct" && <View style={styles.groupMark}><Users color={colors.surface} size={9} /></View>}
@@ -182,13 +202,13 @@ export default function ShareScreen() {
           })}
         </ScrollView>
         : <EmptyState icon={MessageCircle} title={search ? "No matching chats" : "No chats available"} description={search ? "Try another chat name." : "Your conversations will appear here."} />}
-    {!loading && !!sourceMessage && conversations.length > 0 && <View style={[styles.footer, { paddingBottom: Math.max(12, insets.bottom) }]}>
+    {!loading && (!!sourceMessage || !!sharedProfile) && conversations.length > 0 && <View style={[styles.footer, { paddingBottom: Math.max(12, insets.bottom) }]}>
       <Text style={styles.selectionCount}>{selectedConversationIds.length === 0
         ? "Select one or more chats"
         : `${selectedConversationIds.length} ${selectedConversationIds.length === 1 ? "chat" : "chats"} selected`}</Text>
       <Pressable accessibilityRole="button" disabled={selectedConversationIds.length === 0 || sending} onPress={() => void forwardToSelected()} style={[styles.forwardButton, (selectedConversationIds.length === 0 || sending) && styles.forwardButtonDisabled]}>
         {sending ? <ActivityIndicator size="small" color={colors.surface} /> : <Forward color={colors.surface} size={16} />}
-        <Text style={styles.forwardButtonText}>Forward</Text>
+        <Text style={styles.forwardButtonText}>{sharedProfile ? "Share" : "Forward"}</Text>
       </Pressable>
     </View>}
   </View>;

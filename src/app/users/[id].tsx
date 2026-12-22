@@ -1,15 +1,16 @@
 import { useCallback, useState } from "react";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
-import { ArrowLeft, Ban, Bike, MapPin, MessageCircle, UserPlus, Users } from "lucide-react-native";
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
+import { ArrowLeft, Ban, Bike, MapPin, MessageCircle, MoreHorizontal, Share2, UserPlus, Users } from "lucide-react-native";
+import { ActivityIndicator, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { AppText as Text } from "../../components/app-text";
 import { useAuth } from "../../components/auth-provider";
 import { useStoreVersion } from "../../lib/store-events";
 import { Avatar } from "../../components/avatar";
 import { EmptyState } from "../../components/empty-state";
 import { ImagePreviewModal } from "../../components/image-preview-modal";
+import { InviteRideModal } from "../../components/invite-ride-modal";
 import { colors } from "../../components/theme";
-import { blockUser, createDirectConversation, createFriendRequest, FriendData, getImagePublicUrl, loadBlockedUsers, loadFriendRequests, loadPublicProfile, PublicProfileData, unblockUser } from "../../lib/app-data";
+import { addGroupConversationMembers, blockUser, ConversationData, createDirectConversation, createFriendRequest, FriendData, getImagePublicUrl, loadBlockedUsers, loadConversationParticipants, loadConversations, loadFriendRequests, loadPublicProfile, PublicProfileData, RideCardData, sendMessage, unblockUser } from "../../lib/app-data";
 import { loadLiveFriendLocations } from "../../services/location/live-tracking";
 
 export default function PublicUserProfileScreen() {
@@ -24,6 +25,11 @@ export default function PublicUserProfileScreen() {
   const [busy, setBusy] = useState(false);
   const [isBlocked, setIsBlocked] = useState(false);
   const [confirmingBlock, setConfirmingBlock] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [groupPickerOpen, setGroupPickerOpen] = useState(false);
+  const [groups, setGroups] = useState<ConversationData[]>([]);
+  const [groupsLoading, setGroupsLoading] = useState(false);
+  const [ridePickerOpen, setRidePickerOpen] = useState(false);
   const [picturePreviewOpen, setPicturePreviewOpen] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -127,13 +133,61 @@ export default function PublicUserProfileScreen() {
       if (isBlocked) await unblockUser(id);
       else await blockUser(id);
       setIsBlocked(!isBlocked);
-      setNotice(isBlocked ? "User unblocked." : "User blocked. You won’t receive their direct messages, friend requests, or join requests. They can still see you and your rides.");
+      setMenuOpen(false);
+      setNotice(isBlocked ? "User unblocked." : "User blocked. They cannot find you in search or add you to a ride or custom group. Existing shared rides and groups remain visible.");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not update the block.");
     } finally {
       setConfirmingBlock(false);
       setBusy(false);
     }
+  }
+
+  async function openGroupPicker() {
+    if (!userId || !id || Array.isArray(id) || busy) return;
+    setMenuOpen(false);
+    setGroupPickerOpen(true);
+    setGroupsLoading(true);
+    setError("");
+    try {
+      const conversations = await loadConversations(userId, true);
+      setGroups(conversations.filter((item) => item.kind === "group"));
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not load group chats.");
+      setGroupPickerOpen(false);
+    } finally {
+      setGroupsLoading(false);
+    }
+  }
+
+  async function addToGroup(group: ConversationData) {
+    if (!userId || !id || Array.isArray(id) || busy) return;
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      const members = await loadConversationParticipants(group.id, userId, true);
+      if (members.some((member) => member.userId === id)) {
+        setGroupPickerOpen(false);
+        setNotice(`Already a member of ${group.title}.`);
+        return;
+      }
+      await addGroupConversationMembers(group.id, [id], userId);
+      setGroupPickerOpen(false);
+      setNotice(`Added to ${group.title}.`);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not add this user to the group.");
+      setGroupPickerOpen(false);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function inviteToRide(ride: RideCardData) {
+    if (!userId || !id || Array.isArray(id)) throw new Error("This profile is unavailable.");
+    const conversationId = await createDirectConversation(id, userId);
+    await sendMessage(conversationId, userId, "Ride invitation", { sharedRideId: ride.id });
+    router.push({ pathname: "/chat/[id]", params: { id: conversationId, title: profile?.displayName ?? "Friend" } });
   }
 
   const initials = profile?.displayName.split(/\s+/).map((part) => part[0]).join("").slice(0, 2).toUpperCase() ?? "";
@@ -147,7 +201,7 @@ export default function PublicUserProfileScreen() {
     && friendLocationAccess.available;
 
   return <View style={styles.screen}>
-    <View style={styles.header}><Pressable accessibilityLabel="Back" onPress={() => router.back()} style={styles.back}><ArrowLeft color={colors.ink} size={19} /></Pressable><Text style={styles.headerTitle}>Rider profile</Text></View>
+    <View style={styles.header}><Pressable accessibilityLabel="Back" onPress={() => router.back()} style={styles.back}><ArrowLeft color={colors.ink} size={19} /></Pressable><Text style={styles.headerTitle}>Rider profile</Text>{!!profile && <Pressable accessibilityRole="button" accessibilityLabel="Profile options" onPress={() => setMenuOpen(true)} style={styles.menuButton}><MoreHorizontal color={colors.ink} size={20} /></Pressable>}</View>
     {loading ? <ActivityIndicator color={colors.leaf} style={styles.loader} /> : error && !profile ? <EmptyState icon={Users} title="Profile unavailable" description={error} /> : profile ? <ScrollView refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refreshProfile} tintColor={colors.leaf} colors={[colors.leaf]} />} contentContainerStyle={styles.content}>
       <View style={styles.profileCard}>{profilePictureUrl ? <Pressable accessibilityRole="button" accessibilityLabel="View profile picture" onPress={() => setPicturePreviewOpen(true)}><Avatar initials={initials || "R"} imageUrl={profilePictureUrl} size={62} /></Pressable> : <Avatar initials={initials || "R"} size={62} />}<Text style={styles.name}>{profile.displayName}</Text>
         {!!profile.homeCity && <View style={styles.city}><MapPin color={colors.leaf} size={13} /><Text style={styles.cityText}>{profile.homeCity}</Text></View>}
@@ -171,6 +225,27 @@ export default function PublicUserProfileScreen() {
       </Pressable>}
       <Pressable accessibilityRole="button" disabled={busy} onPress={() => void toggleBlock()} style={styles.blockButton}><Ban color={colors.danger} size={14} /><Text style={styles.blockText}>{isBlocked ? "Unblock user" : confirmingBlock ? "Tap again to confirm block" : "Block user"}</Text></Pressable>
     </ScrollView> : <EmptyState icon={Users} title="Profile unavailable" description="This rider hasn’t shared a public profile, or the account no longer exists." />}
+    <Modal visible={menuOpen} transparent animationType="fade" onRequestClose={() => { setMenuOpen(false); setConfirmingBlock(false); }}>
+      <View style={styles.modalLayer}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Close profile options" onPress={() => { setMenuOpen(false); setConfirmingBlock(false); }} style={StyleSheet.absoluteFill} />
+        <View style={styles.menu}>
+          <Pressable accessibilityRole="button" disabled={busy} onPress={() => { setMenuOpen(false); router.push({ pathname: "/share", params: { profileId: id } }); }} style={styles.menuItem}><Share2 color={colors.forest} size={17} /><Text style={styles.menuText}>Share profile</Text></Pressable>
+          <Pressable accessibilityRole="button" disabled={busy || isBlocked || friendship?.status !== "accepted"} onPress={() => { setMenuOpen(false); setRidePickerOpen(true); }} style={[styles.menuItem, (isBlocked || friendship?.status !== "accepted") && styles.menuItemDisabled]}><Bike color={colors.forest} size={17} /><Text style={styles.menuText}>Invite to ride</Text></Pressable>
+          <Pressable accessibilityRole="button" disabled={busy || isBlocked || friendship?.status !== "accepted"} onPress={() => void openGroupPicker()} style={[styles.menuItem, (isBlocked || friendship?.status !== "accepted") && styles.menuItemDisabled]}><Users color={colors.forest} size={17} /><Text style={styles.menuText}>Add to group</Text></Pressable>
+          <Pressable accessibilityRole="button" disabled={busy} onPress={() => void toggleBlock()} style={styles.menuItem}><Ban color="#A25743" size={17} /><Text style={styles.blockText}>{isBlocked ? "Unblock user" : confirmingBlock ? "Tap again to confirm block" : "Block user"}</Text></Pressable>
+        </View>
+      </View>
+    </Modal>
+    {ridePickerOpen && !!userId && <InviteRideModal userId={userId} onClose={() => setRidePickerOpen(false)} onInvite={inviteToRide} />}
+    <Modal visible={groupPickerOpen} transparent animationType="fade" onRequestClose={() => { if (!busy) setGroupPickerOpen(false); }}>
+      <View style={styles.modalLayer}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Close group picker" onPress={() => { if (!busy) setGroupPickerOpen(false); }} style={StyleSheet.absoluteFill} />
+        <View style={styles.picker}>
+          <Text style={styles.pickerTitle}>Add to a group</Text>
+          {groupsLoading ? <ActivityIndicator color={colors.leaf} /> : groups.length ? <ScrollView>{groups.map((group) => <Pressable key={group.id} accessibilityRole="button" disabled={busy} onPress={() => void addToGroup(group)} style={styles.menuItem}><Users color={colors.forest} size={17} /><Text style={styles.menuText}>{group.title}</Text></Pressable>)}</ScrollView> : <Text style={styles.stateText}>No custom group chats available.</Text>}
+        </View>
+      </View>
+    </Modal>
     <ImagePreviewModal imageUrl={profilePictureUrl} visible={picturePreviewOpen} label={profile?.displayName ?? "Profile"} onClose={() => setPicturePreviewOpen(false)} />
   </View>;
 }
@@ -179,7 +254,15 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.paper },
   header: { height: 54, paddingHorizontal: 17, flexDirection: "row", alignItems: "center", gap: 10 },
   back: { width: 28, height: 38, justifyContent: "center" },
-  headerTitle: { color: colors.ink, fontSize: 12, fontWeight: "700" },
+  headerTitle: { flex: 1, color: colors.ink, fontSize: 12, fontWeight: "700" },
+  menuButton: { width: 40, height: 40, alignItems: "center", justifyContent: "center" },
+  modalLayer: { flex: 1, backgroundColor: "#00000044", justifyContent: "center", paddingHorizontal: 20 },
+  menu: { position: "absolute", right: 16, top: 54, width: 220, padding: 8, borderRadius: 10, backgroundColor: colors.surface, elevation: 8 },
+  menuItem: { minHeight: 44, paddingHorizontal: 10, flexDirection: "row", alignItems: "center", gap: 10 },
+  menuItemDisabled: { opacity: 0.4 },
+  menuText: { flex: 1, color: colors.ink, fontSize: 11, fontWeight: "700" },
+  picker: { maxHeight: "70%", padding: 16, borderRadius: 12, backgroundColor: colors.surface },
+  pickerTitle: { marginBottom: 12, color: colors.ink, fontSize: 15, fontWeight: "700" },
   content: { flexGrow: 1, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 24 },
   profileCard: { padding: 20, alignItems: "center", borderWidth: 1, borderColor: colors.line, borderRadius: 20, backgroundColor: colors.surface },
   name: { marginTop: 12, color: colors.ink, fontFamily: "Georgia", fontSize: 23 },

@@ -4,7 +4,7 @@ import * as DocumentPicker from "expo-document-picker";
 import { Alert, ActivityIndicator, AppState, Image, Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import type { TextInput as RNTextInput } from "react-native";
 import { AppText as Text, AppTextInput as TextInput } from "../../components/app-text";
-import { ArrowLeft, BellOff, ChevronsUp, FileText, Film, Forward, ImagePlus, LogOut, MessageCircle, MoreHorizontal, Music2, Paintbrush, Paperclip, Reply, Search, Send, Trash2, UserPlus, Users, X } from "lucide-react-native";
+import { ArrowLeft, BellOff, Bike, ChevronsUp, FileText, Film, Forward, ImagePlus, LogOut, MessageCircle, MoreHorizontal, Music2, Paintbrush, Paperclip, Reply, Search, Send, Trash2, UserPlus, Users, X } from "lucide-react-native";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "../../components/auth-provider";
@@ -13,10 +13,12 @@ import { supabase } from "../../lib/supabase";
 import { EmptyState } from "../../components/empty-state";
 import { Avatar } from "../../components/avatar";
 import { ImagePreviewModal } from "../../components/image-preview-modal";
+import { InviteRideModal } from "../../components/invite-ride-modal";
 import { VideoAttachmentThumbnail } from "../../components/video-attachment-thumbnail";
+import { SharedMessageCard } from "../../components/shared-message-card";
 import { colors } from "../../components/theme";
 import { useStoreVersion } from "../../lib/store-events";
-import { ChatBackground, clearConversationMessages, ConversationData, getAttachmentKind, getImagePublicUrl, getMessageImageUrl, ImageUploadAsset, leaveGroupConversation, loadConversationParticipants, loadConversations, loadMessages, markConversationRead, MAX_MESSAGE_ATTACHMENT_SIZE_BYTES, MessageData, restoreConversation, sendMessage, setConversationActive, syncMessages, updateConversationPreferences, uploadMessageMedia } from "../../lib/app-data";
+import { ChatBackground, clearConversationMessages, ConversationData, createDirectConversation, getAttachmentKind, getImagePublicUrl, getMessageImageUrl, ImageUploadAsset, leaveGroupConversation, loadBlockedUsers, loadConversationParticipants, loadConversations, loadMessages, markConversationRead, MAX_MESSAGE_ATTACHMENT_SIZE_BYTES, MessageData, restoreConversation, RideCardData, sendMessage, setConversationActive, syncMessages, updateConversationPreferences, uploadMessageMedia } from "../../lib/app-data";
 
 const COMPOSER_FIELD_MIN_HEIGHT = 42;
 const IMAGE_URL_TTL_MS = 55 * 60 * 1000;
@@ -71,6 +73,7 @@ export default function ChatScreen() {
   const [replyChainTarget, setReplyChainTarget] = useState<MessageData | null>(null);
   const [previewImage, setPreviewImage] = useState<{ uri: string; label: string } | null>(null);
   const [chatMenuOpen, setChatMenuOpen] = useState(false);
+  const [ridePickerOpen, setRidePickerOpen] = useState(false);
   const [muteOptionsOpen, setMuteOptionsOpen] = useState(false);
   const [backgroundOptionsOpen, setBackgroundOptionsOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -144,6 +147,11 @@ export default function ChatScreen() {
         setSenderNames(Object.fromEntries(participants.map((participant) => [participant.userId, participant.displayName])));
         setSenderAvatarPaths(Object.fromEntries(participants.map((participant) => [participant.userId, participant.avatarPath])));
       }
+      void loadConversationParticipants(id, userId, true).then((freshParticipants) => {
+        if (!active) return;
+        setSenderNames(Object.fromEntries(freshParticipants.map((participant) => [participant.userId, participant.displayName])));
+        setSenderAvatarPaths(Object.fromEntries(freshParticipants.map((participant) => [participant.userId, participant.avatarPath])));
+      }).catch((cause: unknown) => console.warn("[chat] Could not refresh participant identities", cause));
     }).catch((cause: unknown) => {
       if (active) setError(cause instanceof Error ? cause.message : "Could not load this conversation.");
     }).finally(() => { if (active) setLoading(false); });
@@ -477,6 +485,20 @@ export default function ChatScreen() {
     router.push({ pathname: "/chat-members/[id]", params: { id: conversation.id, mode } });
   }
 
+  async function inviteToRide(ride: RideCardData) {
+    if (!conversation || conversation.kind !== "direct" || !conversation.otherUserId || !userId) {
+      throw new Error("This direct conversation is unavailable.");
+    }
+    const blockedUsers = await loadBlockedUsers();
+    if (blockedUsers.some((blocked) => blocked.id === conversation.otherUserId)) {
+      throw new Error("Unblock this user before inviting them to a ride.");
+    }
+    const directId = await createDirectConversation(conversation.otherUserId, userId);
+    if (directId !== conversation.id) throw new Error("This conversation is no longer available.");
+    const message = await sendMessage(directId, userId, "Ride invitation", { sharedRideId: ride.id });
+    setMessages((current) => current.some((item) => item.id === message.id) ? current : [...current, message]);
+  }
+
   async function submitMessage() {
     const body = draft.trim();
     if (!conversation || !userId || (!body && !attachmentAsset) || body.length > 5000 || sending) return;
@@ -536,6 +558,7 @@ export default function ChatScreen() {
               {senderName && <Text style={styles.senderName}>{senderName}</Text>}
               {message.isForwarded && <View style={styles.forwardedIndicator}><Forward color={colors.forest} size={12} /><Text style={styles.forwardedLabel}>Forwarded</Text></View>}
               {message.replyToMessageId && <Pressable accessibilityRole="button" accessibilityLabel={`Go to message replied to by ${senderDisplayName}`} onPress={() => scrollToMessage(message.replyToMessageId!)} style={styles.replyPreview}><Text numberOfLines={1} style={styles.replyPreviewText}><Text style={styles.replyPreviewSender}>{repliedTo ? senderNames[repliedTo.senderId] ?? "Rider" : "Message"}: </Text>{repliedTo ? repliedTo.attachmentPath ? getAttachmentLabel(repliedTo) : repliedTo.body : "Original message unavailable"}</Text></Pressable>}
+              {!!userId && (!!message.sharedProfileId || !!message.sharedRideId) && <SharedMessageCard userId={userId} profileId={message.sharedProfileId} rideId={message.sharedRideId} />}
               {message.attachmentPath && (attachmentKind === "image" && message.attachmentUrl
                 ? <Pressable accessibilityRole="imagebutton" accessibilityLabel={`View ${message.attachmentName ?? "shared image"}`} onPress={() => setPreviewImage({ uri: message.attachmentUrl!, label: message.attachmentName ?? "Shared image" })}><Image source={{ uri: message.attachmentUrl }} resizeMode="cover" style={styles.messageImage} /></Pressable>
                 : attachmentKind === "video"
@@ -546,7 +569,7 @@ export default function ChatScreen() {
                       : attachmentKind === "image" ? <ImagePlus color={colors.forest} size={19} /> : <FileText color={colors.forest} size={19} />}</View>
                     <View style={styles.attachmentMessageCopy}><Text numberOfLines={1} style={styles.attachmentMessageName}>{message.attachmentName ?? "Attachment"}</Text><Text style={styles.attachmentMessageType}>{message.attachmentMimeType ?? "Tap to open"}</Text></View>
                   </Pressable>)}
-              {message.body && (!message.attachmentPath || (message.body !== "Photo" && message.body !== "Attachment")) && <Text style={[styles.message, message.attachmentPath && styles.attachmentMessage]}>{message.body}</Text>}
+              {message.body && !message.sharedProfileId && !message.sharedRideId && (!message.attachmentPath || (message.body !== "Photo" && message.body !== "Attachment")) && <Text style={[styles.message, message.attachmentPath && styles.attachmentMessage]}>{message.body}</Text>}
               <Text style={styles.messageTime}>{new Date(message.createdAt).toLocaleString(undefined, { hour: "numeric", minute: "2-digit" })}</Text>
               {deliveryStatus && <Text style={styles.deliveryStatus}>{deliveryStatus[0].toUpperCase() + deliveryStatus.slice(1)}</Text>}
             </Pressable>
@@ -611,13 +634,15 @@ export default function ChatScreen() {
           <Pressable accessibilityRole="button" onPress={() => { setChatMenuOpen(false); setMuteOptionsOpen(true); }} style={styles.menuAction}><BellOff color={colors.forest} size={17} /><Text style={styles.menuActionText}>{conversation?.mutedForever || (conversation?.mutedUntil && new Date(conversation.mutedUntil).getTime() > Date.now()) ? "Mute settings" : "Mute chat"}</Text></Pressable>
           <Pressable accessibilityRole="button" onPress={confirmClearChat} style={styles.menuAction}><MessageCircle color={colors.forest} size={17} /><Text style={styles.menuActionText}>Clear chat</Text></Pressable>
           <Pressable accessibilityRole="button" onPress={openSearch} style={styles.menuAction}><Search color={colors.forest} size={17} /><Text style={styles.menuActionText}>Search</Text></Pressable>
+          {conversation?.kind === "direct" && <Pressable accessibilityRole="button" onPress={() => { setChatMenuOpen(false); setRidePickerOpen(true); }} style={styles.menuAction}><Bike color={colors.forest} size={17} /><Text style={styles.menuActionText}>Invite to ride</Text></Pressable>}
           {conversation?.kind === "direct" && <Pressable accessibilityRole="button" onPress={() => openMemberManager("create-group")} style={styles.menuAction}><Users color={colors.forest} size={17} /><Text style={styles.menuActionText}>Add to group</Text></Pressable>}
           {conversation?.kind === "group" && <Pressable accessibilityRole="button" onPress={() => openMemberManager("add-user")} style={styles.menuAction}><UserPlus color={colors.forest} size={17} /><Text style={styles.menuActionText}>Add user</Text></Pressable>}
-          {(conversation?.kind === "group" || conversation?.kind === "ride") && <Pressable accessibilityRole="button" onPress={() => { setChatMenuOpen(false); confirmLeaveGroup(); }} style={styles.menuAction}><LogOut color={colors.danger} size={17} /><Text style={[styles.menuActionText, styles.destructiveText]}>Leave group</Text></Pressable>}
-          {conversation?.kind === "direct" && <Pressable accessibilityRole="button" onPress={confirmDeleteChat} style={styles.menuAction}><Trash2 color={colors.danger} size={17} /><Text style={[styles.menuActionText, styles.destructiveText]}>Delete chat</Text></Pressable>}
+          {(conversation?.kind === "group" || conversation?.kind === "ride") && <Pressable accessibilityRole="button" onPress={() => { setChatMenuOpen(false); confirmLeaveGroup(); }} style={styles.menuAction}><LogOut color="#9B493C" size={17} /><Text style={[styles.menuActionText, styles.destructiveText]}>Leave group</Text></Pressable>}
+          {conversation?.kind === "direct" && <Pressable accessibilityRole="button" onPress={confirmDeleteChat} style={styles.menuAction}><Trash2 color="#9B493C" size={17} /><Text style={[styles.menuActionText, styles.destructiveText]}>Delete chat</Text></Pressable>}
         </View>
       </Pressable>
     </Modal>
+    {ridePickerOpen && !!userId && <InviteRideModal userId={userId} onClose={() => setRidePickerOpen(false)} onInvite={inviteToRide} />}
     <Modal transparent visible={muteOptionsOpen} animationType="fade" onRequestClose={() => setMuteOptionsOpen(false)}>
       <Pressable style={styles.modalBackdrop} onPress={() => setMuteOptionsOpen(false)}>
         <View style={styles.optionPanel}>

@@ -230,7 +230,7 @@ export default function AccountSettingsScreen() {
 
       <Text style={styles.sectionTitle}>Blocked users</Text>
       <View style={styles.actionCard}>
-        {blocked.length === 0 ? <Text style={styles.settingDetail}>You haven’t blocked anyone. Blocked users can still see you and your rides, but their direct messages, friend requests and join requests aren’t delivered to you.</Text> : blocked.map((user) => (
+        {blocked.length === 0 ? <Text style={styles.settingDetail}>You haven’t blocked anyone. Blocked users cannot find you in search or add you to rides or custom groups. They can still see you in shared rides and groups; their direct messages, friend requests and join requests aren’t delivered to you.</Text> : blocked.map((user) => (
           <View key={user.id} style={styles.settingRow}><Avatar initials={user.name.split(/\s+/).map((part) => part[0]).join("").slice(0, 2).toUpperCase()} imageUrl={getImagePublicUrl("profile-images", user.avatarPath)} size={36} /><View style={styles.settingCopy}><Text style={styles.settingTitle}>{user.name}</Text></View><Pressable accessibilityRole="button" disabled={unblockingId === user.id} onPress={() => void handleUnblock(user.id)} style={styles.smallButton}>{unblockingId === user.id ? <ActivityIndicator size="small" color={colors.forest} /> : <Text style={styles.smallButtonText}>Unblock</Text>}</Pressable></View>
         ))}
       </View>
