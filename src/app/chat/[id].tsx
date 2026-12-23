@@ -4,12 +4,14 @@ import * as DocumentPicker from "expo-document-picker";
 import { Alert, ActivityIndicator, AppState, Image, Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import type { TextInput as RNTextInput } from "react-native";
 import { AppText as Text, AppTextInput as TextInput } from "../../components/app-text";
-import { ArrowLeft, BellOff, Bike, ChevronsUp, FileText, Film, Forward, ImagePlus, LogOut, MessageCircle, MoreHorizontal, Music2, Paintbrush, Paperclip, Reply, Search, Send, Trash2, UserPlus, Users, X } from "lucide-react-native";
+import { ArrowLeft, BellOff, Bike, ChevronsUp, FileText, Film, Forward, ImagePlus, LogOut, MessageCircle, MoreHorizontal, Music2, Paintbrush, Paperclip, Phone, Reply, Search, Send, Trash2, UserPlus, Users, X } from "lucide-react-native";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "../../components/auth-provider";
 import { setForegroundConversation } from "../../lib/notifications";
 import { supabase } from "../../lib/supabase";
+import { loadVoiceCallHistory, startVoiceCall } from "../../lib/voice-calls";
+import type { VoiceCallData } from "../../lib/voice-calls";
 import { EmptyState } from "../../components/empty-state";
 import { Avatar } from "../../components/avatar";
 import { ImagePreviewModal } from "../../components/image-preview-modal";
@@ -17,6 +19,7 @@ import { InviteRideModal } from "../../components/invite-ride-modal";
 import { VideoAttachmentThumbnail } from "../../components/video-attachment-thumbnail";
 import { SharedMessageCard } from "../../components/shared-message-card";
 import { colors } from "../../components/theme";
+import { voiceCallHref } from "../../lib/call-routing";
 import { useStoreVersion } from "../../lib/store-events";
 import { ChatBackground, clearConversationMessages, ConversationData, createDirectConversation, getAttachmentKind, getImagePublicUrl, getMessageImageUrl, ImageUploadAsset, leaveGroupConversation, loadBlockedUsers, loadConversationParticipants, loadConversations, loadMessages, markConversationRead, MAX_MESSAGE_ATTACHMENT_SIZE_BYTES, MessageData, restoreConversation, RideCardData, sendMessage, setConversationActive, syncMessages, updateConversationPreferences, uploadMessageMedia } from "../../lib/app-data";
 
@@ -55,6 +58,30 @@ function formatAttachmentSize(bytes: number | null | undefined): string | null {
   return bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
+function getCallActivityLabel(call: VoiceCallData, userId: string): string {
+  if (call.status === "ringing") return call.createdBy === userId ? "Outgoing voice call" : "Incoming voice call";
+  if (call.status === "active") {
+    return call.participantStatus === "ringing" || call.participantStatus === "invited"
+      ? "Invited to voice call"
+      : "Voice call connected";
+  }
+  if (call.status === "missed") return call.participantStatus === "missed" ? "Missed voice call" : "No answer";
+  if (call.status === "declined") return call.participantStatus === "declined" ? "Declined voice call" : "Voice call declined";
+  if (call.status === "cancelled") {
+    if (call.participantStatus === "missed") return "Missed voice call";
+    return call.createdBy === userId ? "Canceled voice call" : "Voice call canceled";
+  }
+  return "Voice call ended";
+}
+
+function getCallDuration(call: VoiceCallData): string | null {
+  if (!call.startedAt || !call.endedAt) return null;
+  const durationSeconds = Math.max(0, Math.floor((Date.parse(call.endedAt) - Date.parse(call.startedAt)) / 1000));
+  const minutes = Math.floor(durationSeconds / 60);
+  const seconds = durationSeconds % 60;
+  return minutes ? `${minutes}m ${seconds}s` : `${seconds}s`;
+}
+
 export default function ChatScreen() {
   const router = useRouter();
   const { id, title: routeTitle } = useLocalSearchParams<{ id: string; title?: string }>();
@@ -62,6 +89,7 @@ export default function ChatScreen() {
   const storeVersion = useStoreVersion();
   const [conversation, setConversation] = useState<ConversationData | null>(null);
   const [messages, setMessages] = useState<MessageData[]>([]);
+  const [callHistory, setCallHistory] = useState<VoiceCallData[]>([]);
   const [senderNames, setSenderNames] = useState<Record<string, string>>({});
   const [senderAvatarPaths, setSenderAvatarPaths] = useState<Record<string, string | null>>({});
   const [typingUsers, setTypingUsers] = useState<{ userId: string; displayName: string }[]>([]);
@@ -80,6 +108,7 @@ export default function ChatScreen() {
   const [searchQuery, setSearchQuery] = useState("");
   const [chatActionError, setChatActionError] = useState("");
   const [sending, setSending] = useState(false);
+  const [callStarting, setCallStarting] = useState(false);
   const [keyboardVisible, setKeyboardVisible] = useState(false);
   const [sendError, setSendError] = useState("");
   const [loading, setLoading] = useState(true);
@@ -121,6 +150,7 @@ export default function ChatScreen() {
         if (!active) return;
         setConversation(null);
         setMessages([]);
+        setCallHistory([]);
         setSenderNames({});
         setSenderAvatarPaths({});
         setError("");
@@ -211,10 +241,39 @@ export default function ChatScreen() {
     if (loading) return;
     const frame = requestAnimationFrame(() => messagesRef.current?.scrollToEnd({ animated: false }));
     return () => cancelAnimationFrame(frame);
-  }, [loading, messages.length]);
+  }, [loading, messages.length, callHistory.length]);
 
   const conversationId = conversation?.id;
   const lastMessageAt = messages[messages.length - 1]?.createdAt;
+  useEffect(() => {
+    if (loading || !conversationId || !userId) return;
+    let active = true;
+    const refreshCallHistory = () => {
+      void loadVoiceCallHistory()
+        .then((rows) => {
+          if (active) setCallHistory(rows.filter((call) => call.conversationId === conversationId));
+        })
+        .catch((cause: unknown) => console.warn("[chat] Could not refresh call history", cause));
+    };
+    refreshCallHistory();
+    const channel = supabase.channel(`voice-call-activity:${conversationId}:${userId}`)
+      .on("postgres_changes", {
+        event: "*",
+        schema: "public",
+        table: "voice_calls",
+        filter: `conversation_id=eq.${conversationId}`,
+      }, refreshCallHistory)
+      .subscribe((status) => {
+        if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
+          console.warn("[chat] Voice call activity subscription unavailable", status);
+        }
+      });
+    return () => {
+      active = false;
+      void supabase.removeChannel(channel).catch((cause: unknown) => console.warn("[chat] Could not close call activity subscription", cause));
+    };
+  }, [conversationId, loading, userId]);
+
   useEffect(() => {
     if (loading || !conversationId || !userId) return;
     let active = true;
@@ -277,6 +336,13 @@ export default function ChatScreen() {
   const visibleMessages = searchValue
     ? messages.filter((message) => message.body.toLocaleLowerCase().includes(searchValue))
     : messages;
+  const visibleCallHistory = callHistory.filter((call) =>
+    (!conversation?.clearedAt || call.createdAt > conversation.clearedAt)
+      && (!searchValue || getCallActivityLabel(call, userId ?? "").toLocaleLowerCase().includes(searchValue)));
+  const visibleTimeline = [
+    ...visibleMessages.map((message) => ({ kind: "message" as const, createdAt: message.createdAt, message })),
+    ...visibleCallHistory.map((call) => ({ kind: "call" as const, createdAt: call.createdAt, call })),
+  ].sort((left, right) => left.createdAt.localeCompare(right.createdAt));
 
   function publishTypingPresence(typing: boolean) {
     typingActiveRef.current = typing;
@@ -485,6 +551,20 @@ export default function ChatScreen() {
     router.push({ pathname: "/chat-members/[id]", params: { id: conversation.id, mode } });
   }
 
+  async function beginVoiceCall() {
+    if (!conversation || callStarting) return;
+    setCallStarting(true);
+    setChatActionError("");
+    try {
+      const callId = await startVoiceCall(conversation.id);
+      router.push(voiceCallHref(callId));
+    } catch (cause) {
+      setChatActionError(cause instanceof Error ? cause.message : "Could not start this call.");
+    } finally {
+      setCallStarting(false);
+    }
+  }
+
   async function inviteToRide(ride: RideCardData) {
     if (!conversation || conversation.kind !== "direct" || !conversation.otherUserId || !userId) {
       throw new Error("This direct conversation is unavailable.");
@@ -533,11 +613,22 @@ export default function ChatScreen() {
   return <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === "ios" ? "padding" : Platform.OS === "android" ? "height" : undefined}>
     {searchOpen
       ? <View style={styles.header}><View style={styles.chatSearchBar}><Search color={colors.muted} size={17} /><TextInput ref={searchInputRef} autoFocus value={searchQuery} onChangeText={setSearchQuery} placeholder="Search messages" placeholderTextColor={colors.subtle} returnKeyType="search" style={styles.chatSearchInput} /><Pressable accessibilityRole="button" accessibilityLabel="Close message search" onPress={() => { setSearchOpen(false); setSearchQuery(""); Keyboard.dismiss(); }}><X color={colors.muted} size={19} /></Pressable></View></View>
-      : <View style={styles.header}><Pressable accessibilityRole="button" accessibilityLabel="Back to messages" style={styles.back} onPress={() => router.back()}><ArrowLeft color={colors.ink} size={19} /></Pressable><View style={styles.headerDetails}><Pressable accessibilityRole="button" accessibilityLabel={`View ${title}'s profile picture`} disabled={!directAvatarUrl} onPress={() => setAvatarPreviewOpen(true)}><Avatar initials={initials || "?"} imageUrl={directAvatarUrl} color={colors.leaf} size={38} /></Pressable><Pressable accessibilityRole="button" accessibilityLabel={`Open details for ${title}`} disabled={!conversation} onPress={() => conversation && router.push({ pathname: "/chat-details/[id]", params: { id: conversation.id } })} style={styles.headerText}><Text numberOfLines={1} style={styles.name}>{title}</Text></Pressable></View><Pressable accessibilityRole="button" accessibilityLabel="Chat options" onPress={() => setChatMenuOpen(true)} style={styles.more}><MoreHorizontal color={colors.muted} size={20} /></Pressable></View>}
+      : <View style={styles.header}><Pressable accessibilityRole="button" accessibilityLabel="Back to messages" style={styles.back} onPress={() => router.back()}><ArrowLeft color={colors.ink} size={19} /></Pressable><View style={styles.headerDetails}><Pressable accessibilityRole="button" accessibilityLabel={`View ${title}'s profile picture`} disabled={!directAvatarUrl} onPress={() => setAvatarPreviewOpen(true)}><Avatar initials={initials || "?"} imageUrl={directAvatarUrl} color={colors.leaf} size={38} /></Pressable><Pressable accessibilityRole="button" accessibilityLabel={`Open details for ${title}`} disabled={!conversation} onPress={() => conversation && router.push({ pathname: "/chat-details/[id]", params: { id: conversation.id } })} style={styles.headerText}><Text numberOfLines={1} style={styles.name}>{title}</Text></Pressable></View><Pressable accessibilityRole="button" accessibilityLabel="Start voice call" disabled={!conversation || callStarting} onPress={() => void beginVoiceCall()} style={styles.more}>{callStarting ? <ActivityIndicator size="small" color={colors.forest} /> : <Phone color={colors.forest} size={19} />}</Pressable><Pressable accessibilityRole="button" accessibilityLabel="Chat options" onPress={() => setChatMenuOpen(true)} style={styles.more}><MoreHorizontal color={colors.muted} size={20} /></Pressable></View>}
     <ImagePreviewModal imageUrl={directAvatarUrl} visible={avatarPreviewOpen} label={title} onClose={() => setAvatarPreviewOpen(false)} />
     {!!chatActionError && <Text accessibilityRole="alert" style={styles.chatActionError}>{chatActionError}</Text>}
     <ScrollView ref={messagesRef} style={[styles.messages, { backgroundColor: CHAT_BACKGROUNDS[conversation?.background ?? "default"].color }]} contentContainerStyle={styles.messageContent} onLayout={() => messagesRef.current?.scrollToEnd({ animated: false })} onContentSizeChange={() => messagesRef.current?.scrollToEnd({ animated: false })} keyboardShouldPersistTaps="handled">
-      {loading ? <ActivityIndicator color={colors.leaf} style={styles.loader} /> : error ? <EmptyState icon={MessageCircle} title="Conversation unavailable" description={error} /> : visibleMessages.length ? visibleMessages.map((message) => {
+      {loading ? <ActivityIndicator color={colors.leaf} style={styles.loader} /> : error ? <EmptyState icon={MessageCircle} title="Conversation unavailable" description={error} /> : visibleTimeline.length ? visibleTimeline.map((entry) => {
+        if (entry.kind === "call") {
+          const duration = getCallDuration(entry.call);
+          return <View key={entry.call.callId} style={styles.callActivityRow}>
+            <View style={styles.callActivityIcon}><Phone color={colors.forest} size={15} /></View>
+            <View style={styles.callActivityCopy}>
+              <Text style={styles.callActivityTitle}>{getCallActivityLabel(entry.call, userId ?? "")}{duration ? ` · ${duration}` : ""}</Text>
+              <Text style={styles.callActivityTime}>{new Date(entry.call.createdAt).toLocaleString(undefined, { hour: "numeric", minute: "2-digit" })}</Text>
+            </View>
+          </View>;
+        }
+        const message = entry.message;
         const mine = message.senderId === userId;
         const senderDisplayName = senderNames[message.senderId] ?? (conversation?.kind === "direct" ? conversation.title : "Rider");
         const senderInitials = senderDisplayName.split(/\s+/).map((part) => part[0]).join("").slice(0, 2).toUpperCase();
@@ -702,6 +793,11 @@ const styles = StyleSheet.create({
   sendError: { width: "100%", color: colors.danger, fontSize: 8, lineHeight: 12 },
   loader: { marginVertical: 28 },
   messageRow: { width: "100%", flexDirection: "row", alignItems: "flex-end", gap: 7 },
+  callActivityRow: { alignSelf: "center", maxWidth: "86%", minHeight: 44, paddingHorizontal: 12, paddingVertical: 8, borderWidth: 1, borderColor: colors.line, borderRadius: 16, backgroundColor: colors.surface, flexDirection: "row", alignItems: "center", gap: 9 },
+  callActivityIcon: { width: 28, height: 28, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: colors.paleGreen },
+  callActivityCopy: { flex: 1, gap: 2 },
+  callActivityTitle: { color: colors.ink, fontSize: 8, fontWeight: "700" },
+  callActivityTime: { color: colors.subtle, fontSize: 7 },
   myMessageRow: { justifyContent: "flex-end" },
   messageBubbleWrap: { position: "relative", maxWidth: "82%" },
   messageWithReplyChain: { marginBottom: 9 },
