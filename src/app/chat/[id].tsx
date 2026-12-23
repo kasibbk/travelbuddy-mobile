@@ -728,8 +728,8 @@ export default function ChatScreen() {
           {conversation?.kind === "direct" && <Pressable accessibilityRole="button" onPress={() => { setChatMenuOpen(false); setRidePickerOpen(true); }} style={styles.menuAction}><Bike color={colors.forest} size={17} /><Text style={styles.menuActionText}>Invite to ride</Text></Pressable>}
           {conversation?.kind === "direct" && <Pressable accessibilityRole="button" onPress={() => openMemberManager("create-group")} style={styles.menuAction}><Users color={colors.forest} size={17} /><Text style={styles.menuActionText}>Add to group</Text></Pressable>}
           {conversation?.kind === "group" && <Pressable accessibilityRole="button" onPress={() => openMemberManager("add-user")} style={styles.menuAction}><UserPlus color={colors.forest} size={17} /><Text style={styles.menuActionText}>Add user</Text></Pressable>}
-          {(conversation?.kind === "group" || conversation?.kind === "ride") && <Pressable accessibilityRole="button" onPress={() => { setChatMenuOpen(false); confirmLeaveGroup(); }} style={styles.menuAction}><LogOut color="#9B493C" size={17} /><Text style={[styles.menuActionText, styles.destructiveText]}>Leave group</Text></Pressable>}
-          {conversation?.kind === "direct" && <Pressable accessibilityRole="button" onPress={confirmDeleteChat} style={styles.menuAction}><Trash2 color="#9B493C" size={17} /><Text style={[styles.menuActionText, styles.destructiveText]}>Delete chat</Text></Pressable>}
+          {(conversation?.kind === "group" || conversation?.kind === "ride") && <Pressable accessibilityRole="button" onPress={() => { setChatMenuOpen(false); confirmLeaveGroup(); }} style={styles.menuAction}><LogOut color={colors.danger} size={17} /><Text style={[styles.menuActionText, styles.destructiveText]}>Leave group</Text></Pressable>}
+          {conversation?.kind === "direct" && <Pressable accessibilityRole="button" onPress={confirmDeleteChat} style={styles.menuAction}><Trash2 color={colors.danger} size={17} /><Text style={[styles.menuActionText, styles.destructiveText]}>Delete chat</Text></Pressable>}
         </View>
       </Pressable>
     </Modal>

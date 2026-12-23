@@ -37,6 +37,28 @@ function matchesWhen(startsAt: string, when: WhenFilter) {
   return start.getMonth() === now.getMonth() && start.getFullYear() === now.getFullYear();
 }
 
+type WhenFilter = "all" | "today" | "week" | "weekend" | "month";
+const WHEN_FILTERS: { key: WhenFilter; label: string }[] = [
+  { key: "all", label: "All" },
+  { key: "today", label: "Today" },
+  { key: "week", label: "This week" },
+  { key: "weekend", label: "Weekend" },
+  { key: "month", label: "This month" },
+];
+
+// Cars / Bikes filters from the mockup need a vehicle field on rides first (not in the database yet).
+function matchesWhen(startsAt: string, when: WhenFilter) {
+  if (when === "all") return true;
+  const start = new Date(startsAt);
+  const now = new Date();
+  const dayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const days = (start.getTime() - dayStart.getTime()) / 86_400_000;
+  if (when === "today") return days >= 0 && days < 1;
+  if (when === "week") return days >= 0 && days < 7;
+  if (when === "weekend") return days >= 0 && days < 9 && (start.getDay() === 0 || start.getDay() === 6);
+  return start.getMonth() === now.getMonth() && start.getFullYear() === now.getFullYear();
+}
+
 export default function DiscoverScreen() {
   const router = useRouter();
   const { ready, userId } = useAuth();
