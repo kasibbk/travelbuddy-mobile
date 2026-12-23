@@ -1,6 +1,6 @@
 import { createContext, PropsWithChildren, useContext, useEffect, useRef, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
-import { AppState } from "react-native";
+import { AppState, Platform } from "react-native";
 import { supabase } from "../lib/supabase";
 import { getAuthRedirectUrl } from "../lib/auth-links";
 import { clearStore } from "../lib/local-store";
@@ -37,14 +37,30 @@ export function AuthProvider({ children }: PropsWithChildren) {
         .catch((error: unknown) => console.warn("[location] Could not resume background tracking", error));
     }
 
+    function updateAutoRefresh(state: string | null | undefined) {
+      if (Platform.OS === "web") return;
+      const task = state === "active"
+        ? supabase.auth.startAutoRefresh()
+        : supabase.auth.stopAutoRefresh();
+      void task.catch((error: unknown) => console.warn("[auth] Could not update token refresh lifecycle", error));
+    }
+
+    updateAutoRefresh(AppState.currentState);
     const appStateSubscription = AppState.addEventListener("change", (state) => {
+      updateAutoRefresh(state);
       if (state !== "active") return;
       void supabase.auth.getSession()
-        .then(({ data, error }) => {
+        .then(async ({ data, error }) => {
           if (error) throw error;
-          if (mounted && data.session?.user.id) resumeLocationForUser(data.session.user.id, true);
+          let currentSession = data.session;
+          if (currentSession?.expires_at && currentSession.expires_at * 1000 <= Date.now()) {
+            const refreshed = await supabase.auth.refreshSession();
+            if (refreshed.error) throw refreshed.error;
+            currentSession = refreshed.data.session;
+          }
+          if (mounted && currentSession?.user.id) resumeLocationForUser(currentSession.user.id, true);
         })
-        .catch((error: unknown) => console.warn("[location] Could not reconcile tracking after app resume", error));
+        .catch((error: unknown) => console.warn("[auth] Could not refresh session after app resume", error));
     });
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, nextSession) => {
@@ -78,6 +94,10 @@ export function AuthProvider({ children }: PropsWithChildren) {
       mounted = false;
       subscription.unsubscribe();
       appStateSubscription.remove();
+      if (Platform.OS !== "web") {
+        void supabase.auth.stopAutoRefresh()
+          .catch((error: unknown) => console.warn("[auth] Could not stop token refresh", error));
+      }
     };
   }, []);
 

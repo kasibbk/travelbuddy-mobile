@@ -2,17 +2,27 @@
   "expo": {
     "name": "travelbuddy-mobile",
     "slug": "travelbuddy-mobile",
+    "scheme": "travelbuddy",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
       "bundleIdentifier": "com.travelbuddy.mobile",
-      "supportsTablet": true
+      "supportsTablet": true,
+      "infoPlist": {
+        "NSMicrophoneUsageDescription": "TravelBuddy uses your microphone for voice calls.",
+        "UIBackgroundModes": ["audio"]
+      }
     },
     "android": {
       "package": "com.travelbuddy.mobile",
       "softwareKeyboardLayoutMode": "resize",
+      "permissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.POST_NOTIFICATIONS",
+        "android.permission.FOREGROUND_SERVICE"
+      ],
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -26,6 +36,14 @@
     },
     "plugins": [
       "expo-router",
+      "@livekit/react-native-expo-plugin",
+      [
+        "@config-plugins/react-native-webrtc",
+        {
+          "microphonePermission": "TravelBuddy uses your microphone for voice calls.",
+          "cameraPermission": "TravelBuddy voice calls do not use your camera."
+        }
+      ],
       [
         "expo-notifications",
         {
@@ -49,7 +67,7 @@
         {
           "photosPermission": "TravelBuddy lets you choose a profile picture or ride banner from your photo library.",
           "cameraPermission": false,
-          "microphonePermission": false
+          "microphonePermission": "TravelBuddy uses your microphone for voice calls."
         }
       ],
       "expo-sqlite",

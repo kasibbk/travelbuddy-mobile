@@ -1,9 +1,12 @@
 import * as Notifications from "expo-notifications";
+import { AndroidImportance } from "expo-notifications";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Platform } from "react-native";
+import type { VoIPPushToken } from "expo-callkit-telecom";
 import { localFirst } from "./local-first";
 import { updateStored } from "./local-store";
 import { supabase } from "./supabase";
+import { voiceCallHref } from "./call-routing";
 
 export type NotificationData = {
   id: string;
@@ -24,6 +27,7 @@ export const notificationGroups: NotificationGroup[] = [
   { key: "ride-request-updates", title: "Ride request updates", types: ["ride_request_update", "ride_request_cancelled"] },
   { key: "ride-updates", title: "Ride updates", types: ["ride_update"] },
   { key: "ride-admin", title: "Ride admin", types: ["ride_admin"] },
+  { key: "calls", title: "Calls", types: ["incoming_call"] },
 ];
 
 const notificationsKey = "notifications";
@@ -76,14 +80,15 @@ if (Platform.OS !== "web") {
   Notifications.setNotificationHandler({
     handleNotification: async (notification) => {
       const data = notification.request.content.data ?? {};
+      const isIncomingCall = data.type === "incoming_call";
       const isActiveChatMessage = data.type === "message"
         && typeof data.conversationId === "string"
         && data.conversationId === foregroundConversationId;
       return {
-        shouldPlaySound: !isActiveChatMessage,
+        shouldPlaySound: !isActiveChatMessage && !isIncomingCall,
         shouldSetBadge: false,
-        shouldShowBanner: !isActiveChatMessage,
-        shouldShowList: !isActiveChatMessage,
+        shouldShowBanner: !isActiveChatMessage && !isIncomingCall,
+        shouldShowList: !isActiveChatMessage && !isIncomingCall,
       };
     },
   });
@@ -107,7 +112,7 @@ function mapNotification(row: {
     ? row.data as Record<string, unknown>
     : {};
   const data: Record<string, string> = {};
-  for (const key of ["conversationId", "rideId", "friendRequestId"]) {
+  for (const key of ["conversationId", "rideId", "friendRequestId", "callId"]) {
     const value = readString(rawData, key);
     if (value) data[key] = value;
   }
@@ -174,7 +179,7 @@ export async function registerPushNotifications(userId: string): Promise<void> {
   if (Platform.OS === "android") {
     await Notifications.setNotificationChannelAsync("default", {
       name: "TravelBuddy updates",
-      importance: Notifications.AndroidImportance.HIGH,
+      importance: AndroidImportance.HIGH,
       vibrationPattern: [0, 250, 250, 250],
       lightColor: "#6D8A43",
     });
@@ -205,20 +210,66 @@ export async function registerPushNotifications(userId: string): Promise<void> {
   }
 }
 
-export async function unregisterPushTokens(userId: string): Promise<void> {
-  const storageKey = `@travelbuddy/push-token/${userId}`;
-  const token = await AsyncStorage.getItem(storageKey);
-  if (!token) return;
-  const { error } = await supabase.rpc("unregister_push_token", { p_token: token });
+export async function registerVoIPPushToken(userId: string, token: VoIPPushToken): Promise<void> {
+  if ((Platform.OS === "ios" && token.type !== "APNS_VOIP")
+    || (Platform.OS === "android" && token.type !== "FCM")
+    || (Platform.OS !== "ios" && Platform.OS !== "android")) {
+    throw new Error("TravelBuddy received a VoIP token for an unsupported platform.");
+  }
+
+  const storageKey = `@travelbuddy/voip-push-token/${userId}`;
+  const previous = await AsyncStorage.getItem(storageKey);
+  const { error } = await supabase.rpc("register_voip_push_token", {
+    p_token: token.token,
+    p_platform: token.type,
+  });
   if (error) throw error;
-  await AsyncStorage.removeItem(storageKey);
+
+  await AsyncStorage.setItem(storageKey, JSON.stringify(token));
+  if (previous) {
+    const previousToken = JSON.parse(previous) as VoIPPushToken;
+    if (previousToken.token !== token.token) {
+      const { error: unregisterError } = await supabase.rpc("unregister_voip_push_token", {
+        p_token: previousToken.token,
+      });
+      if (unregisterError) throw unregisterError;
+    }
+  }
+}
+
+export async function unregisterPushTokens(userId: string): Promise<void> {
+  const pushStorageKey = `@travelbuddy/push-token/${userId}`;
+  const voipStorageKey = `@travelbuddy/voip-push-token/${userId}`;
+  const [pushToken, voipTokenJson] = await Promise.all([
+    AsyncStorage.getItem(pushStorageKey),
+    AsyncStorage.getItem(voipStorageKey),
+  ]);
+  const voipToken = voipTokenJson ? JSON.parse(voipTokenJson) as VoIPPushToken : null;
+  const [pushResult, voipResult] = await Promise.allSettled([
+    pushToken
+      ? supabase.rpc("unregister_push_token", { p_token: pushToken })
+      : Promise.resolve({ error: null }),
+    voipToken
+      ? supabase.rpc("unregister_voip_push_token", { p_token: voipToken.token })
+      : Promise.resolve({ error: null }),
+  ]);
+  if (pushResult.status === "rejected") throw pushResult.reason;
+  if (pushResult.value.error) throw pushResult.value.error;
+  if (voipResult.status === "rejected") throw voipResult.reason;
+  if (voipResult.value.error) throw voipResult.value.error;
+  await Promise.all([
+    AsyncStorage.removeItem(pushStorageKey),
+    AsyncStorage.removeItem(voipStorageKey),
+  ]);
 }
 
 export function notificationHref(data: unknown) {
   const row = typeof data === "object" && data !== null ? data as Record<string, unknown> : {};
   const conversationId = readString(row, "conversationId");
   const rideId = readString(row, "rideId");
+  const callId = readString(row, "callId");
   const type = readString(row, "type");
+  if (callId) return voiceCallHref(callId);
   if (conversationId) return { pathname: "/chat/[id]" as const, params: { id: conversationId } };
   if (rideId) return { pathname: "/rides/[id]" as const, params: { id: rideId } };
   if (type?.startsWith("friend_")) return "/(tabs)/friends" as const;

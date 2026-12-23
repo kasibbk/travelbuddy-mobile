@@ -14,6 +14,7 @@ import { PageShell } from "../../../components/page-shell";
 import { RideCard } from "../../../components/ride-card";
 import { colors } from "../../../components/theme";
 import { useAuth } from "../../../components/auth-provider";
+import { useStoreVersion } from "../../../lib/store-events";
 import {
   AdminRequestData,
   FriendData,
@@ -42,6 +43,7 @@ export default function MyRidesScreen() {
   const [reviewing, setReviewing] = useState<{ requestId: string; decision: "approved" | "declined" } | null>(null);
   const [reviewErrors, setReviewErrors] = useState<Record<string, string>>({});
   const [now, setNow] = useState(() => Date.now());
+  const storeVersion = useStoreVersion();
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -80,12 +82,14 @@ export default function MyRidesScreen() {
       .catch((cause: unknown) => { if (active) setError(cause instanceof Error ? cause.message : "Could not load your rides."); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [ready, userId]));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- Re-read cached rides after realtime sync writes.
+  }, [ready, userId, storeVersion]));
 
   const activeRides = useMemo(() => rides.filter((ride) => ride.status === "started"
     || (ride.status === "open" && new Date(ride.startsAt).getTime() + 24 * 60 * 60 * 1000 > now)), [rides, now]);
   const past = useMemo(() => rides.filter((ride) => ride.status !== "started"
-    && (ride.status !== "open" || new Date(ride.startsAt).getTime() + 24 * 60 * 60 * 1000 <= now)), [rides, now]);
+    && (ride.status !== "open" || new Date(ride.startsAt).getTime() + 24 * 60 * 60 * 1000 <= now))
+    .sort((left, right) => right.startsAt.localeCompare(left.startsAt)), [rides, now]);
   const visibleRides = tab === "Past" ? past : activeRides;
   const ownedUpcomingRides = activeRides.filter((ride) => ride.creatorId === userId && ride.status === "open" && new Date(ride.startsAt).getTime() >= now);
   const selectedAdminRide = rides.find((ride) => ride.id === adminRideId) ?? null;
@@ -136,7 +140,7 @@ export default function MyRidesScreen() {
     <View style={styles.stats}>
       <Stat value={String(activeRides.length)} label="Active" onPress={() => setTab("Active")} />
       <Stat value={String(requests.length)} label="To review" onPress={() => setTab("Requests")} />
-      <Stat value={String(past.length)} label="Ended" onPress={() => setTab("Past")} />
+      <Stat value={String(past.length)} label="Past" onPress={() => setTab("Past")} />
     </View>
     <SegmentedControl style={styles.segments} value={tab} onChange={setTab} options={[
       { key: "Active", label: "Active" },
@@ -188,9 +192,10 @@ function rideChips(ride: RideCardData, userId: string | null | undefined): { lab
   const chips: { label: string; tone: ChipTone }[] = [];
   if (ride.status === "started") chips.push({ label: "Live", tone: "live" });
   else if (ride.status === "cancelled") chips.push({ label: "Cancelled", tone: "red" });
-  else if (ride.status === "completed" || ride.status === "expired") chips.push({ label: "Ended", tone: "grey" });
-  else chips.push({ label: "Confirmed", tone: "green" });
-  if (ride.creatorId === userId) chips.push({ label: "Host", tone: "grey" });
+  else if (ride.status === "completed") chips.push({ label: "Ended", tone: "grey" });
+  else if (ride.status === "expired") chips.push({ label: "Expired", tone: "grey" });
+  else if (ride.creatorId !== userId) chips.push({ label: "Confirmed", tone: "green" });
+  if (ride.creatorId === userId) chips.push({ label: "Host", tone: "gold" });
   return chips;
 }
 

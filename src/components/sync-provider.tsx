@@ -27,10 +27,15 @@ export function SyncProvider({ children }: PropsWithChildren) {
       return;
     }
     const activeUserId = userId;
+    let active = true;
     let running = false;
+    let rerunRequested = false;
     async function sync(onlyIfStale: boolean) {
       if (!storeAvailable) return;
-      if (running) return;
+      if (running) {
+        rerunRequested = true;
+        return;
+      }
       running = true;
       try {
         const last = await readStored<number>(activeUserId, "last-sync");
@@ -39,15 +44,40 @@ export function SyncProvider({ children }: PropsWithChildren) {
         await writeStored(activeUserId, "last-sync", Date.now());
       } finally {
         running = false;
+        if (active && rerunRequested) {
+          rerunRequested = false;
+          void sync(true).catch((error: unknown) => console.warn("[sync] Queued catch-up sync failed", error));
+        }
       }
     }
+    async function ensureSessionReady(): Promise<boolean> {
+      const { data, error } = await supabase.auth.getSession();
+      if (error) throw error;
+      let session = data.session;
+      if (session?.user.id !== activeUserId) return false;
+      if (session.expires_at && session.expires_at * 1000 <= Date.now() + 60_000) {
+        const refreshed = await supabase.auth.refreshSession();
+        if (refreshed.error) throw refreshed.error;
+        session = refreshed.data.session;
+      }
+      return session?.user.id === activeUserId;
+    }
 
-    let active = true;
+    async function syncAfterResume() {
+      if (await ensureSessionReady()) await sync(true);
+    }
+
+    const { data: { subscription: authSubscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === "TOKEN_REFRESHED" && session?.user.id === activeUserId) {
+        void sync(true).catch((error: unknown) => console.warn("[sync] Post-refresh sync failed", error));
+      }
+    });
+
     async function runInitialSync() {
       try {
         if (storeAvailable) {
           await pruneStoreExcept(activeUserId);
-          await sync(false);
+          if (await ensureSessionReady()) await sync(false);
         }
       } catch (error) {
         console.error("[sync] Startup catch-up sync failed", error);
@@ -58,7 +88,7 @@ export function SyncProvider({ children }: PropsWithChildren) {
     void runInitialSync();
     const subscription = AppState.addEventListener("change", (state) => {
       if (state === "active") {
-        void sync(true).catch((error: unknown) => console.warn("[sync] Resume sync failed", error));
+        void syncAfterResume().catch((error: unknown) => console.warn("[sync] Resume sync failed", error));
       }
     });
     const pendingChanges = new Set<string>();
@@ -151,6 +181,7 @@ export function SyncProvider({ children }: PropsWithChildren) {
     return () => {
       active = false;
       subscription.remove();
+      authSubscription.unsubscribe();
       if (refreshTimer) clearTimeout(refreshTimer);
       void supabase.removeChannel(channel);
     };
