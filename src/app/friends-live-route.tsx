@@ -73,6 +73,7 @@ export default function FriendsLiveRouteScreen() {
 
   useFocusEffect(useCallback(() => {
     if (!ready || !userId || !friendId) return;
+    const currentUserId = userId;
 
     let active = true;
     let refreshing = false;
@@ -85,8 +86,8 @@ export default function FriendsLiveRouteScreen() {
       refreshing = true;
       try {
         const [friends, liveOrigin] = await Promise.all([
-          rideId ? loadLiveRideMemberLocations(rideId) : loadLiveFriendLocations(userId),
-          loadOwnLiveLocation(userId),
+          rideId ? loadLiveRideMemberLocations(rideId) : loadLiveFriendLocations(currentUserId),
+          loadOwnLiveLocation(currentUserId),
         ]);
         if (!active) return;
 

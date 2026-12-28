@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { type ComponentRef, useCallback, useEffect, useRef, useState } from "react";
 import * as ImagePicker from "expo-image-picker";
 import * as DocumentPicker from "expo-document-picker";
 import { Alert, ActivityIndicator, AppState, Image, Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
@@ -114,8 +114,8 @@ export default function ChatScreen() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [avatarPreviewOpen, setAvatarPreviewOpen] = useState(false);
-  const messagesRef = useRef<ScrollView>(null);
-  const searchInputRef = useRef<RNTextInput>(null);
+  const messagesRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  const searchInputRef = useRef<ComponentRef<typeof RNTextInput>>(null);
   const messageOffsetsRef = useRef<Record<string, number>>({});
   const typingChannelRef = useRef<ReturnType<typeof supabase.channel> | null>(null);
   const typingTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);

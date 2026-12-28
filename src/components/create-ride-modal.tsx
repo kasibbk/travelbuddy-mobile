@@ -1,13 +1,13 @@
-import { useEffect, useRef, useState } from "react";
+import { type ComponentRef, useEffect, useRef, useState } from "react";
 import { useRouter } from "expo-router";
 import * as ImagePicker from "expo-image-picker";
 import { ActivityIndicator, Image, Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { AppText as Text, AppTextInput as TextInput } from "./app-text";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { CalendarDays, Check, ImagePlus, MapPin, ShieldCheck, Users, X } from "lucide-react-native";
+import { Bike, CalendarDays, Car, Check, ImagePlus, MapPin, ShieldCheck, Users, X } from "lucide-react-native";
 import { DateTimeField } from "./date-time-field";
 import { useAuth } from "./auth-provider";
-import { createRide, FriendData, getImagePublicUrl, ImageUploadAsset, loadFriendRequests, RideCardData, updateRideDetails, uploadRideBannerImage } from "../lib/app-data";
+import { createRide, FriendData, getImagePublicUrl, ImageUploadAsset, loadFriendRequests, RideCardData, RideVehicleType, updateRideDetails, uploadRideBannerImage } from "../lib/app-data";
 import { Avatar } from "./avatar";
 import { beginRideLocationSelection } from "../services/location/picker";
 import type { AppCoords } from "../services/location/types";
@@ -38,6 +38,7 @@ export function CreateRideModal({ visible, onClose, onOpen, onCreated, ride: rid
   const [destinationCoords, setDestinationCoords] = useState<AppCoords | undefined>();
   const [startsAt, setStartsAt] = useState<Date | null>(null);
   const [capacity, setCapacity] = useState("6");
+  const [vehicleTypes, setVehicleTypes] = useState<RideVehicleType[]>(["two_wheeler", "four_wheeler"]);
   const [bannerAsset, setBannerAsset] = useState<ImageUploadAsset | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
@@ -46,7 +47,7 @@ export function CreateRideModal({ visible, onClose, onOpen, onCreated, ride: rid
   const [friends, setFriends] = useState<FriendData[]>([]);
   const [selectedAdminIds, setSelectedAdminIds] = useState<string[]>([]);
   const [adminPickerError, setAdminPickerError] = useState("");
-  const formRef = useRef<ScrollView>(null);
+  const formRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const focusedFieldY = useRef<number | null>(null);
   const keyboardVisible = useRef(false);
   const resumeAfterLocationPicker = useRef(false);
@@ -111,6 +112,7 @@ export function CreateRideModal({ visible, onClose, onOpen, onCreated, ride: rid
       setDestinationCoords(rideAtOpen.destinationCoords ?? undefined);
       setStartsAt(new Date(rideAtOpen.startsAt));
       setCapacity(String(rideAtOpen.capacity));
+      setVehicleTypes(rideAtOpen.allowedVehicleTypes);
     } else {
       setTitle("");
       setDescription("");
@@ -120,6 +122,7 @@ export function CreateRideModal({ visible, onClose, onOpen, onCreated, ride: rid
       setDestinationCoords(undefined);
       setStartsAt(null);
       setCapacity("6");
+      setVehicleTypes(["two_wheeler", "four_wheeler"]);
       setSelectedAdminIds([]);
     }
     setBannerAsset(null);
@@ -181,6 +184,7 @@ export function CreateRideModal({ visible, onClose, onOpen, onCreated, ride: rid
     if (description.trim().length > 2000) { setError("Description must be 2,000 characters or fewer."); return; }
     const capacityNumber = Number(capacity);
     if (!Number.isInteger(capacityNumber) || capacityNumber < 2 || capacityNumber > 100) { setError("Rider limit must be a whole number from 2 to 100."); return; }
+    if (vehicleTypes.length === 0) { setError("Choose at least one vehicle type for this ride."); return; }
     if (!rideToEdit && selectedAdminIds.length + 1 > capacityNumber) { setError("The rider limit must include you and all selected co-admins."); return; }
 
     if (!startsAt || Number.isNaN(startsAt.getTime())) {
@@ -202,6 +206,7 @@ export function CreateRideModal({ visible, onClose, onOpen, onCreated, ride: rid
           destinationLabel: destination.trim(),
           startsAt: startsAt.toISOString(),
           capacity: capacityNumber,
+          vehicleTypes,
           bannerImagePath,
           startCoords,
           destinationCoords,
@@ -214,6 +219,7 @@ export function CreateRideModal({ visible, onClose, onOpen, onCreated, ride: rid
           destinationLabel: destination.trim(),
           startsAt: startsAt.toISOString(),
           capacity: capacityNumber,
+          vehicleTypes,
           bannerImagePath,
           startCoords,
           destinationCoords,
@@ -253,6 +259,25 @@ export function CreateRideModal({ visible, onClose, onOpen, onCreated, ride: rid
             <View style={styles.sectionLabel}><CalendarDays color={colors.leaf} size={14} /><Text style={styles.sectionText}>WHEN & WHO</Text></View>
             <View style={styles.split}><DateTimeField label="Date" mode="date" value={startsAt} onChange={setStartsAt} /><DateTimeField label="Meet-up time" mode="time" value={startsAt} onChange={setStartsAt} /></View>
             <Field label="Rider limit" value={capacity} onChangeText={(value) => setCapacity(value.replace(/\D/g, "").slice(0, 3))} onFocus={focusField} keyboardType="number-pad" maxLength={3} />
+            <View style={styles.field}>
+              <Text style={styles.label}>VEHICLE TYPES ALLOWED</Text>
+              <View style={styles.vehicleOptions}>
+                {([
+                  ["two_wheeler", "2 wheeler", Bike],
+                  ["four_wheeler", "4 wheeler", Car],
+                ] as const).map(([type, label, Icon]) => {
+                  const selected = vehicleTypes.includes(type);
+                  return <Pressable key={type} accessibilityRole="checkbox" accessibilityState={{ checked: selected }} onPress={() => setVehicleTypes((current) => selected
+                    ? current.filter((value) => value !== type)
+                    : [...current, type])} style={[styles.vehicleOption, selected && styles.vehicleOptionSelected]}>
+                    <Icon color={selected ? colors.forest : colors.muted} size={16} />
+                    <Text style={styles.vehicleOptionText}>{label}</Text>
+                    {selected && <Check color={colors.forest} size={14} />}
+                  </Pressable>;
+                })}
+              </View>
+              <Text style={styles.vehicleHint}>Riders may bring only a selected vehicle type or request an offered shared seat.</Text>
+            </View>
             {!rideToEdit && <>
               <View style={styles.adminBox}><ShieldCheck color={colors.leaf} size={18} /><View style={styles.adminCopy}><Text style={styles.adminTitle}>Ride admin</Text><Text style={styles.adminText}>You’ll be assigned as the ride owner.</Text></View></View>
               <Pressable accessibilityRole="button" disabled={submitting} onPress={() => void openAdminPicker()} style={styles.adminPickerButton}><Users color={colors.forest} size={15} /><Text style={styles.adminPickerText}>Choose co-admins{selectedAdminIds.length ? ` · ${selectedAdminIds.length} selected` : ""}</Text></Pressable>
@@ -325,9 +350,15 @@ const styles = StyleSheet.create({
   bannerLabelText: { color: colors.surface, fontSize: 8, fontWeight: "700" },
   split: { flexDirection: "row", gap: 10 },
   half: { flex: 1 },
+  vehicleOptions: { flexDirection: "row", gap: 8 },
+  vehicleOption: { flex: 1, minHeight: 42, paddingHorizontal: 9, borderWidth: 1, borderColor: colors.line, borderRadius: 13, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, backgroundColor: colors.surface },
+  vehicleOptionSelected: { borderColor: colors.forest, backgroundColor: colors.paleGreen },
+  vehicleOptionText: { color: colors.ink, fontSize: 9, fontWeight: "700" },
+  vehicleHint: { color: colors.muted, fontSize: 8, lineHeight: 12 },
   adminBox: { flexDirection: "row", alignItems: "center", gap: 10, padding: 12, borderRadius: 16, backgroundColor: colors.paleGreen },
   adminCopy: { flex: 1, gap: 3 },
   adminTitle: { color: colors.ink, fontSize: 10, fontWeight: "700" },
+  adminText: { color: colors.muted, fontSize: 8, lineHeight: 12 },
   adminPickerButton: { minHeight: 43, paddingHorizontal: 12, borderWidth: 1, borderColor: colors.line, borderRadius: 14, flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: colors.surface },
   adminPickerText: { color: colors.forest, fontSize: 9, fontWeight: "700" },
   adminPickerBackdrop: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, justifyContent: "center", paddingHorizontal: 22, backgroundColor: "#13251FD9" },

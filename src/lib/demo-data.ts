@@ -16,7 +16,7 @@ const base: RideCardData = {
   id: "demo-coorg", creatorId: "demo-host", title: "Bengaluru to Coorg", route: "Hebbal, Bengaluru → Madikeri, Coorg",
   date: "Sat 28 Nov", time: "6:00 am", distanceMeters: 243000, estimatedDurationMinutes: 310,
   startCoords: { lat: 13.0358, lng: 77.597 }, destinationCoords: { lat: 12.4244, lng: 75.7382 },
-  distance: "243 km", duration: "5 h 10 m", capacity: 8, host: "Sriram", description: "Breakfast stop at Kamat, Channapatna.",
+  distance: "243 km", duration: "5 h 10 m", capacity: 8, allowedVehicleTypes: ["two_wheeler", "four_wheeler"], host: "Sriram", description: "Breakfast stop at Kamat, Channapatna.",
   bannerImagePath: null, startsAt: inDays(2), status: "open",
 };
 

@@ -21,11 +21,7 @@ export function SyncProvider({ children }: PropsWithChildren) {
   const initialSyncReady = ready && (!userId || completedUserId === userId);
 
   useEffect(() => {
-    if (!ready) return;
-    if (!userId) {
-      setCompletedUserId(null);
-      return;
-    }
+    if (!ready || !userId) return;
     const activeUserId = userId;
     let active = true;
     let running = false;

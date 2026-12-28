@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
 import { ArrowLeft, Bell, Check, Settings, MapPin, MessageCircle, Route, Users, X } from "lucide-react-native";
@@ -40,6 +40,12 @@ export default function ScreenGallery() {
   const [screen, setScreen] = useState<Screen>("discover");
   const [state, setState] = useState<State>("full");
   const long = state === "long";
+
+  useEffect(() => {
+    if (!__DEV__) router.replace("/(tabs)/discover");
+  }, [router]);
+
+  if (!__DEV__) return null;
 
   return <View style={styles.screen}>
     <View style={styles.top}>
@@ -90,7 +96,7 @@ function DiscoverPreview({ long }: { long: boolean }) {
     setRequests((current) => ({ ...current, [id]: "busy" }));
     setTimeout(() => { setRequests((current) => ({ ...current, [id]: next })); if (next === "pending") haptic.success(); }, 700);
   };
-  const stateOf = (id: string) => shownPending[id] ? { id: "r", rideId: id, status: "pending" as const } : undefined;
+  const stateOf = (id: string) => shownPending[id] ? { id: "r", rideId: id, status: "pending" as const, vehicleType: null, shareProviderId: null } : undefined;
   const cardProps = (id: string) => ({ onViewMap: () => openMap(id), onRequestSpot: () => toggle(id), onCancelRequest: () => toggle(id), actionPending: requests[id] === "busy", requestState: stateOf(id) });
   return <>
     <TitleRow title="Rides" />
@@ -103,7 +109,7 @@ function DiscoverPreview({ long }: { long: boolean }) {
       <SectionLabel>Request pending</SectionLabel>
       <RideCard ride={ride({ id: "demo-b", title: "Nandi Hills sunrise" })} bannerUri={banner("nandi")} {...cardProps("demo-b")} />
       <SectionLabel>Confirmed</SectionLabel>
-      <RideCard ride={ride({ title: "Hulimangala weekend loop" })} requestState={{ id: "r", rideId: "x", status: "approved" }} onViewMap={() => router.push({ pathname: "/rides/[id]/map", params: { id: "demo-map" } })} />
+      <RideCard ride={ride({ title: "Hulimangala weekend loop" })} requestState={{ id: "r", rideId: "x", status: "approved", vehicleType: null, shareProviderId: null }} onViewMap={() => router.push({ pathname: "/rides/[id]/map", params: { id: "demo-map" } })} />
       <SectionLabel>You host · Live now</SectionLabel>
       <RideCard ride={ride({ title: "Sunday sunrise ride", status: "started" })} bannerUri={banner("sunrise")} viewerIsOwner onViewMap={() => router.push({ pathname: "/rides/[id]/map", params: { id: "demo-map" } })} />
       <SectionLabel>Button busy / error</SectionLabel>

@@ -22,10 +22,12 @@ import {
   loadFriendRequests,
   loadPendingAdminRequests,
   loadRideAdmins,
+  loadUserRideRequests,
   loadUserRides,
   reviewRideRequest,
   RideAdminData,
   RideCardData,
+  RideRequestData,
 } from "../../../lib/app-data";
 
 export default function MyRidesScreen() {
@@ -33,6 +35,7 @@ export default function MyRidesScreen() {
   const [tab, setTab] = useState("Active");
   const { ready, userId } = useAuth();
   const [rides, setRides] = useState<RideCardData[]>([]);
+  const [userRideRequests, setUserRideRequests] = useState<RideRequestData[]>([]);
   const [requests, setRequests] = useState<AdminRequestData[]>([]);
   const [friends, setFriends] = useState<FriendData[]>([]);
   const [rideAdmins, setRideAdmins] = useState<Record<string, RideAdminData[]>>({});
@@ -61,6 +64,7 @@ export default function MyRidesScreen() {
     if (!ready) return;
     if (!userId) {
       setRides([]);
+      setUserRideRequests([]);
       setRequests([]);
       setFriends([]);
       setRideAdmins({});
@@ -69,12 +73,13 @@ export default function MyRidesScreen() {
     }
     let active = true;
     setError("");
-    Promise.all([loadUserRides(userId), loadPendingAdminRequests(userId), loadFriendRequests(userId)])
-      .then(async ([userRides, pendingRequests, friendRows]) => {
+    Promise.all([loadUserRides(userId), loadUserRideRequests(userId), loadPendingAdminRequests(userId), loadFriendRequests(userId)])
+      .then(async ([userRides, ownRequests, pendingRequests, friendRows]) => {
         const ownedRideIds = userRides.filter((ride) => ride.creatorId === userId).map((ride) => ride.id);
         const adminsByRide = await loadRideAdmins(ownedRideIds, userId);
         if (!active) return;
         setRides(userRides);
+        setUserRideRequests(ownRequests);
         setRequests(pendingRequests);
         setFriends(friendRows);
         setRideAdmins(adminsByRide);
@@ -121,10 +126,11 @@ export default function MyRidesScreen() {
     setRefreshing(true);
     setError("");
     try {
-      const [userRides, pendingRequests, friendRows] = await Promise.all([loadUserRides(userId, true), loadPendingAdminRequests(userId, true), loadFriendRequests(userId, true)]);
+      const [userRides, ownRequests, pendingRequests, friendRows] = await Promise.all([loadUserRides(userId, true), loadUserRideRequests(userId, true), loadPendingAdminRequests(userId, true), loadFriendRequests(userId, true)]);
       const ownedRideIds = userRides.filter((ride) => ride.creatorId === userId).map((ride) => ride.id);
       const adminsByRide = await loadRideAdmins(ownedRideIds, userId, true);
       setRides(userRides);
+      setUserRideRequests(ownRequests);
       setRequests(pendingRequests);
       setFriends(friendRows);
       setRideAdmins(adminsByRide);
@@ -181,19 +187,23 @@ export default function MyRidesScreen() {
         </View>;
       })}
     </View> : <EmptyState icon={ShieldCheck} title="No rides to manage" description="Upcoming rides you created will appear here for co-admin assignment." /> : visibleRides.length ? <View style={styles.rideList}>
-      {visibleRides.map((ride) => <RideCard key={ride.id} variant="compact" chips={rideChips(ride, userId)} ride={ride} onViewDetails={() => router.push({ pathname: "/rides/[id]", params: { id: ride.id } })} onViewMap={() => router.push({ pathname: "/rides/[id]/map", params: { id: ride.id } })} />)}
+      {visibleRides.map((ride) => {
+        const requestStatus = userRideRequests.find((request) => request.rideId === ride.id)?.status;
+        return <RideCard key={ride.id} variant="compact" chips={rideChips(ride, userId, requestStatus)} ride={ride} onViewDetails={() => router.push({ pathname: "/rides/[id]", params: { id: ride.id } })} onViewMap={() => router.push({ pathname: "/rides/[id]/map", params: { id: ride.id } })} />;
+      })}
     </View> : <EmptyState icon={CalendarDays} title={tab === "Past" ? "No past rides yet" : "No active rides yet"} description="Rides you create, administer, or are approved to join will appear here." />}
 
     <AssignRideAdminModal visible={!!selectedAdminRide} ride={selectedAdminRide} friends={friends} admins={selectedAdminRide ? rideAdmins[selectedAdminRide.id] ?? [] : []} assignedBy={userId ?? ""} onClose={() => setAdminRideId("")} onAssigned={(friend) => selectedAdminRide && addAssignedFriend(selectedAdminRide.id, friend)} />
   </PageShell>;
 }
 
-function rideChips(ride: RideCardData, userId: string | null | undefined): { label: string; tone: ChipTone }[] {
+function rideChips(ride: RideCardData, userId: string | null | undefined, requestStatus?: RideRequestData["status"]): { label: string; tone: ChipTone }[] {
   const chips: { label: string; tone: ChipTone }[] = [];
   if (ride.status === "started") chips.push({ label: "Live", tone: "live" });
   else if (ride.status === "cancelled") chips.push({ label: "Cancelled", tone: "red" });
   else if (ride.status === "completed") chips.push({ label: "Ended", tone: "grey" });
   else if (ride.status === "expired") chips.push({ label: "Expired", tone: "grey" });
+  else if (ride.creatorId !== userId && requestStatus === "on_hold") chips.push({ label: "On hold", tone: "amber" });
   else if (ride.creatorId !== userId) chips.push({ label: "Confirmed", tone: "green" });
   if (ride.creatorId === userId) chips.push({ label: "Host", tone: "gold" });
   return chips;

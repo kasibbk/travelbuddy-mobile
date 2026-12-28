@@ -57,7 +57,12 @@ export default function ShareScreen() {
   const [notice, setNotice] = useState("");
 
   useFocusEffect(useCallback(() => {
-    if (!ready || !userId || (!profileId && !blogPostId && (!sourceConversationId || !messageId))) return;
+    if (!ready || !userId) return;
+    if (!profileId && !blogPostId && (!sourceConversationId || !messageId)) {
+      if (router.canGoBack()) router.back();
+      else router.replace("/(tabs)/messages");
+      return;
+    }
     let active = true;
     setLoading(true);
     setError("");
@@ -86,7 +91,7 @@ export default function ShareScreen() {
       if (active) setLoading(false);
     });
     return () => { active = false; };
-  }, [ready, userId, sourceConversationId, messageId, profileId, blogPostId]));
+  }, [ready, userId, sourceConversationId, messageId, profileId, blogPostId, router]));
 
   const visibleConversations = useMemo(() => {
     const query = search.trim().toLocaleLowerCase();

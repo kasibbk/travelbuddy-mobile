@@ -1,4 +1,4 @@
-import { createContext, PropsWithChildren, useCallback, useEffect, useRef, useState } from "react";
+import { type ComponentRef, createContext, PropsWithChildren, useCallback, useEffect, useRef, useState } from "react";
 import { Keyboard, KeyboardAvoidingView, Platform, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTabBarMetrics } from "./tab-bar-metrics";
@@ -21,7 +21,7 @@ type PageShellProps = PropsWithChildren<{
 export function PageShell({ children, refreshing = false, onRefresh, focusedFieldY, showFloatingActions = false, showAppTopBar = false, onRideCreated }: PageShellProps) {
   const insets = useSafeAreaInsets();
   const { contentPadding } = useTabBarMetrics();
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const focusedFieldYRef = useRef(focusedFieldY);
   const [scrollLocked, setScrollLocked] = useState(false);
   const setMapInteraction = useCallback((locked: boolean) => setScrollLocked(locked), []);

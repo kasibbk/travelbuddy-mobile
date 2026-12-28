@@ -50,13 +50,14 @@ export default function FriendsMapScreen() {
       return;
     }
 
+    const currentUserId = userId;
     let active = true;
     let shouldCenterRequestedFriend = Boolean(requestedFriendId);
     async function refreshLocations() {
       try {
         const [rows, ownLocation] = await Promise.all([
-          loadLiveFriendLocations(userId),
-          loadOwnLiveLocation(userId),
+          loadLiveFriendLocations(currentUserId),
+          loadOwnLiveLocation(currentUserId),
         ]);
         if (active) {
           setLocations(rows);

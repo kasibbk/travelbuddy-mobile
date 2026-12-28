@@ -25,7 +25,7 @@ import { BlogPostData, BlogPostMediaData, getImagePublicUrl, refreshBlogPostMedi
 
 type Props = {
   post: BlogPostData;
-  onPress: () => void;
+  onPress?: () => void;
   full?: boolean;
 };
 
@@ -244,9 +244,9 @@ export function BlogPostCard({ post, onPress, full = false }: Props) {
   />;
 
   return <View style={styles.card}>
-    {full ? <View style={styles.authorRow}>{authorHeader}</View>
+    {full || !onPress ? <View style={styles.authorRow}>{authorHeader}</View>
       : <Pressable accessibilityRole="button" accessibilityLabel={`Open post by ${post.author.displayName}`} onPress={onPress} style={styles.authorRow}>{authorHeader}</Pressable>}
-    {!!post.body && (full
+    {!!post.body && (full || !onPress
       ? <View style={styles.bodyPressable}>{postBody}</View>
       : <Pressable accessibilityRole="button" onPress={onPress} style={styles.bodyPressable}>{postBody}</Pressable>)}
     {mediaRows.length > 0 && <View style={styles.mediaGrid}>

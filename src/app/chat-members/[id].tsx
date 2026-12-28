@@ -39,12 +39,18 @@ export default function ChatMembersScreen() {
   const [error, setError] = useState("");
 
   useFocusEffect(useCallback(() => {
-    if (!ready || !userId || (mode !== "new-chat" && !conversationId)) return;
+    if (!ready || !userId) return;
+    if (mode !== "new-chat" && !conversationId) {
+      if (router.canGoBack()) router.back();
+      else router.replace("/(tabs)/messages");
+      return;
+    }
+    const currentUserId = userId;
     let active = true;
     setLoading(true);
     setError("");
     async function loadMembers() {
-      const requests = await loadFriendRequests(userId, true);
+      const requests = await loadFriendRequests(currentUserId, true);
       if (mode === "new-chat") {
         if (active) {
           setConversation(null);
@@ -54,8 +60,8 @@ export default function ChatMembersScreen() {
         return;
       }
       const [conversations, people] = await Promise.all([
-        loadConversations(userId, true),
-        loadConversationParticipants(conversationId!, userId, true),
+        loadConversations(currentUserId, true),
+        loadConversationParticipants(conversationId!, currentUserId, true),
       ]);
       if (!active) return;
       const current = conversations.find((item) => item.id === conversationId) ?? null;
@@ -72,7 +78,7 @@ export default function ChatMembersScreen() {
       if (active) setLoading(false);
     });
     return () => { active = false; };
-  }, [ready, userId, conversationId, mode]));
+  }, [ready, userId, conversationId, mode, router]));
 
   const availableFriends = useMemo(() => {
     const currentMemberIds = new Set(participants.map((participant) => participant.userId));

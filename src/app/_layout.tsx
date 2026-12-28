@@ -1,7 +1,7 @@
 import { Stack, usePathname, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Platform, Pressable, StyleSheet, View } from "react-native";
+import { ActivityIndicator, Platform, Pressable, StyleSheet, View } from "react-native";
 import * as Notifications from "expo-notifications";
 import { registerGlobals } from "@livekit/react-native";
 import { ChevronRight, Phone } from "lucide-react-native";
@@ -281,14 +281,29 @@ function RouteGuard() {
     };
   }, [callBannerCallId, isSignedIn, updateCallBanner, userId]);
 
+  const isSignInRoute = pathname === "/login" || pathname === "/register";
+  const isPublicRoute = pathname === "/" || isSignInRoute || pathname === "/activate"
+    || pathname === "/forgot-password" || pathname === "/reset-password";
+  const isBlockedDebugRoute = !__DEV__ && pathname.startsWith("/debug");
+
   useEffect(() => {
-    const isSignInRoute = pathname === "/login" || pathname === "/register";
-    const isPublicRoute = pathname === "/" || isSignInRoute || pathname === "/activate"
-      || pathname === "/forgot-password" || pathname === "/reset-password";
+    if (!ready) return;
+    if (isBlockedDebugRoute) {
+      router.replace(isSignedIn ? "/(tabs)/discover" : "/");
+      return;
+    }
     if (!isSignedIn && !isPublicRoute) router.replace("/");
     if (isSignedIn && pathname === "/account") router.replace("/account/settings");
     if (isSignedIn && isSignInRoute) router.replace("/(tabs)/discover");
-  }, [isSignedIn, pathname, router]);
+  }, [isBlockedDebugRoute, isPublicRoute, isSignInRoute, isSignedIn, pathname, ready, router]);
+
+  if ((!ready && !isPublicRoute) || isBlockedDebugRoute) {
+    return (
+      <View style={styles.authGate}>
+        <ActivityIndicator color={colors.leaf} />
+      </View>
+    );
+  }
 
   const showingCall = pathname.startsWith("/call/");
   return (
@@ -306,7 +321,6 @@ function RouteGuard() {
         <Stack.Screen name="reset-password" />
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="profile/index" options={{ presentation: "modal" }} />
-        <Stack.Screen name="account/index" options={{ presentation: "modal" }} />
         <Stack.Screen name="account/settings" options={{ presentation: "modal" }} />
         <Stack.Screen name="notifications" options={{ presentation: "modal" }} />
         <Stack.Screen name="notifications/[group]" />
@@ -355,6 +369,7 @@ function ActiveCallBanner({ call, onPress }: { call: VoiceCallDetails; onPress: 
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
+  authGate: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: colors.paper },
   callBanner: { minHeight: 72, marginHorizontal: 16, marginTop: 8, marginBottom: 8, paddingHorizontal: 12, paddingVertical: 9, borderRadius: 18, flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: colors.forest },
   callIcon: { width: 36, height: 36, borderRadius: 20, alignItems: "center", justifyContent: "center", backgroundColor: colors.paleGreen },
   callCopy: { flex: 1, minWidth: 0, gap: 1 },

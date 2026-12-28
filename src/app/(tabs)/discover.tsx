@@ -13,7 +13,7 @@ import { FilterChips, SearchField } from "../../components/ui";
 import { colors } from "../../components/theme";
 import { useAuth } from "../../components/auth-provider";
 import { useStoreVersion } from "../../lib/store-events";
-import { BlogPostData, cancelRideRequest, getImagePublicUrl, loadBlogPosts, loadNearbyRiders, loadOpenRides, loadUserRideRequests, NearbyRiderData, requestRide, RideCardData, RideRequestData } from "../../lib/app-data";
+import { BlogPostData, cancelRideRequest, getImagePublicUrl, loadBlogPosts, loadNearbyRiders, loadOpenRides, loadUserRideRequests, NearbyRiderData, RideCardData, RideRequestData } from "../../lib/app-data";
 
 type WhenFilter = "all" | "today" | "week" | "weekend" | "month";
 const WHEN_FILTERS: { key: WhenFilter; label: string }[] = [
@@ -24,29 +24,6 @@ const WHEN_FILTERS: { key: WhenFilter; label: string }[] = [
   { key: "month", label: "This month" },
 ];
 
-// Cars / Bikes filters from the mockup need a vehicle field on rides first (not in the database yet).
-function matchesWhen(startsAt: string, when: WhenFilter) {
-  if (when === "all") return true;
-  const start = new Date(startsAt);
-  const now = new Date();
-  const dayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const days = (start.getTime() - dayStart.getTime()) / 86_400_000;
-  if (when === "today") return days >= 0 && days < 1;
-  if (when === "week") return days >= 0 && days < 7;
-  if (when === "weekend") return days >= 0 && days < 9 && (start.getDay() === 0 || start.getDay() === 6);
-  return start.getMonth() === now.getMonth() && start.getFullYear() === now.getFullYear();
-}
-
-type WhenFilter = "all" | "today" | "week" | "weekend" | "month";
-const WHEN_FILTERS: { key: WhenFilter; label: string }[] = [
-  { key: "all", label: "All" },
-  { key: "today", label: "Today" },
-  { key: "week", label: "This week" },
-  { key: "weekend", label: "Weekend" },
-  { key: "month", label: "This month" },
-];
-
-// Cars / Bikes filters from the mockup need a vehicle field on rides first (not in the database yet).
 function matchesWhen(startsAt: string, when: WhenFilter) {
   if (when === "all") return true;
   const start = new Date(startsAt);
@@ -144,8 +121,7 @@ export default function DiscoverScreen() {
         await cancelRideRequest(currentRequest.id, userId);
         setRequestsByRide((current) => ({ ...current, [ride.id]: { ...current[ride.id], status: "cancelled" } }));
       } else {
-        const createdRequest = await requestRide(ride.id, userId);
-        setRequestsByRide((current) => ({ ...current, [ride.id]: createdRequest }));
+        router.push({ pathname: "/rides/[id]", params: { id: ride.id } });
       }
     } catch (cause) {
       setRequestErrors((current) => ({ ...current, [ride.id]: cause instanceof Error ? cause.message : "Could not update your ride request." }));

@@ -1,6 +1,6 @@
 import { useCallback, useState } from "react";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
-import { ArrowLeft, ArrowRight, Bike, CalendarDays, Film, Image as ImageIcon, MessageCircle, Music2, Users } from "lucide-react-native";
+import { ArrowLeft, ArrowRight, Bike, CalendarDays, FileText, Film, Image as ImageIcon, MessageCircle, Music2, Users } from "lucide-react-native";
 import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { AppText as Text } from "../../components/app-text";
 import { useAuth } from "../../components/auth-provider";
@@ -131,7 +131,7 @@ export default function ChatDetailsScreen() {
           ? <Image source={{ uri: attachment.signedUrl }} resizeMode="cover" style={styles.mediaTileImage} />
           : attachment.kind === "video"
             ? <VideoAttachmentThumbnail attachmentPath={attachment.attachmentPath} style={styles.mediaTileImage} />
-          : <View style={styles.mediaTilePlaceholder}>{attachment.kind === "image" ? <ImageIcon color={colors.forest} size={20} /> : attachment.kind === "video" ? <Film color={colors.forest} size={20} /> : <Music2 color={colors.forest} size={20} />}</View>}
+          : <View style={styles.mediaTilePlaceholder}>{attachment.kind === "image" ? <ImageIcon color={colors.forest} size={20} /> : attachment.kind === "document" ? <FileText color={colors.forest} size={20} /> : <Music2 color={colors.forest} size={20} />}</View>}
         <Text numberOfLines={1} style={styles.mediaTileName}>{attachment.attachmentName}</Text>
       </Pressable>)}</View> : <Text style={styles.noMedia}>No shared media yet.</Text>}
       {conversation.kind === "direct" && <><View style={styles.sectionHeader}><CalendarDays color={colors.leaf} size={16} /><Text style={styles.sectionTitle}>Common active rides</Text><Text style={styles.count}>{sharedRides.length}</Text></View>{sharedRides.length ? <View style={styles.peopleList}>{sharedRides.map((ride) => <Pressable key={ride.id} onPress={() => router.push({ pathname: "/rides/[id]", params: { id: ride.id } })} style={styles.rideRow}><View style={styles.rideCopy}><Text numberOfLines={1} style={styles.rideTitle}>{ride.title}</Text><Text numberOfLines={1} style={styles.rideSubtitle}>{ride.route} · {new Date(ride.startsAt).toLocaleDateString()}</Text><Text numberOfLines={1} style={styles.rideSubtitle}>{ride.distance} · {ride.duration}</Text></View><ArrowRight color={colors.subtle} size={14} /></Pressable>)}</View> : <EmptyState icon={CalendarDays} title="No common active rides" description="Upcoming rides shared by both riders will appear here." />}</>}

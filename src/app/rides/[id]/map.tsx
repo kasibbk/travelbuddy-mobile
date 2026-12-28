@@ -79,6 +79,7 @@ export default function RideMapScreen() {
 
   useFocusEffect(useCallback(() => {
     if (!ready || !userId || !rideId || isDemoId(rideId)) return;
+    const activeRideId = rideId;
 
     let active = true;
     let refreshing = false;
@@ -88,7 +89,7 @@ export default function RideMapScreen() {
       try {
         const { data: rideRow, error: rideError } = await supabase.from("rides")
           .select("status")
-          .eq("id", rideId)
+          .eq("id", activeRideId)
           .maybeSingle();
         if (rideError) throw rideError;
         if (!rideRow) throw new Error("This ride is unavailable.");
@@ -100,7 +101,7 @@ export default function RideMapScreen() {
           setMemberError("");
           return;
         }
-        const locations = await loadLiveRideMemberLocations(rideId);
+        const locations = await loadLiveRideMemberLocations(activeRideId);
         if (active) {
           setMemberLocations(locations);
           setMemberError("");

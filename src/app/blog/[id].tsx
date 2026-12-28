@@ -270,7 +270,7 @@ export default function BlogPostScreen() {
     {loading ? <ActivityIndicator color={colors.leaf} style={styles.loader} />
       : error ? <EmptyState icon={MessageCircle} title="Post unavailable" description={error} />
         : post ? <>
-          <BlogPostCard post={post} full onPress={() => {}} />
+          <BlogPostCard post={post} full />
           <View style={styles.commentsSection}>
             <View style={styles.commentsHeading}>
               <View>

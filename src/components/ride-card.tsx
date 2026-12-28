@@ -63,9 +63,11 @@ function BoardRideCard({ ride, requestState, viewerIsOwner = false, actionPendin
   const [start, destination] = splitRoute(ride.route);
   const pending = requestState?.status === "pending";
   const approved = requestState?.status === "approved";
+  const onHold = requestState?.status === "on_hold";
   let action: React.ReactNode = null;
   if (viewerIsOwner) action = <StatusChip label="You host" tone="gold" />;
   else if (approved) action = <StatusChip label="Confirmed" tone="green" />;
+  else if (onHold) action = <StatusChip label="On hold" tone="amber" />;
   else if (onRequestSpot) action = <PillButton
     label={pending ? "Cancel request" : "Request"}
     tone={pending ? "ghost" : "primary"}

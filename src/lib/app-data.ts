@@ -8,9 +8,10 @@ import type { AppCoords, RouteResult } from "../services/location/types";
 
 const conversationsKey = "conversations-v7";
 const messageClearEpoch = new Map<string, number>();
-const openRidesKey = "open-rides-v5";
-const userRidesKey = "user-rides-v5";
-const rideDetailsKey = (rideId: string) => `ride-details-v4:${rideId}`;
+const openRidesKey = "open-rides-v6";
+const userRidesKey = "user-rides-v6";
+const userRideRequestsKey = "user-ride-requests-v2";
+const rideDetailsKey = (rideId: string) => `ride-details-v5:${rideId}`;
 const profileKey = "profile-v2";
 const RIDE_EXPIRY_MS = 24 * 60 * 60 * 1000;
 export const MAX_MESSAGE_ATTACHMENT_SIZE_BYTES = 20 * 1024 * 1024;
@@ -39,6 +40,7 @@ type RideRow = {
   estimated_duration_minutes: number | null;
   route_data: unknown;
   capacity: number;
+  allowed_vehicle_types: RideVehicleType[];
   banner_image_path: string | null;
   status: "open" | "started" | "cancelled" | "completed" | "expired";
   creator: { display_name: string } | null;
@@ -58,6 +60,7 @@ export type RideCardData = {
   distance: string;
   duration: string;
   capacity: number;
+  allowedVehicleTypes: RideVehicleType[];
   host: string;
   description: string;
   bannerImagePath: string | null;
@@ -65,11 +68,15 @@ export type RideCardData = {
   status: "open" | "started" | "cancelled" | "completed" | "expired";
 };
 
+export type RideVehicleType = "two_wheeler" | "four_wheeler";
+export type RideSharePaymentMethod = "cash" | "upi";
+
 export type RideParticipantData = {
   userId: string;
   displayName: string;
   avatarPath: string | null;
   role: "owner" | "admin" | "member";
+  vehicleType: RideVehicleType | null;
 };
 
 export type ConversationParticipantData = {
@@ -96,6 +103,8 @@ export type AdminRequestData = {
   avatarPath: string | null;
   message: string;
   createdAt: string;
+  vehicleType: RideVehicleType | null;
+  shareProviderId: string | null;
 };
 
 export type RideAdminData = {
@@ -105,12 +114,46 @@ export type RideAdminData = {
   role: "owner" | "admin";
 };
 
-export type RideRequestStatus = "pending" | "approved" | "declined" | "cancelled" | "removed";
+export type RideRequestStatus = "pending" | "approved" | "on_hold" | "declined" | "cancelled" | "removed";
 
 export type RideRequestData = {
   id: string;
   rideId: string;
   status: RideRequestStatus;
+  vehicleType: RideVehicleType | null;
+  shareProviderId: string | null;
+};
+
+export type RideShareOfferData = {
+  providerId: string;
+  providerName: string;
+  vehicleType: RideVehicleType;
+  offeredSeats: number;
+  remainingSeats: number;
+  customCost: number;
+  paymentMethod: RideSharePaymentMethod;
+  pricePerSeat: number;
+};
+
+export type RideSharePaymentData = {
+  bookingId: string;
+  providerId: string;
+  providerName: string;
+  passengerId: string;
+  passengerName: string;
+  vehicleType: RideVehicleType;
+  paymentMethod: RideSharePaymentMethod;
+  fareAmount: number;
+  paymentStatus: "pending" | "confirmed";
+  confirmedAt: string | null;
+};
+
+export type RideShareConfirmationData = {
+  bookingId: string;
+  passengerName: string;
+  vehicleType: RideVehicleType;
+  paymentMethod: RideSharePaymentMethod;
+  fareAmount: number;
 };
 
 export type NearbyRiderData = {
@@ -268,7 +311,7 @@ export type ProfileData = {
 
 export type PublicProfileData = Omit<ProfileData, "discoverable">;
 
-const rideSelect = "id, creator_id, title, description, start_label, destination_label, starts_at, distance_meters, estimated_duration_minutes, route_data, capacity, banner_image_path, status, creator:profiles!rides_creator_id_fkey(display_name)";
+const rideSelect = "id, creator_id, title, description, start_label, destination_label, starts_at, distance_meters, estimated_duration_minutes, route_data, capacity, allowed_vehicle_types, banner_image_path, status, creator:profiles!rides_creator_id_fkey(display_name)";
 
 function getRouteCoordinates(routeData: unknown): { start: AppCoords; destination: AppCoords } | null {
   if (typeof routeData !== "object" || routeData === null) return null;
@@ -302,6 +345,7 @@ function mapRide(row: RideRow): RideCardData {
     distance,
     duration: row.estimated_duration_minutes === null ? "Time not set" : formatRideDuration(row.estimated_duration_minutes),
     capacity: row.capacity,
+    allowedVehicleTypes: row.allowed_vehicle_types,
     host: row.creator?.display_name ?? "Ride host",
     description: row.description,
     bannerImagePath: row.banner_image_path,
@@ -356,9 +400,10 @@ export async function createRide(input: {
   startCoords?: AppCoords;
   destinationCoords?: AppCoords;
   adminUserIds?: string[];
+  vehicleTypes: RideVehicleType[];
 }): Promise<RideCardData> {
   const { start, destination, route } = await calculateRideMetrics(input.startLabel, input.destinationLabel, input.startCoords, input.destinationCoords);
-  const { data: rideId, error } = await supabase.rpc("create_ride_with_admins", {
+  const { data: rideId, error } = await supabase.rpc("create_ride_with_transport", {
     p_creator_id: input.creatorId,
     p_title: input.title,
     p_description: input.description,
@@ -370,6 +415,7 @@ export async function createRide(input: {
     p_route_data: { start, destination },
     p_capacity: input.capacity,
     p_banner_image_path: input.bannerImagePath ?? null,
+    p_vehicle_types: input.vehicleTypes,
     p_admin_user_ids: input.adminUserIds ?? [],
   });
   if (error) throw error;
@@ -394,9 +440,10 @@ export async function updateRideDetails(rideId: string, userId: string, input: {
   bannerImagePath?: string | null;
   startCoords?: AppCoords;
   destinationCoords?: AppCoords;
+  vehicleTypes: RideVehicleType[];
 }): Promise<RideCardData> {
   const { start, destination, route } = await calculateRideMetrics(input.startLabel, input.destinationLabel, input.startCoords, input.destinationCoords);
-  const { error } = await supabase.rpc("update_ride_details", {
+  const { error } = await supabase.rpc("update_ride_details_with_transport", {
     p_ride_id: rideId,
     p_title: input.title,
     p_description: input.description,
@@ -404,6 +451,7 @@ export async function updateRideDetails(rideId: string, userId: string, input: {
     p_destination_label: input.destinationLabel,
     p_starts_at: input.startsAt,
     p_capacity: input.capacity,
+    p_vehicle_types: input.vehicleTypes,
   });
   if (error) throw error;
 
@@ -466,32 +514,55 @@ export async function saveRideRouteMetrics(
 }
 
 export async function loadUserRideRequests(userId: string, force = false): Promise<RideRequestData[]> {
-  return localFirst(userId, "user-ride-requests", async () => {
+  return localFirst(userId, userRideRequestsKey, async () => {
+    await expireStaleRides();
     const { data, error } = await supabase.from("ride_requests")
-      .select("id, ride_id, status")
+      .select("id, ride_id, status, vehicle_type, share_provider_id")
       .eq("user_id", userId)
-      .in("status", ["pending", "approved", "declined", "cancelled", "removed"])
+      .in("status", ["pending", "approved", "on_hold", "declined", "cancelled", "removed"])
       .order("created_at", { ascending: false });
     if (error) throw error;
-    return (data ?? []).map((request) => ({ id: request.id, rideId: request.ride_id, status: request.status as RideRequestStatus }));
+    return (data ?? []).map((request) => ({
+      id: request.id,
+      rideId: request.ride_id,
+      status: request.status as RideRequestStatus,
+      vehicleType: request.vehicle_type as RideVehicleType | null,
+      shareProviderId: request.share_provider_id,
+    }));
   }, { force });
 }
 
-export async function requestRide(rideId: string, userId: string): Promise<RideRequestData> {
+export async function requestRide(
+  rideId: string,
+  userId: string,
+  transport: { vehicleType: RideVehicleType; shareProviderId: string | null },
+): Promise<RideRequestData> {
   const { data, error } = await supabase.from("ride_requests")
-    .insert({ ride_id: rideId, user_id: userId, status: "pending" })
-    .select("id, ride_id, status")
+    .insert({
+      ride_id: rideId,
+      user_id: userId,
+      status: "pending",
+      vehicle_type: transport.vehicleType,
+      share_provider_id: transport.shareProviderId,
+    })
+    .select("id, ride_id, status, vehicle_type, share_provider_id")
     .single();
   if (error) throw error;
-  const created: RideRequestData = { id: data.id, rideId: data.ride_id, status: data.status as RideRequestStatus };
-  await updateStored<RideRequestData[]>(userId, "user-ride-requests", (requests) => [created, ...requests]);
+  const created: RideRequestData = {
+    id: data.id,
+    rideId: data.ride_id,
+    status: data.status as RideRequestStatus,
+    vehicleType: data.vehicle_type as RideVehicleType | null,
+    shareProviderId: data.share_provider_id,
+  };
+  await updateStored<RideRequestData[]>(userId, userRideRequestsKey, (requests) => [created, ...requests]);
   return created;
 }
 
 export async function cancelRideRequest(requestId: string, userId: string): Promise<void> {
   const { error } = await supabase.rpc("cancel_ride_request", { p_request_id: requestId });
   if (error) throw error;
-  await updateStored<RideRequestData[]>(userId, "user-ride-requests", (requests) => requests.map((request) => request.id === requestId ? { ...request, status: "cancelled" } : request));
+  await updateStored<RideRequestData[]>(userId, userRideRequestsKey, (requests) => requests.map((request) => request.id === requestId ? { ...request, status: "cancelled" } : request));
 }
 
 export async function reviewRideRequest(requestId: string, decision: "approved" | "declined", adminId: string): Promise<void> {
@@ -501,7 +572,7 @@ export async function reviewRideRequest(requestId: string, decision: "approved" 
   await updateStored<AdminRequestData[]>(adminId, "pending-admin-requests-v2", (requests) => requests.filter((request) => request.id !== requestId));
   if (reviewed?.ride_id) {
     const rideId = reviewed.ride_id;
-    await updateStored<AdminRequestData[]>(adminId, `ride-requests-v2:${rideId}`, (requests) => requests.filter((request) => request.id !== requestId));
+    await updateStored<AdminRequestData[]>(adminId, `ride-requests-v3:${rideId}`, (requests) => requests.filter((request) => request.id !== requestId));
     if (decision === "approved") await refreshStored(loadRideParticipants(rideId, adminId, true), loadConversations(adminId, true));
   }
 }
@@ -568,7 +639,7 @@ export async function loadUserRides(userId: string, force = false): Promise<Ride
     const [owned, administered, approved] = await Promise.all([
       supabase.from("rides").select("id").eq("creator_id", userId),
       supabase.from("ride_admins").select("ride_id").eq("user_id", userId),
-      supabase.from("ride_requests").select("ride_id").eq("user_id", userId).eq("status", "approved"),
+      supabase.from("ride_requests").select("ride_id").eq("user_id", userId).in("status", ["approved", "on_hold"]),
     ]);
     for (const result of [owned, administered, approved]) if (result.error) throw result.error;
     const ids = [...new Set([
@@ -966,22 +1037,37 @@ export async function loadRideDetails(rideId: string, userId: string, force = fa
 }
 
 export async function loadRideParticipants(rideId: string, userId: string, force = false): Promise<RideParticipantData[]> {
-  return localFirst(userId, `ride-participants:${rideId}`, async () => {
-    const { data, error } = await supabase.rpc("ride_participants", { p_ride_id: rideId });
+  return localFirst(userId, `ride-participants-v3:${rideId}`, async () => {
+    const [{ data, error }, { data: vehicles, error: vehicleError }] = await Promise.all([
+      supabase.rpc("ride_participants", { p_ride_id: rideId }),
+      supabase.rpc("ride_participant_vehicle_choices", { p_ride_id: rideId }),
+    ]);
     if (error) throw error;
+    if (vehicleError) throw vehicleError;
+    const vehicleByUser = new Map(((vehicles ?? []) as { user_id: string; vehicle_type: RideVehicleType | null }[])
+      .map((row) => [row.user_id, row.vehicle_type]));
     return ((data ?? []) as { user_id: string; display_name: string; avatar_path: string | null; role: RideParticipantData["role"] }[])
-      .map((person) => ({ userId: person.user_id, displayName: person.display_name, avatarPath: person.avatar_path, role: person.role }));
+      .map((person) => ({
+        userId: person.user_id,
+        displayName: person.display_name,
+        avatarPath: person.avatar_path,
+        role: person.role,
+        vehicleType: vehicleByUser.get(person.user_id) ?? null,
+      }));
   }, { force });
 }
 
 export async function loadRideRequests(rideId: string, userId: string, force = false): Promise<AdminRequestData[]> {
-  return localFirst(userId, `ride-requests-v2:${rideId}`, async () => {
-    const [{ data: requests, error }, { data: ride, error: rideError }] = await Promise.all([
+  return localFirst(userId, `ride-requests-v3:${rideId}`, async () => {
+    const [{ data: requests, error }, { data: ride, error: rideError }, { data: transportRows, error: transportError }] = await Promise.all([
       supabase.rpc("ride_requests_for_ride", { p_ride_id: rideId }),
       supabase.from("rides").select("title").eq("id", rideId).maybeSingle(),
+      supabase.from("ride_requests").select("id, vehicle_type, share_provider_id").eq("ride_id", rideId),
     ]);
     if (error) throw error;
     if (rideError) throw rideError;
+    if (transportError) throw transportError;
+    const transportById = new Map((transportRows ?? []).map((row) => [row.id, row]));
     return ((requests ?? []) as { id: string; ride_id: string; user_id: string; rider_name: string; avatar_path: string | null; message: string; created_at: string }[]).map((request) => ({
       id: request.id,
       rideId: request.ride_id,
@@ -990,8 +1076,102 @@ export async function loadRideRequests(rideId: string, userId: string, force = f
       avatarPath: request.avatar_path,
       message: request.message,
       createdAt: request.created_at,
+      vehicleType: (transportById.get(request.id)?.vehicle_type as RideVehicleType | null | undefined) ?? null,
+      shareProviderId: transportById.get(request.id)?.share_provider_id ?? null,
     }));
   }, { force });
+}
+
+export async function loadRideShareOffers(rideId: string): Promise<RideShareOfferData[]> {
+  const { data, error } = await supabase.rpc("ride_share_offers_for_ride", { p_ride_id: rideId });
+  if (error) throw error;
+  return ((data ?? []) as {
+    provider_id: string;
+    provider_name: string;
+    vehicle_type: RideVehicleType;
+    offered_seats: number;
+    remaining_seats: number;
+    custom_cost: number | string;
+    payment_method: RideSharePaymentMethod;
+    price_per_seat: number | string;
+  }[]).map((row) => ({
+    providerId: row.provider_id,
+    providerName: row.provider_name,
+    vehicleType: row.vehicle_type,
+    offeredSeats: row.offered_seats,
+    remainingSeats: row.remaining_seats,
+    customCost: Number(row.custom_cost),
+    paymentMethod: row.payment_method,
+    pricePerSeat: Number(row.price_per_seat),
+  }));
+}
+
+export async function loadRideSharePayments(rideId: string): Promise<RideSharePaymentData[]> {
+  const { data, error } = await supabase.rpc("ride_share_payments_for_ride", { p_ride_id: rideId });
+  if (error) throw error;
+  return ((data ?? []) as {
+    booking_id: string;
+    provider_id: string;
+    provider_name: string;
+    passenger_id: string;
+    passenger_name: string;
+    vehicle_type: RideVehicleType;
+    payment_method: RideSharePaymentMethod;
+    fare_amount: number | string;
+    payment_status: "pending" | "confirmed";
+    confirmed_at: string | null;
+  }[]).map((row) => ({
+    bookingId: row.booking_id,
+    providerId: row.provider_id,
+    providerName: row.provider_name,
+    passengerId: row.passenger_id,
+    passengerName: row.passenger_name,
+    vehicleType: row.vehicle_type,
+    paymentMethod: row.payment_method,
+    fareAmount: Number(row.fare_amount),
+    paymentStatus: row.payment_status,
+    confirmedAt: row.confirmed_at,
+  }));
+}
+
+export async function loadRideShareConfirmations(rideId: string): Promise<RideShareConfirmationData[]> {
+  const { data, error } = await supabase.rpc("ride_share_confirmations_for_provider", { p_ride_id: rideId });
+  if (error) throw error;
+  return ((data ?? []) as {
+    booking_id: string;
+    passenger_name: string;
+    vehicle_type: RideVehicleType;
+    payment_method: RideSharePaymentMethod;
+    fare_amount: number | string;
+  }[]).map((row) => ({
+    bookingId: row.booking_id,
+    passengerName: row.passenger_name,
+    vehicleType: row.vehicle_type,
+    paymentMethod: row.payment_method,
+    fareAmount: Number(row.fare_amount),
+  }));
+}
+
+export async function saveRideShareOffer(input: {
+  rideId: string;
+  vehicleType: RideVehicleType;
+  offeredSeats: number;
+  customCost: number;
+  paymentMethod: RideSharePaymentMethod;
+}): Promise<void> {
+  const { error } = await supabase.rpc("save_ride_share_offer", {
+    p_ride_id: input.rideId,
+    p_vehicle_type: input.vehicleType,
+    p_offered_seats: input.offeredSeats,
+    p_custom_cost: input.customCost,
+    p_payment_method: input.paymentMethod,
+  });
+  if (error) throw error;
+}
+
+export async function confirmRideSharePayment(bookingId: string): Promise<void> {
+  const { error } = await supabase.rpc("confirm_ride_share_payment", { p_booking_id: bookingId });
+  if (error) throw error;
 }
 
 export async function cancelRide(rideId: string, userId: string): Promise<void> {
@@ -1002,7 +1182,7 @@ export async function cancelRide(rideId: string, userId: string): Promise<void> 
     updateStored<RideCardData[]>(userId, openRidesKey, (rides) => rides.filter((ride) => ride.id !== rideId)),
     updateStored<RideCardData[]>(userId, userRidesKey, markCancelled),
     updateStored<RideCardData | null>(userId, rideDetailsKey(rideId), (ride) => ride && { ...ride, status: "cancelled" }),
-    writeStored(userId, `ride-requests-v2:${rideId}`, [] as AdminRequestData[]),
+    writeStored(userId, `ride-requests-v3:${rideId}`, [] as AdminRequestData[]),
   ]);
   await updateStored<AdminRequestData[]>(userId, "pending-admin-requests-v2", (requests) => requests.filter((request) => request.rideId !== rideId));
 }
@@ -1021,7 +1201,7 @@ export async function startRide(rideId: string, userId: string): Promise<void> {
   if (error) throw error;
   await updateRideStatusCache(rideId, userId, "started");
   await refreshStored(
-    writeStored(userId, `ride-requests-v2:${rideId}`, [] as AdminRequestData[]),
+    writeStored(userId, `ride-requests-v3:${rideId}`, [] as AdminRequestData[]),
     updateStored<AdminRequestData[]>(userId, "pending-admin-requests-v2", (requests) => requests.filter((request) => request.rideId !== rideId)),
   );
 }
@@ -1032,13 +1212,49 @@ export async function endRide(rideId: string, userId: string): Promise<void> {
   await updateRideStatusCache(rideId, userId, "completed");
 }
 
+export async function selectSharedSeatFromHold(
+  rideId: string,
+  providerId: string,
+  userId: string,
+): Promise<RideRequestData> {
+  const { data, error } = await supabase.rpc("select_shared_seat_from_hold", {
+    p_ride_id: rideId,
+    p_provider_id: providerId,
+  });
+  if (error) throw error;
+  const row = data as {
+    id: string;
+    ride_id: string;
+    status: RideRequestStatus;
+    vehicle_type: RideVehicleType | null;
+    share_provider_id: string | null;
+  };
+  const updated: RideRequestData = {
+    id: row.id,
+    rideId: row.ride_id,
+    status: row.status,
+    vehicleType: row.vehicle_type,
+    shareProviderId: row.share_provider_id,
+  };
+  await refreshStored(
+    updateStored<RideRequestData[]>(userId, userRideRequestsKey, (requests) =>
+      requests.some((request) => request.id === updated.id)
+        ? requests.map((request) => request.id === updated.id ? updated : request)
+        : [updated, ...requests]),
+    loadRideParticipants(rideId, userId, true),
+    loadConversations(userId, true),
+    loadUserRides(userId, true),
+  );
+  return updated;
+}
+
 export async function leaveRide(rideId: string, userId: string): Promise<void> {
   const { error } = await supabase.rpc("leave_ride", { p_ride_id: rideId });
   if (error) throw error;
   await refreshStored(
     updateStored<RideCardData[]>(userId, userRidesKey, (rides) => rides.filter((ride) => ride.id !== rideId)),
-    updateStored<RideRequestData[]>(userId, "user-ride-requests", (requests) => requests.map((request) => request.rideId === rideId && request.status === "approved" ? { ...request, status: "cancelled" } : request)),
-    updateStored<RideParticipantData[]>(userId, `ride-participants:${rideId}`, (people) => people.filter((person) => person.userId !== userId)),
+    updateStored<RideRequestData[]>(userId, userRideRequestsKey, (requests) => requests.map((request) => request.rideId === rideId && (request.status === "approved" || request.status === "on_hold") ? { ...request, status: "cancelled" } : request)),
+    updateStored<RideParticipantData[]>(userId, `ride-participants-v3:${rideId}`, (people) => people.filter((person) => person.userId !== userId)),
     updateStored<ConversationData[]>(userId, conversationsKey, (rows) => rows.filter((row) => row.rideId !== rideId)),
   );
 }
