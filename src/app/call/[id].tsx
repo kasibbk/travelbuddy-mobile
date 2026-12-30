@@ -40,6 +40,12 @@ import {
   type VoiceCallInviteCandidate,
 } from "../../lib/voice-calls";
 
+const LIVEKIT_ROOM_OPTIONS = { adaptiveStream: false };
+const LIVEKIT_CONNECT_OPTIONS = {
+  websocketTimeout: 25_000,
+  peerConnectionTimeout: 20_000,
+};
+
 export default function VoiceCallScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -64,8 +70,14 @@ export default function VoiceCallScreen() {
   const [inviting, setInviting] = useState(false);
   const [connectionRetryCount, setConnectionRetryCount] = useState(0);
   const connectionAttempts = useRef(new Set<string>());
+  const credentialsRef = useRef<LiveKitCallCredentials | null>(null);
   const callRef = useRef<VoiceCallDetails | null>(null);
+  const handleRoomConnectedRef = useRef<() => Promise<void>>(async () => {});
   const insetsTop = Math.max(12, insets.top + 6);
+
+  useEffect(() => {
+    credentialsRef.current = credentials;
+  }, [credentials]);
 
   const refreshCall = useCallback(async () => {
     if (!callId || !userId) return;
@@ -74,6 +86,8 @@ export default function VoiceCallScreen() {
     setCall(details);
     syncPersistedCallBanner(details);
     if (!isCallStillAvailable(details)) {
+      if (__DEV__) console.warn("[calls] clearing credentials (call no longer available)", { callId: details.callId, status: details.status, participantStatus: details.participantStatus });
+      credentialsRef.current = null;
       setCredentials(null);
     }
   }, [callId, userId]);
@@ -91,7 +105,9 @@ export default function VoiceCallScreen() {
       })
       .catch((cause: unknown) => { if (active) setError(cause instanceof Error ? cause.message : "Could not load this call."); })
       .finally(() => { if (active) setLoading(false); });
-    const channel = supabase.channel(`voice-call:${callId}:${userId}`)
+    // Unique topic per mount: supabase.channel() returns an existing channel with the same topic,
+    // and adding listeners to an already-subscribed channel throws.
+    const channel = supabase.channel(`voice-call:${callId}:${userId}:${Math.random().toString(36).slice(2)}`)
       .on("postgres_changes", {
         event: "UPDATE",
         schema: "public",
@@ -180,13 +196,19 @@ export default function VoiceCallScreen() {
   useEffect(() => {
     const attempts = connectionAttempts.current;
     const activeCallId = call?.callId;
-    if (!shouldJoin || !activeCallId || !userId || attempts.has(activeCallId)) return;
+    if (!shouldJoin || !activeCallId || !userId || attempts.has(activeCallId) || credentialsRef.current?.callId === activeCallId) return;
     attempts.add(activeCallId);
     let active = true;
     setConnecting(true);
     setError("");
     void getLiveKitCallCredentials(activeCallId)
-      .then((details) => { if (active) setCredentials(details); })
+      .then((details) => {
+        if (active) {
+          if (__DEV__) console.log("[calls] credentials ready", { callId: activeCallId, userId, url: details.url });
+          credentialsRef.current = details;
+          setCredentials(details);
+        }
+      })
       .catch((cause: unknown) => {
         attempts.delete(activeCallId);
         if (active) {
@@ -198,7 +220,7 @@ export default function VoiceCallScreen() {
       active = false;
       attempts.delete(activeCallId);
     };
-  }, [acceptParam, shouldJoin, call?.callId, userId, connectionRetryCount]);
+  }, [shouldJoin, call?.callId, userId, connectionRetryCount]);
 
   useEffect(() => {
     if (!inviteOpen || !callId) return;
@@ -239,9 +261,26 @@ export default function VoiceCallScreen() {
     }
   }
 
+  useEffect(() => {
+    handleRoomConnectedRef.current = handleRoomConnected;
+  });
+
+  const onRoomConnected = useCallback(() => {
+    void handleRoomConnectedRef.current();
+  }, []);
+  const onRoomDisconnected = useCallback(() => {
+    if (__DEV__) console.warn("[calls] LiveKitRoom onDisconnected", { callId: callRef.current?.callId, userId });
+    setConnected(false);
+  }, [userId]);
+  const onRoomError = useCallback((cause: Error) => {
+    console.warn("[calls] LiveKitRoom onError", { callId: callRef.current?.callId, userId, message: cause.message, cause });
+    setError(cause.message);
+  }, [userId]);
+
   function retryConnection() {
     if (!call || connecting || (!shouldJoin && !credentials)) return;
     connectionAttempts.current.delete(call.callId);
+    credentialsRef.current = null;
     setConnected(false);
     setCredentials(null);
     setError("");
@@ -267,6 +306,7 @@ export default function VoiceCallScreen() {
       await endNativeCall(call.callId);
       await leaveVoiceCall(call.callId, decline);
       await clearPersistedCallId(call.callId);
+      credentialsRef.current = null;
       setCredentials(null);
       if (router.canGoBack()) router.back();
       else router.replace("/(tabs)/discover");
@@ -332,6 +372,7 @@ export default function VoiceCallScreen() {
     try {
       const newCallId = await startVoiceCall(call.conversationId);
       callRef.current = null;
+      credentialsRef.current = null;
       setCall(null);
       setCredentials(null);
       setLoading(true);
@@ -385,10 +426,11 @@ export default function VoiceCallScreen() {
           </View> : <Pressable accessibilityRole="button" onPress={() => void finishCall()} style={[styles.roundButton, styles.declineButton]}><PhoneOff color={colors.surface} size={23} /><Text style={styles.roundButtonLabel}>Cancel call</Text></Pressable>}
         </View>
           : <LiveKitRoom serverUrl={credentials.url} token={credentials.token} connect audio video={false}
-            onConnected={() => { void handleRoomConnected(); }}
-            onDisconnected={() => setConnected(false)}
-            onError={(cause) => setError(cause.message)}
-            options={{ adaptiveStream: false }}>
+            onConnected={onRoomConnected}
+            onDisconnected={onRoomDisconnected}
+            onError={onRoomError}
+            options={LIVEKIT_ROOM_OPTIONS}
+            connectOptions={LIVEKIT_CONNECT_OPTIONS}>
             <ActiveVoiceRoom
               call={call}
               userId={userId ?? ""}

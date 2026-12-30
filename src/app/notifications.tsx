@@ -99,7 +99,7 @@ export default function NotificationsScreen() {
         setError(cause instanceof Error ? cause.message : "Could not mark the notification as read.");
       }
     }
-    router.push(notificationHref({ ...item.data, type: item.type }));
+    router.replace(notificationHref({ ...item.data, type: item.type }));
   }
 
   const unreadCount = notifications.filter((item) => !item.readAt).length;

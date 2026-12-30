@@ -256,7 +256,9 @@ export default function ChatScreen() {
         .catch((cause: unknown) => console.warn("[chat] Could not refresh call history", cause));
     };
     refreshCallHistory();
-    const channel = supabase.channel(`voice-call-activity:${conversationId}:${userId}`)
+    // Unique topic per mount so a second instance of this chat (e.g. chat → details → profile → chat)
+    // doesn't reuse an already-subscribed channel and throw when adding listeners.
+    const channel = supabase.channel(`voice-call-activity:${conversationId}:${userId}:${Math.random().toString(36).slice(2)}`)
       .on("postgres_changes", {
         event: "*",
         schema: "public",

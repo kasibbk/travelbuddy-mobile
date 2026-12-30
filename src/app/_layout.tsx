@@ -92,11 +92,16 @@ function RouteGuard() {
           const callId = serverCallIdForSession(session);
           if (!callId) throw new Error("The accepted system call has no server call id.");
           rememberNativeAnswer(callId, event.id, event.requestId);
-          router.replace(voiceCallHref(callId, true));
+          if (pathnameRef.current === `/call/${callId}`) {
+            router.setParams({ accept: "1" });
+          } else {
+            router.replace(voiceCallHref(callId, true));
+          }
         }).catch((cause: unknown) => console.warn("[calls] Could not open the accepted system call", cause));
       });
       ended = addNativeCallEndedListener(({ session }) => {
         const callId = serverCallIdForSession(session);
+        if (__DEV__) console.warn("[calls] native onCallEnded", { callId, origin: session.origin, status: session.status, pathname: pathnameRef.current });
         if (!callId) return;
         clearNativeCallState(callId);
         void loadVoiceCallDetails(callId).then(async (call) => {
@@ -106,8 +111,9 @@ function RouteGuard() {
         }).catch((cause: unknown) => console.warn("[calls] Could not sync system call end", cause));
         if (pathnameRef.current === `/call/${callId}`) router.replace("/(tabs)/discover");
       });
-      reportedEnded = addNativeCallReportedEndedListener(({ session }) => {
+      reportedEnded = addNativeCallReportedEndedListener(({ session, reason }) => {
         const callId = serverCallIdForSession(session);
+        if (__DEV__) console.warn("[calls] native onReportedCallEnded", { callId, reason, origin: session.origin, status: session.status, pathname: pathnameRef.current });
         if (!callId) return;
         clearNativeCallState(callId);
         void clearCallBannerState(callId)
@@ -310,7 +316,9 @@ function RouteGuard() {
     <View style={styles.root}>
       {isSignedIn && callBanner && callBannerUserId === userId && !showingCall && <ActiveCallBanner
         call={callBanner}
-        onPress={() => router.replace(voiceCallHref(callBanner.callId))}
+        // The minimized call screen stays mounted under the tabs (it owns the LiveKit room), so pop back
+        // to it instead of mounting a second call screen that would reconnect and drop the call.
+        onPress={() => router.dismissTo(voiceCallHref(callBanner.callId))}
       />}
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.paper } }}>
         <Stack.Screen name="index" />

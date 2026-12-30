@@ -12,6 +12,7 @@ module.exports = ({ config }) => {
   const googleServicesFile = path.join(__dirname, "google-services.json");
   let plugins = [...(config.plugins ?? []), "@maplibre/maplibre-react-native", "expo-font"];
   plugins.push("./plugins/with-call-notification-routing");
+  plugins.push("./plugins/with-prefer-ipv4-dns");
   const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL;
   const googleMapsPluginOptions = {};
 
@@ -36,6 +37,7 @@ module.exports = ({ config }) => {
     {
       supportsVideo: false,
       includesCallsInRecents: false,
+      fulfillAnswerCallTimeout: 45,
       microphonePermission: "TravelBuddy uses your microphone for voice calls.",
       notificationIconAndroid: "./plugins/call-notification-icon.xml",
       notificationStringsAndroid: {
