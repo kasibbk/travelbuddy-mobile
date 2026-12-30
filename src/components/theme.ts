@@ -1,4 +1,4 @@
-import Storage from "expo-sqlite/kv-store";
+import { getSyncItem, setSyncItem } from "../lib/kv-storage";
 
 // Colour palettes. The choice is read synchronously at startup (before any screen styles are built),
 // so switching palettes in Settings saves the choice and restarts the app.
@@ -114,7 +114,7 @@ export function paletteSwatches(key: PaletteKey) {
 
 function readPalette(): PaletteKey {
   try {
-    const stored = Storage.getItemSync(PALETTE_STORAGE_KEY);
+    const stored = getSyncItem(PALETTE_STORAGE_KEY);
     return stored && stored in PALETTES ? (stored as PaletteKey) : "forest";
   } catch {
     return "forest";
@@ -125,5 +125,5 @@ export const activePalette: PaletteKey = readPalette();
 export const colors: Palette = PALETTES[activePalette];
 
 export function savePalette(key: PaletteKey) {
-  try { Storage.setItemSync(PALETTE_STORAGE_KEY, key); } catch { /* falls back to Forest */ }
+  try { setSyncItem(PALETTE_STORAGE_KEY, key); } catch { /* falls back to Forest */ }
 }

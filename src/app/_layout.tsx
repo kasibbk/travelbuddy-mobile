@@ -3,7 +3,6 @@ import { StatusBar } from "expo-status-bar";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ActivityIndicator, Platform, Pressable, StyleSheet, View } from "react-native";
 import * as Notifications from "expo-notifications";
-import { registerGlobals } from "@livekit/react-native";
 import { ChevronRight, Phone } from "lucide-react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { AppText as Text } from "../components/app-text";
@@ -11,6 +10,7 @@ import { AuthProvider, useAuth } from "../components/auth-provider";
 import { FontProvider } from "../components/font-provider";
 import { SyncProvider } from "../components/sync-provider";
 import { colors } from "../components/theme";
+import { registerLiveKitGlobals } from "../lib/livekit";
 import {
   clearPersistedCallId,
   getPersistedCallId,
@@ -34,7 +34,7 @@ import { leaveVoiceCall, loadVoiceCallDetails, type VoiceCallDetails } from "../
 import { supabase } from "../lib/supabase";
 import "../services/location/live-tracking";
 
-if (Platform.OS !== "web") registerGlobals({ autoConfigureAudioSession: false });
+registerLiveKitGlobals();
 
 export default function RootLayout() {
   return (

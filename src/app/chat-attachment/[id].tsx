@@ -4,7 +4,7 @@ import { useAudioPlayer, useAudioPlayerStatus, setAudioModeAsync } from "expo-au
 import { ArrowLeft, FileText, Pause, Play, RotateCcw, RotateCw } from "lucide-react-native";
 import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from "react-native";
 import { AppText as Text } from "../../components/app-text";
-import Pdf from "react-native-pdf";
+import { PdfViewer } from "../../components/pdf-viewer";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { EmptyState } from "../../components/empty-state";
 import { colors } from "../../components/theme";
@@ -115,11 +115,10 @@ export default function ChatAttachmentScreen() {
     </View>
     {loading ? <ActivityIndicator color={colors.leaf} style={styles.loader} />
       : error && !attachment ? <EmptyState icon={FileText} title="Attachment unavailable" description={error} />
-        : attachment && isPdf(attachment) ? <Pdf
-          source={{ uri: attachment.signedUrl, cache: true }}
+        : attachment && isPdf(attachment) ? <PdfViewer
+          uri={attachment.signedUrl}
           style={{ width, height: height - insets.top - insets.bottom - 58 }}
-          trustAllCerts={false}
-          onError={(cause) => setError(cause.message || "Could not display this PDF.")}
+          onError={setError}
         />
           : attachment?.kind === "image" ? <View style={styles.imageStage}><Image source={{ uri: attachment.signedUrl }} resizeMode="contain" style={styles.image} /></View>
             : attachment?.kind === "video" ? <View style={styles.videoStage}><VideoAttachment uri={attachment.signedUrl} /></View>

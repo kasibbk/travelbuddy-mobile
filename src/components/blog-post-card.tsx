@@ -3,7 +3,7 @@ import { useAudioPlayer, useAudioPlayerStatus, setAudioModeAsync } from "expo-au
 import { VideoView, useVideoPlayer } from "expo-video";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BookOpen, FileText, Music2, Pause, Play, X } from "lucide-react-native";
-import Pdf from "react-native-pdf";
+import { PdfViewer } from "./pdf-viewer";
 import {
   ActivityIndicator,
   FlatList,
@@ -127,11 +127,10 @@ function PdfMedia({ media, width, height }: { media: BlogPostMediaData; width: n
   const [error, setError] = useState("");
   return error
     ? <View style={[styles.unsupported, { width, height }]}><Text accessibilityRole="alert" style={styles.viewerError}>{error}</Text></View>
-    : <Pdf
-      source={{ uri: media.signedUrl, cache: true }}
+    : <PdfViewer
+      uri={media.signedUrl}
       style={{ width, height }}
-      trustAllCerts={false}
-      onError={(cause) => setError(cause.message || "Could not display this PDF.")}
+      onError={setError}
     />;
 }
 

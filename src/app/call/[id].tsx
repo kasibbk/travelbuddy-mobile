@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { ActivityIndicator, Alert, BackHandler, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { LiveKitRoom, useParticipants, useRoomContext } from "@livekit/react-native";
+import { LiveKitRoom, useParticipants, useRoomContext } from "../../lib/livekit";
 import { ArrowLeft, Check, Mic, MicOff, Phone, PhoneOff, Plus, Volume1, Volume2, X } from "lucide-react-native";
 import { AppText as Text, AppTextInput as TextInput } from "../../components/app-text";
 import { Avatar } from "../../components/avatar";
