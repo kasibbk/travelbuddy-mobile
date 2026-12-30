@@ -1,15 +1,16 @@
 import { useCallback, useState } from "react";
-import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
+import { useFocusEffect, useLocalSearchParams } from "expo-router";
 import { ArrowLeft, Bell } from "lucide-react-native";
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { AppText as Text } from "../../components/app-text";
 import { useAuth } from "../../components/auth-provider";
 import { colors } from "../../components/theme";
 import { EmptyState } from "../../components/empty-state";
+import { useAppRouter } from "../../lib/navigation";
 import { loadNotificationHistory, markNotificationRead, NotificationData, notificationGroups, notificationHref, notificationRequiresAction } from "../../lib/notifications";
 
 export default function NotificationHistoryScreen() {
-  const router = useRouter();
+  const router = useAppRouter();
   const { group: groupKey } = useLocalSearchParams<{ group: string }>();
   const { ready, userId } = useAuth();
   const [notifications, setNotifications] = useState<NotificationData[]>([]);

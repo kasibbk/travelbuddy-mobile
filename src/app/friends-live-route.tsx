@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
+import { useFocusEffect, useLocalSearchParams } from "expo-router";
 import { ArrowLeft, Compass, LocateFixed, Minus, Navigation, Plus, Route } from "lucide-react-native";
 import { ActivityIndicator, Platform, Pressable, StyleSheet, View } from "react-native";
 import { AppText as Text } from "../components/app-text";
@@ -9,6 +9,7 @@ import { UnifiedMapView } from "../components/UnifiedMapView";
 import { NavigationGuidanceCard } from "../components/navigation-guidance-card";
 import { colors } from "../components/theme";
 import { useAuth } from "../components/auth-provider";
+import { useAppRouter } from "../lib/navigation";
 import { formatRideDistance, formatRideDuration } from "../lib/ride-format";
 import { supabase } from "../lib/supabase";
 import { LocationService } from "../services/location";
@@ -48,7 +49,7 @@ async function getDeviceLocation(): Promise<AppCoords> {
 }
 
 export default function FriendsLiveRouteScreen() {
-  const router = useRouter();
+  const router = useAppRouter();
   const insets = useSafeAreaInsets();
   const { friendId: param, rideId: rideParam } = useLocalSearchParams<{ friendId: string; rideId?: string }>();
   const { ready, userId } = useAuth();

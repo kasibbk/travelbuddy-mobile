@@ -1,9 +1,10 @@
 import { useCallback, useState } from "react";
-import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
+import { useFocusEffect, useLocalSearchParams } from "expo-router";
 import { ArrowLeft, ArrowRight, Bike, CalendarDays, FileText, Film, Image as ImageIcon, MessageCircle, Music2, Users } from "lucide-react-native";
 import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { AppText as Text } from "../../components/app-text";
 import { useAuth } from "../../components/auth-provider";
+import { useAppRouter } from "../../lib/navigation";
 import { useStoreVersion } from "../../lib/store-events";
 import { Avatar } from "../../components/avatar";
 import { EmptyState } from "../../components/empty-state";
@@ -15,7 +16,7 @@ import { ConversationData, ConversationParticipantData, createDirectConversation
 type RecentMediaItem = SharedAttachmentData & { signedUrl: string | null };
 
 export default function ChatDetailsScreen() {
-  const router = useRouter();
+  const router = useAppRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { ready, userId } = useAuth();
   const [conversation, setConversation] = useState<ConversationData | null>(null);
@@ -105,7 +106,19 @@ export default function ChatDetailsScreen() {
     <View style={styles.header}><Pressable accessibilityLabel="Back to chat" onPress={() => router.back()} style={styles.back}><ArrowLeft color={colors.ink} size={19} /></Pressable><Text numberOfLines={1} style={styles.headerTitle}>{conversation?.kind !== "direct" ? conversation?.title : "Chat details"}</Text><View style={{ flex: 1 }} /></View>
     {loading ? <ActivityIndicator color={colors.leaf} style={styles.loader} /> : error || !conversation ? <EmptyState icon={MessageCircle} title="Chat details unavailable" description={error || "This conversation is unavailable."} /> : <ScrollView contentContainerStyle={styles.content}>
       {groupBannerUrl && <Pressable accessibilityRole="imagebutton" accessibilityLabel={`View ${conversation.title} banner`} onPress={() => setBannerPreviewOpen(true)} style={styles.groupBannerPressable}><Image source={{ uri: groupBannerUrl }} resizeMode="cover" style={styles.groupBanner} /></Pressable>}
-      <View style={styles.titleBlock}>{directPeer ? <Avatar initials={directPeer.displayName.split(/\s+/).map((part) => part[0]).join("").slice(0, 2).toUpperCase()} imageUrl={getImagePublicUrl("profile-images", directPeer.avatarPath)} size={58} /> : !groupBannerUrl ? <View style={styles.titleIcon}><MessageCircle color={colors.lime} size={17} /></View> : null}{!groupBannerUrl && <><Text style={styles.title}>{conversation.title}</Text><Text style={styles.subtitle}>{conversation.detail}</Text></>}</View>
+      <View style={styles.titleBlock}>
+        {directPeer ? (
+          <Pressable accessibilityRole="button" accessibilityLabel={`View ${directPeer.displayName}'s profile`} onPress={() => router.push({ pathname: "/users/[id]", params: { id: directPeer.userId } })} style={styles.directProfileLink}>
+            <Avatar initials={directPeer.displayName.split(/\s+/).map((part) => part[0]).join("").slice(0, 2).toUpperCase()} imageUrl={getImagePublicUrl("profile-images", directPeer.avatarPath)} size={58} />
+            {!groupBannerUrl && <><Text style={[styles.title, styles.directTitleLink]}>{conversation.title}</Text><Text style={styles.subtitle}>{conversation.detail}</Text></>}
+          </Pressable>
+        ) : (
+          <>
+            {!groupBannerUrl ? <View style={styles.titleIcon}><MessageCircle color={colors.lime} size={17} /></View> : null}
+            {!groupBannerUrl && <><Text style={styles.title}>{conversation.title}</Text><Text style={styles.subtitle}>{conversation.detail}</Text></>}
+          </>
+        )}
+      </View>
       <ImagePreviewModal imageUrl={groupBannerUrl} visible={bannerPreviewOpen} label={conversation.title} onClose={() => setBannerPreviewOpen(false)} />
       {conversation.kind === "ride" && conversation.rideId && <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: "/rides/[id]", params: { id: conversation.rideId! } })} style={styles.rideLink}><View style={styles.rideIcon}><Bike color={colors.forest} size={16} /></View><View style={styles.rideCopy}><Text style={styles.rideTitle}>Ride details</Text><Text style={styles.rideSubtitle}>View route, members, and ride status</Text></View><ArrowRight color={colors.muted} size={16} /></Pressable>}
       {!!actionError && <Text accessibilityRole="alert" style={styles.error}>{actionError}</Text>}
@@ -147,6 +160,8 @@ const styles = StyleSheet.create({
   content: { paddingBottom: 30 },
   loader: { marginTop: 28 },
   titleBlock: { paddingHorizontal: 20, paddingTop: 10, paddingBottom: 18, alignItems: "center" },
+  directProfileLink: { alignItems: "center" },
+  directTitleLink: { color: colors.forest },
   groupBannerPressable: { width: "100%", height: 110 },
   groupBanner: { width: "100%", height: "100%" },
   titleIcon: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center", backgroundColor: colors.forest },

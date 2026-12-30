@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Check, MapPin, MessageCircle, Search, UserPlus, Users, X } from "lucide-react-native";
-import { ActivityIndicator, Pressable, StyleSheet, Switch, View } from "react-native";
+import { Check, MapPin, MessageCircle, Search, Trash2, UserMinus, UserPlus, Users, X } from "lucide-react-native";
+import { ActivityIndicator, Alert, Pressable, StyleSheet, Switch, View } from "react-native";
 import { AppText as Text, AppTextInput as TextInput } from "../../../components/app-text";
-import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
+import { useFocusEffect, useLocalSearchParams } from "expo-router";
 import { AppHeader } from "../../../components/app-header";
 import { SegmentedControl } from "../../../components/segmented-control";
 import { SearchField } from "../../../components/ui";
@@ -13,14 +13,15 @@ import { EmptyState } from "../../../components/empty-state";
 import { PageShell } from "../../../components/page-shell";
 import { colors } from "../../../components/theme";
 import { useAuth } from "../../../components/auth-provider";
+import { useAppRouter } from "../../../lib/navigation";
 import { useStoreVersion } from "../../../lib/store-events";
-import { createDirectConversation, createFriendRequest, FriendData, getImagePublicUrl, loadFriendRequests, loadNearbyRiders, NearbyRiderData, PublicUserSearchData, respondToFriendRequest, searchPublicUsers } from "../../../lib/app-data";
+import { createDirectConversation, createFriendRequest, deleteFriendRequest, FriendData, getImagePublicUrl, loadFriendRequests, loadNearbyRiders, NearbyRiderData, PublicUserSearchData, respondToFriendRequest, searchPublicUsers, unfriendUser } from "../../../lib/app-data";
 import { disableLiveLocationSharing, enableLiveLocationSharing, getLiveLocationSharingEnabled } from "../../../services/location/live-tracking";
 
 type FriendsTab = "Nearby" | "Search" | "Friends" | "Requests";
 
 export default function FriendsScreen() {
-  const router = useRouter();
+  const router = useAppRouter();
   const { tab: requestedTab } = useLocalSearchParams<{ tab?: string }>();
   const { ready, userId } = useAuth();
   const [tab, setTab] = useState<FriendsTab>(requestedTab === "Friends" ? "Friends" : "Nearby");
@@ -144,6 +145,47 @@ export default function FriendsScreen() {
     }
   }
 
+  async function cancelOutgoingRequest(request: FriendData) {
+    if (!userId || busyKey) return;
+    setBusyKey(request.id);
+    setActionErrors((current) => ({ ...current, [request.id]: "" }));
+    try {
+      await deleteFriendRequest(request.id, userId);
+      setFriendRequests((current) => current.filter((item) => item.id !== request.id));
+    } catch (cause) {
+      setActionErrors((current) => ({ ...current, [request.id]: cause instanceof Error ? cause.message : "Could not delete the friend request." }));
+    } finally {
+      setBusyKey("");
+    }
+  }
+
+  function confirmUnfriend(friend: FriendData) {
+    if (!userId || busyKey) return;
+    Alert.alert(
+      "Unfriend rider?",
+      `Remove ${friend.name} from your friends list? You can send a new friend request later.`,
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Unfriend",
+          style: "destructive",
+          onPress: () => {
+            setBusyKey(friend.id);
+            setActionErrors((current) => ({ ...current, [friend.id]: "" }));
+            void unfriendUser(friend.otherUserId, userId)
+              .then(() => {
+                setFriendRequests((current) => current.filter((item) => !(item.otherUserId === friend.otherUserId && item.status === "accepted")));
+              })
+              .catch((cause: unknown) => {
+                setActionErrors((current) => ({ ...current, [friend.id]: cause instanceof Error ? cause.message : "Could not unfriend this rider." }));
+              })
+              .finally(() => setBusyKey(""));
+          },
+        },
+      ],
+    );
+  }
+
   async function openChat(friend: FriendData) {
     if (!userId || busyKey) return;
     setBusyKey(friend.id);
@@ -234,10 +276,12 @@ export default function FriendsScreen() {
             ? relationship.direction === "outgoing" ? "Request sent" : "Respond in Requests"
             : null;
         return <View style={styles.personCard} key={person.id}>
-          <Avatar initials={person.name.split(/\s+/).map((part) => part[0]).join("").slice(0, 2).toUpperCase()} imageUrl={getImagePublicUrl("profile-images", person.avatarPath)} size={52} />
-          <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: "/users/[id]", params: { id: person.id } })} style={styles.personInfo}>
-            <Text style={styles.personName}>{person.name}</Text><Text style={styles.personNote}>Public profile</Text>
-            {!!actionErrors[person.id] && <Text accessibilityRole="alert" style={styles.actionError}>{actionErrors[person.id]}</Text>}
+          <Pressable accessibilityRole="button" accessibilityLabel={`View ${person.name}'s profile`} onPress={() => router.push({ pathname: "/users/[id]", params: { id: person.id } })} style={styles.personLink}>
+            <Avatar initials={person.name.split(/\s+/).map((part) => part[0]).join("").slice(0, 2).toUpperCase()} imageUrl={getImagePublicUrl("profile-images", person.avatarPath)} size={52} />
+            <View style={styles.personInfo}>
+              <Text style={styles.personName}>{person.name}</Text><Text style={styles.personNote}>Public profile</Text>
+              {!!actionErrors[person.id] && <Text accessibilityRole="alert" style={styles.actionError}>{actionErrors[person.id]}</Text>}
+            </View>
           </Pressable>
           {status ? <Text style={styles.statusText}>{status}</Text> : <Pressable accessibilityLabel={`Send friend request to ${person.name}`} disabled={!!busyKey} onPress={() => { haptic.light(); sendRequest(person); }} style={[styles.actionButton, styles.addButton, !!busyKey && styles.actionDisabled]}>{busyKey === person.id ? <ActivityIndicator size="small" color={colors.forest} /> : <Text style={styles.addText}>Add</Text>}</Pressable>}
         </View>;
@@ -248,11 +292,18 @@ export default function FriendsScreen() {
       const initials = person.name.split(/\s+/).map((part) => part[0]).join("").slice(0, 2).toUpperCase();
       const detail = isNearby ? `${person.city ?? "Nearby"} · ${person.distanceKm.toFixed(1)} km away` : person.status === "accepted" ? "Friend" : person.direction === "incoming" ? "Incoming request" : "Request sent";
       const status = isNearby ? relationship?.status === "accepted" ? "Friend" : relationship?.status === "pending" ? relationship.direction === "outgoing" ? "Request sent" : "Respond in Requests" : "Nearby" : detail;
-      const actionKey = isNearby ? person.id : person.id;
+      const targetUserId = isNearby ? person.id : person.otherUserId;
+      const actionKey = person.id;
       return <View style={styles.personCard} key={person.id}>
-        <Avatar initials={initials} imageUrl={getImagePublicUrl("profile-images", person.avatarPath)} size={52} />
-        <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: "/users/[id]", params: { id: isNearby ? person.id : person.otherUserId } })} style={styles.personInfo}><Text style={styles.personName}>{person.name}</Text><Text style={styles.personNote}>{detail}</Text>{!!actionErrors[actionKey] && <Text accessibilityRole="alert" style={styles.actionError}>{actionErrors[actionKey]}</Text>}</Pressable>
-        {tab === "Nearby" && isNearby && (!relationship || relationship.status === "declined") ? <Pressable accessibilityLabel={`Send friend request to ${person.name}`} disabled={!!busyKey} onPress={() => { haptic.light(); sendRequest(person); }} style={[styles.actionButton, styles.addButton, !!busyKey && styles.actionDisabled]}>{busyKey === person.id ? <ActivityIndicator size="small" color={colors.forest} /> : <Text style={styles.addText}>Add</Text>}</Pressable> : tab === "Requests" && !isNearby && person.direction === "incoming" ? <View style={styles.actions}><Pressable accessibilityLabel={`Accept friend request from ${person.name}`} disabled={!!busyKey} onPress={() => { haptic.success(); answerRequest(person, true); }} style={[styles.actionButton, styles.acceptButton, !!busyKey && styles.actionDisabled]}>{busyKey === person.id ? <ActivityIndicator size="small" color={colors.forest} /> : <Check color={colors.forest} size={16} />}</Pressable><Pressable accessibilityLabel={`Decline friend request from ${person.name}`} disabled={!!busyKey} onPress={() => { haptic.warning(); answerRequest(person, false); }} style={[styles.actionButton, styles.declineButton, !!busyKey && styles.actionDisabled]}><X color={colors.danger} size={15} /></Pressable></View> : tab === "Friends" && !isNearby ? <Pressable accessibilityLabel={`Message ${person.name}`} disabled={!!busyKey} onPress={() => openChat(person)} style={[styles.actionButton, styles.chatButton, !!busyKey && styles.actionDisabled]}>{busyKey === person.id ? <ActivityIndicator size="small" color={colors.forest} /> : <MessageCircle color={colors.forest} size={15} />}</Pressable> : <Text style={styles.statusText}>{status}</Text>}
+        <Pressable accessibilityRole="button" accessibilityLabel={`View ${person.name}'s profile`} onPress={() => router.push({ pathname: "/users/[id]", params: { id: targetUserId } })} style={styles.personLink}>
+          <Avatar initials={initials} imageUrl={getImagePublicUrl("profile-images", person.avatarPath)} size={52} />
+          <View style={styles.personInfo}><Text style={styles.personName}>{person.name}</Text><Text style={styles.personNote}>{detail}</Text>{!!actionErrors[actionKey] && <Text accessibilityRole="alert" style={styles.actionError}>{actionErrors[actionKey]}</Text>}</View>
+        </Pressable>
+        {tab === "Nearby" && isNearby && (!relationship || relationship.status === "declined") ? <Pressable accessibilityLabel={`Send friend request to ${person.name}`} disabled={!!busyKey} onPress={() => { haptic.light(); sendRequest(person); }} style={[styles.actionButton, styles.addButton, !!busyKey && styles.actionDisabled]}>{busyKey === person.id ? <ActivityIndicator size="small" color={colors.forest} /> : <Text style={styles.addText}>Add</Text>}</Pressable>
+          : tab === "Requests" && !isNearby && person.direction === "incoming" ? <View style={styles.actions}><Pressable accessibilityLabel={`Accept friend request from ${person.name}`} disabled={!!busyKey} onPress={() => { haptic.success(); answerRequest(person, true); }} style={[styles.actionButton, styles.acceptButton, !!busyKey && styles.actionDisabled]}>{busyKey === person.id ? <ActivityIndicator size="small" color={colors.forest} /> : <Check color={colors.forest} size={16} />}</Pressable><Pressable accessibilityLabel={`Decline friend request from ${person.name}`} disabled={!!busyKey} onPress={() => { haptic.warning(); answerRequest(person, false); }} style={[styles.actionButton, styles.declineButton, !!busyKey && styles.actionDisabled]}><X color={colors.danger} size={15} /></Pressable></View>
+            : tab === "Requests" && !isNearby && person.direction === "outgoing" ? <Pressable accessibilityRole="button" accessibilityLabel={`Delete friend request to ${person.name}`} disabled={!!busyKey} onPress={() => { haptic.warning(); void cancelOutgoingRequest(person); }} style={[styles.actionButton, styles.declineButton, !!busyKey && styles.actionDisabled]}>{busyKey === person.id ? <ActivityIndicator size="small" color={colors.danger} /> : <Trash2 color={colors.danger} size={15} />}</Pressable>
+              : tab === "Friends" && !isNearby ? <View style={styles.actions}><Pressable accessibilityLabel={`Message ${person.name}`} disabled={!!busyKey} onPress={() => openChat(person)} style={[styles.actionButton, styles.chatButton, !!busyKey && styles.actionDisabled]}>{busyKey === person.id ? <ActivityIndicator size="small" color={colors.forest} /> : <MessageCircle color={colors.forest} size={15} />}</Pressable><Pressable accessibilityRole="button" accessibilityLabel={`Unfriend ${person.name}`} disabled={!!busyKey} onPress={() => { haptic.warning(); confirmUnfriend(person); }} style={[styles.actionButton, styles.declineButton, !!busyKey && styles.actionDisabled]}><UserMinus color={colors.danger} size={15} /></Pressable></View>
+                : <Text style={styles.statusText}>{status}</Text>}
       </View>;
     })}</View> : <EmptyState icon={tab === "Nearby" ? MapPin : Users} title={tab === "Nearby" ? "No nearby riders yet" : tab === "Friends" ? "No friends yet" : "No pending requests"} description={tab === "Nearby" ? "Nearby suggestions use live location. Turn on Nearby discovery in your profile to appear for other riders." : tab === "Friends" ? "Accepted friend connections will appear here." : "Incoming and outgoing requests involving your account will appear here."} />}
   </PageShell>;
@@ -270,5 +321,5 @@ const styles = StyleSheet.create({
   tabs: { marginHorizontal: 20, marginBottom: 12, borderBottomWidth: 1, borderBottomColor: colors.line, flexDirection: "row", justifyContent: "space-between", gap: 12 }, tab: { paddingBottom: 9 }, tabActive: { borderBottomWidth: 2, borderBottomColor: colors.forest }, tabText: { color: colors.muted, fontSize: 10, fontWeight: "600" }, tabTextActive: { color: colors.forest, fontWeight: "800" },
   search: { display: "none" }, searchInput: { flex: 1, color: colors.ink, fontSize: 10 },
   listHeader: { marginHorizontal: 20, marginBottom: 10, flexDirection: "row", justifyContent: "space-between", alignItems: "center" }, eyebrow: { color: colors.muted, fontSize: 10, fontWeight: "600" }, count: { color: colors.subtle, fontSize: 10 },
-  peopleList: { marginHorizontal: 16, paddingHorizontal: 16, borderRadius: 24, backgroundColor: colors.surface }, personCard: { minHeight: 84, paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line, flexDirection: "row", alignItems: "center", gap: 14 }, personInfo: { flex: 1, gap: 4 }, personName: { color: colors.ink, fontSize: 13, fontWeight: "700" }, personNote: { marginTop: 2, color: colors.muted, fontSize: 10 }, statusText: { color: colors.muted, fontSize: 10, fontWeight: "500" }, actions: { flexDirection: "row", gap: 5 }, actionButton: { minWidth: 44, height: 40, paddingHorizontal: 16, borderRadius: 999, alignItems: "center", justifyContent: "center" }, addButton: { minWidth: 78, backgroundColor: colors.paleGreen }, acceptButton: { backgroundColor: colors.successTint }, chatButton: { backgroundColor: colors.paleGreen }, declineButton: { backgroundColor: "#FBEDE8" }, actionDisabled: { opacity: 0.55 }, actionError: { color: colors.danger, fontSize: 7, lineHeight: 10 }, loader: { marginVertical: 22 },
+  peopleList: { marginHorizontal: 16, paddingHorizontal: 16, borderRadius: 24, backgroundColor: colors.surface }, personCard: { minHeight: 84, paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line, flexDirection: "row", alignItems: "center", gap: 14 }, personLink: { flex: 1, flexDirection: "row", alignItems: "center", gap: 14 }, personInfo: { flex: 1, gap: 4 }, personName: { color: colors.ink, fontSize: 13, fontWeight: "700" }, personNote: { marginTop: 2, color: colors.muted, fontSize: 10 }, statusText: { color: colors.muted, fontSize: 10, fontWeight: "500" }, actions: { flexDirection: "row", gap: 5 }, actionButton: { minWidth: 44, height: 40, paddingHorizontal: 16, borderRadius: 999, alignItems: "center", justifyContent: "center" }, addButton: { minWidth: 78, backgroundColor: colors.paleGreen }, acceptButton: { backgroundColor: colors.successTint }, chatButton: { backgroundColor: colors.paleGreen }, declineButton: { backgroundColor: "#FBEDE8" }, actionDisabled: { opacity: 0.55 }, actionError: { color: colors.danger, fontSize: 7, lineHeight: 10 }, loader: { marginVertical: 22 },
 });

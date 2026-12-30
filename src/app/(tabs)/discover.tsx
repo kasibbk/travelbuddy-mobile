@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useFocusEffect, useRouter } from "expo-router";
+import { useFocusEffect } from "expo-router";
 import { BookOpen, MapPin, Navigation, Search, Users } from "lucide-react-native";
 import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
 import { AppText as Text, AppTextInput as TextInput } from "../../components/app-text";
@@ -12,8 +12,9 @@ import { BlogPostCard } from "../../components/blog-post-card";
 import { FilterChips, SearchField } from "../../components/ui";
 import { colors } from "../../components/theme";
 import { useAuth } from "../../components/auth-provider";
+import { useAppRouter } from "../../lib/navigation";
 import { useStoreVersion } from "../../lib/store-events";
-import { BlogPostData, cancelRideRequest, getImagePublicUrl, loadBlogPosts, loadNearbyRiders, loadOpenRides, loadUserRideRequests, NearbyRiderData, RideCardData, RideRequestData } from "../../lib/app-data";
+import { BlogPostData, cancelRideRequest, getImagePublicUrl, loadBlogPosts, loadNearbyRiders, loadOpenRides, loadUserAdminRideIds, loadUserRideRequests, NearbyRiderData, RideCardData, RideRequestData } from "../../lib/app-data";
 
 type WhenFilter = "all" | "today" | "week" | "weekend" | "month";
 const WHEN_FILTERS: { key: WhenFilter; label: string }[] = [
@@ -37,10 +38,11 @@ function matchesWhen(startsAt: string, when: WhenFilter) {
 }
 
 export default function DiscoverScreen() {
-  const router = useRouter();
+  const router = useAppRouter();
   const { ready, userId } = useAuth();
   const [search, setSearch] = useState("");
   const [rides, setRides] = useState<RideCardData[]>([]);
+  const [adminRideIds, setAdminRideIds] = useState<string[]>([]);
   const [requestsByRide, setRequestsByRide] = useState<Record<string, RideRequestData>>({});
   const [busyRideIds, setBusyRideIds] = useState<Record<string, boolean>>({});
   const [requestErrors, setRequestErrors] = useState<Record<string, string>>({});
@@ -93,18 +95,20 @@ export default function DiscoverScreen() {
     if (!ready) return;
     if (!userId) {
       setRequestsByRide({});
+      setAdminRideIds([]);
       setRequestsLoading(false);
       setRequestLoadError("");
       return;
     }
     let active = true;
     setRequestLoadError("");
-    loadUserRideRequests(userId)
-      .then((requests) => {
+    Promise.all([loadUserRideRequests(userId), loadUserAdminRideIds(userId)])
+      .then(([requests, adminIds]) => {
         if (!active) return;
         const latestByRide: Record<string, RideRequestData> = {};
         for (const request of requests) if (!latestByRide[request.rideId]) latestByRide[request.rideId] = request;
         setRequestsByRide(latestByRide);
+        setAdminRideIds(adminIds);
       })
       .catch((cause: unknown) => { if (active) setRequestLoadError(cause instanceof Error ? cause.message : "Could not load your ride request status."); })
       .finally(() => { if (active) setRequestsLoading(false); });
@@ -138,10 +142,11 @@ export default function DiscoverScreen() {
     setRequestLoadError("");
     setBlogError("");
     setRequestsLoading(true);
-    const [rideResult, nearbyResult, requestResult, blogResult] = await Promise.allSettled([
+    const [rideResult, nearbyResult, requestResult, adminIdsResult, blogResult] = await Promise.allSettled([
       userId ? loadOpenRides(userId, true) : Promise.resolve([] as RideCardData[]),
       userId ? loadNearbyRiders(userId, true) : Promise.resolve([] as NearbyRiderData[]),
       userId ? loadUserRideRequests(userId, true) : Promise.resolve([] as RideRequestData[]),
+      userId ? loadUserAdminRideIds(userId, true) : Promise.resolve([] as string[]),
       userId ? loadBlogPosts(3) : Promise.resolve([] as BlogPostData[]),
     ]);
     if (rideResult.status === "fulfilled") setRides(rideResult.value);
@@ -153,6 +158,7 @@ export default function DiscoverScreen() {
       for (const request of requestResult.value) if (!latestByRide[request.rideId]) latestByRide[request.rideId] = request;
       setRequestsByRide(latestByRide);
     } else setRequestLoadError(requestResult.reason instanceof Error ? requestResult.reason.message : "Could not refresh your request status.");
+    if (adminIdsResult.status === "fulfilled") setAdminRideIds(adminIdsResult.value);
     if (blogResult.status === "fulfilled") setBlogPosts(blogResult.value);
     else setBlogError(blogResult.reason instanceof Error ? blogResult.reason.message : "Could not refresh blog posts.");
     setBlogLoading(false);
@@ -167,11 +173,11 @@ export default function DiscoverScreen() {
     <AppHeader title="Rides" showLocation />
     <SearchField value={search} onChangeText={setSearch} placeholder="Search rides or routes" style={styles.searchField} />
     <FilterChips value={when} onChange={setWhen} options={WHEN_FILTERS} />
-    {ridesLoading ? <ActivityIndicator color={colors.leaf} style={styles.loader} /> : ridesError ? <EmptyState icon={MapPin} title="Rides couldn’t load" description={ridesError} /> : visibleRides.length ? <View style={styles.rideList}>{visibleRides.map((ride) => <RideCard key={ride.id} ride={ride} viewerIsOwner={ride.creatorId === userId} requestState={requestsByRide[ride.id]} actionPending={Boolean(busyRideIds[ride.id])} actionDisabled={requestsLoading || !!requestLoadError} actionError={requestErrors[ride.id] || requestLoadError} onViewDetails={() => router.push({ pathname: "/rides/[id]", params: { id: ride.id } })} onViewMap={() => router.push({ pathname: "/rides/[id]/map", params: { id: ride.id } })} onRequestSpot={() => handleRideRequest(ride)} onCancelRequest={() => handleRideRequest(ride)} />)}</View> : <EmptyState icon={MapPin} title={search ? "No matching rides" : "No open rides yet"} description={search ? "Try another route or clear your search." : "When riders publish open trips, they’ll appear here."} />}
+    {ridesLoading ? <ActivityIndicator color={colors.leaf} style={styles.loader} /> : ridesError ? <EmptyState icon={MapPin} title="Rides couldn’t load" description={ridesError} /> : visibleRides.length ? <View style={styles.rideList}>{visibleRides.map((ride) => <RideCard key={ride.id} ride={ride} viewerIsOwner={ride.creatorId === userId} viewerIsAdmin={adminRideIds.includes(ride.id)} requestState={requestsByRide[ride.id]} actionPending={Boolean(busyRideIds[ride.id])} actionDisabled={requestsLoading || !!requestLoadError} actionError={requestErrors[ride.id] || requestLoadError} onViewDetails={() => router.push({ pathname: "/rides/[id]", params: { id: ride.id } })} onViewMap={() => router.push({ pathname: "/rides/[id]/map", params: { id: ride.id } })} onPressHost={ride.creatorId !== userId ? () => router.push({ pathname: "/users/[id]", params: { id: ride.creatorId } }) : undefined} onRequestSpot={() => handleRideRequest(ride)} onCancelRequest={() => handleRideRequest(ride)} />)}</View> : <EmptyState icon={MapPin} title={search ? "No matching rides" : "No open rides yet"} description={search ? "Try another route or clear your search." : "When riders publish open trips, they’ll appear here."} />}
     <View style={styles.blogSection}>
       <View style={styles.sectionHeading}>
         <View><Text style={styles.eyebrow}>RECENT STORIES</Text><Text style={styles.sectionTitle}>Community blog</Text></View>
-        <Pressable accessibilityRole="button" onPress={() => router.push("/blog")}><Text style={styles.seeAllText}>See all</Text></Pressable>
+        <Pressable accessibilityRole="button" onPress={() => router.navigateTab("/(tabs)/blog")}><Text style={styles.seeAllText}>See all</Text></Pressable>
       </View>
       {blogLoading ? <ActivityIndicator color={colors.leaf} style={styles.loader} />
         : blogError ? <EmptyState icon={BookOpen} title="Blog posts couldn’t load" description={blogError} />

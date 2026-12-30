@@ -1,20 +1,21 @@
 import { useCallback, useState } from "react";
-import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
-import { ArrowLeft, Ban, Bike, MapPin, MessageCircle, MoreHorizontal, Share2, UserPlus, Users } from "lucide-react-native";
-import { ActivityIndicator, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
+import { useFocusEffect, useLocalSearchParams } from "expo-router";
+import { ArrowLeft, Ban, Bike, Check, MapPin, MessageCircle, MoreHorizontal, Share2, Trash2, UserMinus, UserPlus, Users, X } from "lucide-react-native";
+import { ActivityIndicator, Alert, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { AppText as Text } from "../../components/app-text";
 import { useAuth } from "../../components/auth-provider";
+import { useAppRouter } from "../../lib/navigation";
 import { useStoreVersion } from "../../lib/store-events";
 import { Avatar } from "../../components/avatar";
 import { EmptyState } from "../../components/empty-state";
 import { ImagePreviewModal } from "../../components/image-preview-modal";
 import { InviteRideModal } from "../../components/invite-ride-modal";
 import { colors } from "../../components/theme";
-import { addGroupConversationMembers, blockUser, ConversationData, createDirectConversation, createFriendRequest, FriendData, getImagePublicUrl, loadBlockedUsers, loadConversationParticipants, loadConversations, loadFriendRequests, loadPublicProfile, PublicProfileData, RideCardData, sendMessage, unblockUser } from "../../lib/app-data";
+import { addGroupConversationMembers, blockUser, ConversationData, createDirectConversation, createFriendRequest, deleteFriendRequest, FriendData, getImagePublicUrl, loadBlockedUsers, loadConversationParticipants, loadConversations, loadFriendRequests, loadPublicProfile, PublicProfileData, respondToFriendRequest, RideCardData, sendMessage, unblockUser, unfriendUser } from "../../lib/app-data";
 import { loadLiveFriendLocations } from "../../services/location/live-tracking";
 
 export default function PublicUserProfileScreen() {
-  const router = useRouter();
+  const router = useAppRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { ready, userId } = useAuth();
   const [profile, setProfile] = useState<PublicProfileData | null>(null);
@@ -97,13 +98,76 @@ export default function PublicUserProfileScreen() {
     setNotice("");
     try {
       await createFriendRequest(userId, id);
-      setFriendship((await loadFriendRequests(userId)).find((item) => item.otherUserId === id) ?? null);
+      setFriendship((await loadFriendRequests(userId, true)).find((item) => item.otherUserId === id) ?? null);
       setNotice("Friend request sent.");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not send the friend request.");
     } finally {
       setBusy(false);
     }
+  }
+
+  async function handleCancelFriendRequest() {
+    if (!userId || !friendship || busy) return;
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      await deleteFriendRequest(friendship.id, userId);
+      setFriendship(null);
+      setNotice("Friend request deleted.");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not delete the friend request.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleRespondFriendRequest(accept: boolean) {
+    if (!userId || !friendship || busy) return;
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      await respondToFriendRequest(friendship.id, accept, userId);
+      setFriendship((await loadFriendRequests(userId, true)).find((item) => item.otherUserId === id) ?? null);
+      setNotice(accept ? "Friend request accepted." : "Friend request declined.");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not respond to the friend request.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function confirmUnfriend() {
+    if (!userId || !id || Array.isArray(id) || busy) return;
+    setMenuOpen(false);
+    Alert.alert(
+      "Unfriend rider?",
+      `Remove ${profile?.displayName ?? "this rider"} from your friends list? You can send a new friend request later.`,
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Unfriend",
+          style: "destructive",
+          onPress: () => {
+            setBusy(true);
+            setError("");
+            setNotice("");
+            void unfriendUser(id, userId)
+              .then(() => {
+                setFriendship(null);
+                setFriendLocationAccess({ viewerId: userId, friendId: id, available: false });
+                setNotice("Removed from friends.");
+              })
+              .catch((cause: unknown) => {
+                setError(cause instanceof Error ? cause.message : "Could not unfriend this user.");
+              })
+              .finally(() => setBusy(false));
+          },
+        },
+      ],
+    );
   }
 
   async function openChat() {
@@ -210,7 +274,15 @@ export default function PublicUserProfileScreen() {
       </View>
       {!!error && <Text accessibilityRole="alert" style={styles.error}>{error}</Text>}
       {!!notice && <Text accessibilityRole="alert" style={styles.notice}>{notice}</Text>}
-      {friendship?.status === "accepted" ? <Pressable accessibilityRole="button" disabled={busy} onPress={openChat} style={styles.primaryButton}>{busy ? <ActivityIndicator color={colors.surface} /> : <><MessageCircle color={colors.surface} size={15} /><Text style={styles.buttonText}>Message</Text></>}</Pressable> : friendship?.status === "pending" ? <View style={styles.state}><Text style={styles.stateText}>{friendship.direction === "outgoing" ? "Friend request sent" : "Respond to this request in Friends"}</Text></View> : <Pressable accessibilityRole="button" disabled={busy} onPress={sendFriendRequest} style={styles.primaryButton}>{busy ? <ActivityIndicator color={colors.surface} /> : <><UserPlus color={colors.surface} size={15} /><Text style={styles.buttonText}>Add friend</Text></>}</Pressable>}
+      {friendship?.status === "accepted" ? <View style={styles.actionRow}>
+        <Pressable accessibilityRole="button" disabled={busy} onPress={openChat} style={[styles.primaryButton, styles.actionFlex]}>{busy ? <ActivityIndicator color={colors.surface} /> : <><MessageCircle color={colors.surface} size={15} /><Text style={styles.buttonText}>Message</Text></>}</Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel={`Unfriend ${profile.displayName}`} disabled={busy} onPress={confirmUnfriend} style={styles.unfriendButton}><UserMinus color={colors.danger} size={15} /><Text style={styles.blockText}>Unfriend</Text></Pressable>
+      </View> : friendship?.status === "pending" && friendship.direction === "outgoing" ? <Pressable accessibilityRole="button" disabled={busy} onPress={() => void handleCancelFriendRequest()} style={styles.deleteRequestButton}>{busy ? <ActivityIndicator color={colors.danger} /> : <><Trash2 color={colors.danger} size={15} /><Text style={styles.blockText}>Delete friend request</Text></>}</Pressable>
+        : friendship?.status === "pending" && friendship.direction === "incoming" ? <View style={styles.actionRow}>
+          <Pressable accessibilityRole="button" disabled={busy} onPress={() => void handleRespondFriendRequest(true)} style={[styles.primaryButton, styles.actionFlex]}>{busy ? <ActivityIndicator color={colors.surface} /> : <><Check color={colors.surface} size={15} /><Text style={styles.buttonText}>Accept</Text></>}</Pressable>
+          <Pressable accessibilityRole="button" disabled={busy} onPress={() => void handleRespondFriendRequest(false)} style={styles.unfriendButton}><X color={colors.danger} size={15} /><Text style={styles.blockText}>Decline</Text></Pressable>
+        </View>
+          : <Pressable accessibilityRole="button" disabled={busy} onPress={sendFriendRequest} style={styles.primaryButton}>{busy ? <ActivityIndicator color={colors.surface} /> : <><UserPlus color={colors.surface} size={15} /><Text style={styles.buttonText}>Add friend</Text></>}</Pressable>}
       {canShowOnMap && <Pressable
         accessibilityRole="button"
         accessibilityLabel={`Show ${profile.displayName} on map`}
@@ -232,6 +304,7 @@ export default function PublicUserProfileScreen() {
           <Pressable accessibilityRole="button" disabled={busy} onPress={() => { setMenuOpen(false); router.push({ pathname: "/share", params: { profileId: id } }); }} style={styles.menuItem}><Share2 color={colors.forest} size={17} /><Text style={styles.menuText}>Share profile</Text></Pressable>
           <Pressable accessibilityRole="button" disabled={busy || isBlocked || friendship?.status !== "accepted"} onPress={() => { setMenuOpen(false); setRidePickerOpen(true); }} style={[styles.menuItem, (isBlocked || friendship?.status !== "accepted") && styles.menuItemDisabled]}><Bike color={colors.forest} size={17} /><Text style={styles.menuText}>Invite to ride</Text></Pressable>
           <Pressable accessibilityRole="button" disabled={busy || isBlocked || friendship?.status !== "accepted"} onPress={() => void openGroupPicker()} style={[styles.menuItem, (isBlocked || friendship?.status !== "accepted") && styles.menuItemDisabled]}><Users color={colors.forest} size={17} /><Text style={styles.menuText}>Add to group</Text></Pressable>
+          {friendship?.status === "accepted" && <Pressable accessibilityRole="button" disabled={busy} onPress={confirmUnfriend} style={styles.menuItem}><UserMinus color={colors.danger} size={17} /><Text style={styles.blockText}>Unfriend</Text></Pressable>}
           <Pressable accessibilityRole="button" disabled={busy} onPress={() => void toggleBlock()} style={styles.menuItem}><Ban color="#A25743" size={17} /><Text style={styles.blockText}>{isBlocked ? "Unblock user" : confirmingBlock ? "Tap again to confirm block" : "Block user"}</Text></Pressable>
         </View>
       </View>
@@ -272,6 +345,10 @@ const styles = StyleSheet.create({
   pace: { marginTop: 14, paddingHorizontal: 10, paddingVertical: 7, borderRadius: 14, backgroundColor: colors.paleGreen, flexDirection: "row", alignItems: "center", gap: 6 },
   paceText: { color: colors.forest, fontSize: 8, fontWeight: "700" },
   primaryButton: { minHeight: 42, marginTop: 12, borderRadius: 14, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 7, backgroundColor: colors.forest },
+  actionRow: { marginTop: 12, flexDirection: "row", gap: 8 },
+  actionFlex: { flex: 1, marginTop: 0 },
+  unfriendButton: { minHeight: 42, paddingHorizontal: 14, borderWidth: 1, borderColor: "#EBD6CF", borderRadius: 14, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 6, backgroundColor: "#FBF1EB" },
+  deleteRequestButton: { minHeight: 42, marginTop: 12, borderWidth: 1, borderColor: "#EBD6CF", borderRadius: 14, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 6, backgroundColor: "#FBF1EB" },
   buttonText: { color: colors.surface, fontSize: 10, fontWeight: "700" },
   mapButton: { minHeight: 42, marginTop: 8, borderWidth: 1, borderColor: colors.line, borderRadius: 14, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 7, backgroundColor: colors.surface },
   mapButtonText: { color: colors.forest, fontSize: 10, fontWeight: "700" },

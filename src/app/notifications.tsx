@@ -1,15 +1,16 @@
 import { useCallback, useState } from "react";
-import { useFocusEffect, useRouter } from "expo-router";
+import { useFocusEffect } from "expo-router";
 import { ArrowLeft, Bell, CheckCheck } from "lucide-react-native";
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { AppText as Text } from "../components/app-text";
 import { useAuth } from "../components/auth-provider";
 import { colors } from "../components/theme";
+import { useAppRouter } from "../lib/navigation";
 import { getPushPermissionStatus, loadNotifications, markAllNotificationsRead, markNotificationRead, NotificationData, notificationGroupForType, notificationHref, notificationGroups, notificationRequiresAction, registerPushNotifications } from "../lib/notifications";
 import { useStoreVersion } from "../lib/store-events";
 
 export default function NotificationsScreen() {
-  const router = useRouter();
+  const router = useAppRouter();
   const { ready, userId } = useAuth();
   const [notifications, setNotifications] = useState<NotificationData[]>([]);
   const [loading, setLoading] = useState(true);
@@ -99,7 +100,7 @@ export default function NotificationsScreen() {
         setError(cause instanceof Error ? cause.message : "Could not mark the notification as read.");
       }
     }
-    router.replace(notificationHref({ ...item.data, type: item.type }));
+    router.push(notificationHref({ ...item.data, type: item.type }));
   }
 
   const unreadCount = notifications.filter((item) => !item.readAt).length;

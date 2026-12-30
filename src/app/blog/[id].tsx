@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useState, type ReactElement } from "react";
 import * as DocumentPicker from "expo-document-picker";
 import * as ImagePicker from "expo-image-picker";
-import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
+import { useFocusEffect, useLocalSearchParams } from "expo-router";
 import { ArrowLeft, FilePlus2, FileText, Film, ImagePlus, MessageCircle, Music2, Send, Share2, X } from "lucide-react-native";
 import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -14,6 +14,7 @@ import { EmptyState } from "../../components/empty-state";
 import { PageShell } from "../../components/page-shell";
 import { colors } from "../../components/theme";
 import { useAuth } from "../../components/auth-provider";
+import { useAppRouter } from "../../lib/navigation";
 import {
   BlogCommentData,
   BlogMentionData,
@@ -35,8 +36,10 @@ type Props = {
   comment: BlogCommentData;
   childrenByParent: Map<string, BlogCommentData[]>;
   depth: number;
+  currentUserId: string | null;
   onReply: (comment: BlogCommentData) => void;
   onPressMention: (mention: BlogMentionData) => void;
+  onPressUser: (userId: string) => void;
 };
 
 function CommentMediaGrid({ media }: { media: BlogPostMediaData[] }) {
@@ -72,13 +75,22 @@ function CommentMediaGrid({ media }: { media: BlogPostMediaData[] }) {
   </>;
 }
 
-function CommentThread({ comment, childrenByParent, depth, onReply, onPressMention }: Props): ReactElement {
+function CommentThread({ comment, childrenByParent, depth, currentUserId, onReply, onPressMention, onPressUser }: Props): ReactElement {
   const initials = comment.author.displayName.split(/\s+/).map((part) => part[0]).join("").slice(0, 2).toUpperCase();
+  const isSelf = comment.author.id === currentUserId;
   return <View style={[styles.comment, depth > 0 && { marginLeft: Math.min(depth, 4) * 12 }]}>
-    <Avatar initials={initials || "U"} imageUrl={getImagePublicUrl("profile-images", comment.author.avatarPath)} size={31} />
+    {isSelf
+      ? <Avatar initials={initials || "U"} imageUrl={getImagePublicUrl("profile-images", comment.author.avatarPath)} size={31} />
+      : <Pressable accessibilityRole="button" accessibilityLabel={`View ${comment.author.displayName}'s profile`} onPress={() => onPressUser(comment.author.id)}>
+          <Avatar initials={initials || "U"} imageUrl={getImagePublicUrl("profile-images", comment.author.avatarPath)} size={31} />
+        </Pressable>}
     <View style={styles.commentContent}>
       <View style={styles.commentBubble}>
-        <Text style={styles.commentAuthor}>{comment.author.displayName}</Text>
+        {isSelf
+          ? <Text style={styles.commentAuthor}>{comment.author.displayName}</Text>
+          : <Pressable accessibilityRole="button" accessibilityLabel={`View ${comment.author.displayName}'s profile`} hitSlop={4} onPress={() => onPressUser(comment.author.id)}>
+              <Text style={[styles.commentAuthor, styles.commentAuthorLink]}>{comment.author.displayName}</Text>
+            </Pressable>}
         {!!comment.body && <BlogMentionText
           body={comment.body}
           mentions={comment.mentions}
@@ -95,15 +107,17 @@ function CommentThread({ comment, childrenByParent, depth, onReply, onPressMenti
         comment={reply}
         childrenByParent={childrenByParent}
         depth={depth + 1}
+        currentUserId={currentUserId}
         onReply={onReply}
         onPressMention={onPressMention}
+        onPressUser={onPressUser}
       />)}
     </View>
   </View>;
 }
 
 export default function BlogPostScreen() {
-  const router = useRouter();
+  const router = useAppRouter();
   const insets = useSafeAreaInsets();
   const { id: idParam } = useLocalSearchParams<{ id?: string }>();
   const postId = typeof idParam === "string" ? idParam : null;
@@ -285,8 +299,10 @@ export default function BlogPostScreen() {
                 comment={comment}
                 childrenByParent={childrenByParent}
                 depth={0}
+                currentUserId={userId}
                 onReply={(target) => { setReplyTarget(target); setCommentError(""); }}
                 onPressMention={openMention}
+                onPressUser={(targetId) => router.push({ pathname: "/users/[id]", params: { id: targetId } })}
               />)
               : <Text style={styles.emptyComments}>Start the conversation with a comment.</Text>}
             {!!replyTarget && <View style={styles.replyingTo}>
@@ -367,6 +383,7 @@ const styles = StyleSheet.create({
   commentContent: { flex: 1, gap: 4 },
   commentBubble: { padding: 10, borderRadius: 12, backgroundColor: colors.surface },
   commentAuthor: { marginBottom: 4, color: colors.ink, fontSize: 9, fontWeight: "800" },
+  commentAuthorLink: { color: colors.forest },
   commentBody: { color: colors.ink, fontSize: 10, lineHeight: 16 },
   commentMediaGrid: { marginTop: 8, flexDirection: "row", flexWrap: "wrap", gap: 4 },
   commentMediaTile: { position: "relative", width: 48, height: 48, overflow: "hidden", borderRadius: 8, backgroundColor: colors.track },

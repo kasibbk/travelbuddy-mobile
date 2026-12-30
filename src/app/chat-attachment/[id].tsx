@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
+import { useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useAudioPlayer, useAudioPlayerStatus, setAudioModeAsync } from "expo-audio";
 import { ArrowLeft, FileText, Pause, Play, RotateCcw, RotateCw } from "lucide-react-native";
 import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from "react-native";
@@ -9,6 +9,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { EmptyState } from "../../components/empty-state";
 import { colors } from "../../components/theme";
 import { useAuth } from "../../components/auth-provider";
+import { useAppRouter } from "../../lib/navigation";
 import { loadConversationAttachment, SharedAttachmentData } from "../../lib/app-data";
 import { VideoView, useVideoPlayer } from "expo-video";
 
@@ -65,7 +66,7 @@ function AudioAttachment({ uri, title }: { uri: string; title: string }) {
 }
 
 export default function ChatAttachmentScreen() {
-  const router = useRouter();
+  const router = useAppRouter();
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
   const { id, conversationId: conversationParam } = useLocalSearchParams<{ id: string; conversationId: string }>();

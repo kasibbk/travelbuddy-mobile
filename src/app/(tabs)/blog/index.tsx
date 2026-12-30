@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { useFocusEffect, useRouter } from "expo-router";
+import { useFocusEffect } from "expo-router";
 import { BookOpen, Plus } from "lucide-react-native";
 import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
 import { AppHeader } from "../../../components/app-header";
@@ -10,9 +10,10 @@ import { PageShell } from "../../../components/page-shell";
 import { colors } from "../../../components/theme";
 import { useAuth } from "../../../components/auth-provider";
 import { BlogPostData, loadBlogPosts } from "../../../lib/app-data";
+import { useAppRouter } from "../../../lib/navigation";
 
 export default function BlogFeedScreen() {
-  const router = useRouter();
+  const router = useAppRouter();
   const { ready, userId } = useAuth();
   const [posts, setPosts] = useState<BlogPostData[]>([]);
   const [loading, setLoading] = useState(true);

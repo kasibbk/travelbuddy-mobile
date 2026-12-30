@@ -1,7 +1,7 @@
 import { createContext, PropsWithChildren, useContext, useEffect, useState } from "react";
 import { AppState } from "react-native";
 import { useAuth } from "./auth-provider";
-import { loadConversations, loadFriendRequests, loadOpenRides, loadPendingAdminRequests, loadRideDetails, loadUserRideRequests, loadUserRides, syncAll, syncMessages } from "../lib/app-data";
+import { loadConversations, loadFriendRequests, loadOpenRides, loadPendingAdminRequests, loadRideDetails, loadUserAdminRideIds, loadUserRideRequests, loadUserRides, syncAll, syncMessages } from "../lib/app-data";
 import { loadNotifications } from "../lib/notifications";
 import { supabase } from "../lib/supabase";
 import { pruneStoreExcept, readStored, storeAvailable, writeStored } from "../lib/local-store";
@@ -129,7 +129,7 @@ export function SyncProvider({ children }: PropsWithChildren) {
       tasks.push(...rides.map((id) => loadRideDetails(id, activeUserId, true)));
       if (changed.has("friends")) tasks.push(loadFriendRequests(activeUserId, true));
       if (changed.has("ride-requests") || changed.has("ride-admins")) {
-        tasks.push(loadUserRideRequests(activeUserId, true), loadUserRides(activeUserId, true), loadPendingAdminRequests(activeUserId, true), loadConversations(activeUserId, true));
+        tasks.push(loadUserRideRequests(activeUserId, true), loadUserAdminRideIds(activeUserId, true), loadUserRides(activeUserId, true), loadPendingAdminRequests(activeUserId, true), loadConversations(activeUserId, true));
       }
       if (changed.has("messages")) {
         tasks.push(loadConversations(activeUserId, true));

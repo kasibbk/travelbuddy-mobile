@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
+import { useFocusEffect, useLocalSearchParams } from "expo-router";
 import { ArrowLeft, FileText, Film, Image as ImageIcon, Music2 } from "lucide-react-native";
 import { ActivityIndicator, FlatList, Image, Pressable, StyleSheet, View } from "react-native";
 import { AppText as Text } from "../../components/app-text";
@@ -8,6 +8,7 @@ import { EmptyState } from "../../components/empty-state";
 import { VideoAttachmentThumbnail } from "../../components/video-attachment-thumbnail";
 import { colors } from "../../components/theme";
 import { useAuth } from "../../components/auth-provider";
+import { useAppRouter } from "../../lib/navigation";
 import { getMessageImageUrl, loadConversationAttachments, SharedAttachmentData } from "../../lib/app-data";
 
 type AttachmentCardProps = {
@@ -52,7 +53,7 @@ function AttachmentCard({ attachment, layout, opening, onOpen }: AttachmentCardP
 }
 
 export default function ChatMediaScreen() {
-  const router = useRouter();
+  const router = useAppRouter();
   const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { ready, userId } = useAuth();

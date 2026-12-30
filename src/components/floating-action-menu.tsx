@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { Animated, Pressable, StyleSheet, View } from "react-native";
 import { Bike, BookOpen, MapPin, MessageCircle, Plus } from "lucide-react-native";
-import { useRouter } from "expo-router";
 import { haptic } from "../lib/haptics";
+import { useAppRouter } from "../lib/navigation";
 import { FAB_SIZE, SIDE_GAP, useTabBarMetrics } from "./tab-bar-metrics";
 import { CreateRideModal } from "./create-ride-modal";
 import { colors } from "./theme";
@@ -17,7 +17,7 @@ const ACTION_SIZE = 46;
 const RADIUS = 92;
 
 export function FloatingActionMenu({ onRideCreated }: FloatingActionMenuProps) {
-  const router = useRouter();
+  const router = useAppRouter();
   const { fabBottom } = useTabBarMetrics();
   const [expanded, setExpanded] = useState(false);
   const [createRideVisible, setCreateRideVisible] = useState(false);

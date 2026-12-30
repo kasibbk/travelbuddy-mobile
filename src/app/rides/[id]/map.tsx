@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
+import { useFocusEffect, useLocalSearchParams } from "expo-router";
 import { ArrowLeft, Compass, FileText, LocateFixed, Minus, Navigation, Plus, Route, Users, X } from "lucide-react-native";
 import { ActivityIndicator, Modal, Platform, Pressable, StyleSheet, View } from "react-native";
 import { AppText as Text } from "../../../components/app-text";
@@ -9,6 +9,7 @@ import { UnifiedMapView } from "../../../components/UnifiedMapView";
 import { NavigationGuidanceCard } from "../../../components/navigation-guidance-card";
 import { colors } from "../../../components/theme";
 import { useAuth } from "../../../components/auth-provider";
+import { useAppRouter } from "../../../lib/navigation";
 import type { RideCardData } from "../../../lib/app-data";
 import { formatRideDistance, formatRideDuration } from "../../../lib/ride-format";
 import { supabase } from "../../../lib/supabase";
@@ -24,7 +25,7 @@ import type { AppCoords } from "../../../services/location/types";
 type CameraAction = "center" | "zoom-in" | "zoom-out" | "overview" | "north";
 
 export default function RideMapScreen() {
-  const router = useRouter();
+  const router = useAppRouter();
   const insets = useSafeAreaInsets();
   const { id, source } = useLocalSearchParams<{ id: string; source?: string }>();
   const { ready, userId } = useAuth();

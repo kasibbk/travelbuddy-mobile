@@ -7,19 +7,20 @@ import { SegmentedControl } from "../../../components/segmented-control";
 import { SearchField } from "../../../components/ui";
 import { haptic } from "../../../lib/haptics";
 
-import { useFocusEffect, useRouter } from "expo-router";
+import { useFocusEffect } from "expo-router";
 import { Avatar } from "../../../components/avatar";
 import { EmptyState } from "../../../components/empty-state";
 import { PageShell } from "../../../components/page-shell";
 import { colors } from "../../../components/theme";
 import { voiceCallHref } from "../../../lib/call-routing";
+import { useAppRouter } from "../../../lib/navigation";
 import { useAuth } from "../../../components/auth-provider";
 import { useStoreVersion } from "../../../lib/store-events";
 import { ConversationData, getImagePublicUrl, loadConversations } from "../../../lib/app-data";
 import { loadVoiceCallHistory, VoiceCallData } from "../../../lib/voice-calls";
 
 export default function MessagesScreen() {
-  const router = useRouter();
+  const router = useAppRouter();
   const { ready, userId } = useAuth();
   const [tab, setTab] = useState("All");
   const [search, setSearch] = useState("");

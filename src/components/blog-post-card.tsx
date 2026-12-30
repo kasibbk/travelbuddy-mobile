@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { useRouter } from "expo-router";
 import { useAudioPlayer, useAudioPlayerStatus, setAudioModeAsync } from "expo-audio";
 import { VideoView, useVideoPlayer } from "expo-video";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -18,10 +17,12 @@ import {
   useWindowDimensions,
 } from "react-native";
 import { AppText as Text } from "./app-text";
+import { useAuth } from "./auth-provider";
 import { Avatar } from "./avatar";
 import { BlogMentionText } from "./blog-mention-text";
 import { colors } from "./theme";
 import { BlogPostData, BlogPostMediaData, getImagePublicUrl, refreshBlogPostMedia } from "../lib/app-data";
+import { useAppRouter } from "../lib/navigation";
 
 type Props = {
   post: BlogPostData;
@@ -218,19 +219,35 @@ export function BlogMediaCarousel({ media, initialIndex, visible, onClose }: {
 }
 
 export function BlogPostCard({ post, onPress, full = false }: Props) {
-  const router = useRouter();
+  const router = useAppRouter();
+  const { userId } = useAuth();
   const [carouselIndex, setCarouselIndex] = useState(0);
   const [carouselVisible, setCarouselVisible] = useState(false);
   const initials = post.author.displayName.split(/\s+/).map((part) => part[0]).join("").slice(0, 2).toUpperCase();
   const visibleMedia = post.media.slice(0, 4);
   const mediaRows = Array.from({ length: Math.ceil(visibleMedia.length / 2) }, (_, rowIndex) =>
     visibleMedia.slice(rowIndex * 2, rowIndex * 2 + 2));
-  const authorHeader = <>
+  const isSelfAuthor = post.author.id === userId;
+  const authorIdentity = <>
     <Avatar initials={initials || "U"} imageUrl={getImagePublicUrl("profile-images", post.author.avatarPath)} size={39} />
     <View style={styles.authorCopy}>
-      <Text numberOfLines={1} style={styles.authorName}>{post.author.displayName}</Text>
+      <Text numberOfLines={1} style={[styles.authorName, !isSelfAuthor && styles.authorNameLink]}>{post.author.displayName}</Text>
       <Text style={styles.createdAt}>{new Date(post.createdAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}</Text>
     </View>
+  </>;
+  const authorHeader = <>
+    {isSelfAuthor
+      ? <View style={styles.authorIdentity}>{authorIdentity}</View>
+      : <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`View ${post.author.displayName}'s profile`}
+        hitSlop={4}
+        onPress={(event) => {
+          event.stopPropagation();
+          router.push({ pathname: "/users/[id]", params: { id: post.author.id } });
+        }}
+        style={styles.authorIdentity}
+      >{authorIdentity}</Pressable>}
     <BookOpen color={colors.leaf} size={17} />
   </>;
   const postBody = <BlogMentionText
@@ -275,8 +292,10 @@ export function BlogPostCard({ post, onPress, full = false }: Props) {
 const styles = StyleSheet.create({
   card: { marginHorizontal: 16, padding: 13, borderWidth: 1, borderColor: colors.line, borderRadius: 18, backgroundColor: colors.surface },
   authorRow: { flexDirection: "row", alignItems: "center", gap: 9 },
+  authorIdentity: { flex: 1, flexDirection: "row", alignItems: "center", gap: 9 },
   authorCopy: { flex: 1, gap: 3 },
   authorName: { color: colors.ink, fontSize: 10, fontWeight: "800" },
+  authorNameLink: { color: colors.forest },
   createdAt: { color: colors.muted, fontSize: 8 },
   bodyPressable: { paddingTop: 11 },
   body: { color: colors.ink, fontSize: 10, lineHeight: 16 },

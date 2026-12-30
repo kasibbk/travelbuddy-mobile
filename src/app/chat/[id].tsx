@@ -5,9 +5,10 @@ import { Alert, ActivityIndicator, AppState, Image, Keyboard, KeyboardAvoidingVi
 import type { TextInput as RNTextInput } from "react-native";
 import { AppText as Text, AppTextInput as TextInput } from "../../components/app-text";
 import { ArrowLeft, BellOff, Bike, ChevronsUp, FileText, Film, Forward, ImagePlus, LogOut, MessageCircle, MoreHorizontal, Music2, Paintbrush, Paperclip, Phone, Reply, Search, Send, Trash2, UserPlus, Users, X } from "lucide-react-native";
-import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
+import { useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "../../components/auth-provider";
+import { useAppRouter } from "../../lib/navigation";
 import { setForegroundConversation } from "../../lib/notifications";
 import { supabase } from "../../lib/supabase";
 import { loadVoiceCallHistory, startVoiceCall } from "../../lib/voice-calls";
@@ -83,7 +84,7 @@ function getCallDuration(call: VoiceCallData): string | null {
 }
 
 export default function ChatScreen() {
-  const router = useRouter();
+  const router = useAppRouter();
   const { id, title: routeTitle } = useLocalSearchParams<{ id: string; title?: string }>();
   const { ready, userId } = useAuth();
   const storeVersion = useStoreVersion();

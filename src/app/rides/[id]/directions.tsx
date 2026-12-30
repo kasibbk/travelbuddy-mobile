@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useLocalSearchParams } from "expo-router";
 import { ArrowLeft, Navigation } from "lucide-react-native";
 import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
 import { AppText as Text } from "../../../components/app-text";
@@ -7,6 +7,7 @@ import { EmptyState } from "../../../components/empty-state";
 import { PageShell } from "../../../components/page-shell";
 import { colors } from "../../../components/theme";
 import { useAuth } from "../../../components/auth-provider";
+import { useAppRouter } from "../../../lib/navigation";
 import { formatRideDistance, formatRideDuration } from "../../../lib/ride-format";
 import { loadRideRoute } from "../../../services/location/ride-route";
 import type { LoadedRideRoute } from "../../../services/location/ride-route";
@@ -19,7 +20,7 @@ function formatStepDistance(distanceMeters: number): string | null {
 }
 
 export default function RideDirectionsScreen() {
-  const router = useRouter();
+  const router = useAppRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { ready, userId } = useAuth();
   const rideId = typeof id === "string" ? id : null;

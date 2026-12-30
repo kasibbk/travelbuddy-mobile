@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
-import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
+import { useFocusEffect, useLocalSearchParams } from "expo-router";
 import { ArrowLeft, Bike, CalendarDays, Car, Check, MessageCircle, Minus, Pencil, Plus, ShieldCheck, UserMinus, UserPlus, Users, X } from "lucide-react-native";
 import { ActivityIndicator, Image, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { AppText as Text, AppTextInput as TextInput } from "../../components/app-text";
 import { useAuth } from "../../components/auth-provider";
+import { useAppRouter } from "../../lib/navigation";
 import { formatRideDistance, formatRideDuration } from "../../lib/ride-format";
 import { Avatar } from "../../components/avatar";
 import { EmptyState } from "../../components/empty-state";
@@ -62,6 +63,7 @@ type RideRoutePreview =
   | { routeKey: string; status: "ready"; start: AppCoords; destination: AppCoords; points: AppCoords[]; distanceKilometers: number; estimatedDurationMinutes: number }
   | { routeKey: string; status: "error"; error: string };
 type YourSharedSeatData = {
+  providerId: string;
   providerName: string;
   vehicleType: RideVehicleType | null;
   pricePerSeat: number | null;
@@ -77,7 +79,7 @@ function getErrorMessage(cause: unknown, fallback: string): string {
 }
 
 export default function RideDetailsScreen() {
-  const router = useRouter();
+  const router = useAppRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { ready, userId } = useAuth();
   const [ride, setRide] = useState<RideCardData | null>(null);
@@ -595,6 +597,7 @@ export default function RideDetailsScreen() {
     : undefined;
   const yourSharedSeat: YourSharedSeatData | null = requestState?.status === "approved" && requestState.shareProviderId
     ? {
+      providerId: requestState.shareProviderId,
       providerName: participants.find((participant) => participant.userId === requestState.shareProviderId)?.displayName
         ?? selectedShareOffer?.providerName
         ?? "Ride participant",
@@ -615,7 +618,14 @@ export default function RideDetailsScreen() {
 
         {tab === "Overview" ? <View style={styles.panel}>
           <Text style={styles.sectionTitle}>About this ride</Text><Text style={styles.description}>{ride.description || "No additional details."}</Text>
-          <View style={styles.detailRow}><Text style={styles.detailLabel}>Host</Text><Text style={styles.detailValue}>{ride.host}</Text></View>
+          <View style={styles.detailRow}>
+            <Text style={styles.detailLabel}>Host</Text>
+            {isOwner
+              ? <Text style={styles.detailValue}>{ride.host}</Text>
+              : <Pressable accessibilityRole="button" accessibilityLabel={`View ${ride.host}'s profile`} hitSlop={6} onPress={() => router.push({ pathname: "/users/[id]", params: { id: ride.creatorId } })}>
+                  <Text style={[styles.detailValue, styles.inlineLink]}>{ride.host}</Text>
+                </Pressable>}
+          </View>
           <View style={styles.detailRow}><Text style={styles.detailLabel}>Distance</Text><Text style={styles.detailValue}>{calculatedDistance ?? (currentRoutePreview?.status === "error" ? ride.distance : "Calculating route…")}</Text></View>
           <View style={styles.detailRow}><Text style={styles.detailLabel}>Estimated time</Text><Text style={styles.detailValue}>{calculatedDuration ?? (currentRoutePreview?.status === "error" ? ride.duration : "Calculating route…")}</Text></View>
           <View style={styles.detailRow}><Text style={styles.detailLabel}>Rider limit</Text><Text style={styles.detailValue}>{ride.capacity}</Text></View>
@@ -651,7 +661,12 @@ export default function RideDetailsScreen() {
               const selected = holdProviderId === offer.providerId;
               return <Pressable key={offer.providerId} accessibilityRole="radio" accessibilityState={{ checked: selected }} disabled={busy} onPress={() => setHoldProviderId(offer.providerId)} style={[styles.shareOption, selected && styles.shareOptionSelected]}>
                 <View style={styles.optionCopy}>
-                  <Text style={styles.optionTitle}>{offer.providerName} · {vehicleLabel(offer.vehicleType)}</Text>
+                  <Text style={styles.optionTitle}>
+                    {offer.providerId !== userId
+                      ? <Text onPress={() => router.push({ pathname: "/users/[id]", params: { id: offer.providerId } })} style={styles.inlineLink}>{offer.providerName}</Text>
+                      : offer.providerName}
+                    {` · ${vehicleLabel(offer.vehicleType)}`}
+                  </Text>
                   <Text style={styles.optionSubtitle}>{offer.remainingSeats} seat{offer.remainingSeats === 1 ? "" : "s"} left · ₹{offer.pricePerSeat.toFixed(2)} per seat · {offer.paymentMethod.toUpperCase()}</Text>
                 </View>
                 {selected && <Check color={colors.forest} size={16} />}
@@ -670,13 +685,28 @@ export default function RideDetailsScreen() {
         </View> : tab === "Members" ? canSeeMembers ? participants.length ? <View style={styles.list}>{participants.map((person) => {
           const relationship = friendships.find((friend) => friend.otherUserId === person.userId);
           const isSelf = person.userId === userId;
+          const canRemoveMember = !isSelf && person.role === "member" && (isOwner || isAdmin) && (ride.status === "open" || ride.status === "started");
+          const canRemoveAdmin = !isSelf && person.role === "admin" && isOwner && (ride.status === "open" || ride.status === "started");
+          const showChat = !isSelf && relationship?.status === "accepted";
+          const showRespond = !isSelf && relationship?.status === "pending" && relationship.direction === "incoming";
+          const isOutgoingPending = !isSelf && relationship?.status === "pending" && relationship.direction === "outgoing";
+          const showAddFriend = !isSelf && !showChat && !showRespond && !isOutgoingPending;
           return <View key={person.userId} style={styles.personRow}>
-            <Pressable accessibilityRole="button" accessibilityState={{ disabled: isSelf }} disabled={isSelf} onPress={() => router.push({ pathname: "/users/[id]", params: { id: person.userId } })} style={styles.personLink}><Avatar initials={person.displayName.split(/\s+/).map((part) => part[0]).join("").slice(0, 2).toUpperCase()} imageUrl={getImagePublicUrl("profile-images", person.avatarPath)} size={38} /><View style={styles.personCopy}><Text style={styles.personName}>{person.displayName}{isSelf ? " · You" : ""}</Text><Text style={styles.personRole}>{person.role}{person.vehicleType ? ` · ${vehicleLabel(person.vehicleType)}` : ""}</Text></View></Pressable>
-            {!isSelf && person.role === "member" && (isOwner || isAdmin) && (ride.status === "open" || ride.status === "started")
-              ? <Pressable accessibilityRole="button" accessibilityLabel={`Remove ${person.displayName} from ride`} disabled={busy} onPress={() => setRemoveTarget({ id: person.userId, name: person.displayName, role: "member" })} style={[styles.smallAction, styles.removeAction, busy && styles.actionBusy]}><UserMinus color="#9B493C" size={13} /><Text style={[styles.smallActionText, styles.removeText]}>Remove</Text></Pressable>
-              : !isSelf && person.role === "admin" && isOwner && (ride.status === "open" || ride.status === "started")
-                ? <Pressable accessibilityRole="button" accessibilityLabel={`Remove ${person.displayName} as co-admin`} disabled={busy} onPress={() => setRemoveTarget({ id: person.userId, name: person.displayName, role: "admin" })} style={[styles.smallAction, styles.removeAction, busy && styles.actionBusy]}><UserMinus color="#9B493C" size={13} /><Text style={[styles.smallActionText, styles.removeText]}>Remove admin</Text></Pressable>
-                : !isSelf && relationship?.status === "accepted" ? <Pressable accessibilityRole="button" accessibilityLabel={`Chat with ${person.displayName}`} disabled={busy} onPress={() => openFriendChat(person.userId, person.displayName)} style={[styles.smallAction, busy && styles.actionBusy]}>{busy ? <ActivityIndicator size="small" color={colors.forest} /> : <><MessageCircle color={colors.forest} size={13} /><Text style={styles.smallActionText}>Chat</Text></>}</Pressable> : !isSelf && relationship?.status === "pending" ? <Text style={styles.friendState}>{relationship.direction === "outgoing" ? "Request sent" : "Respond in Friends"}</Text> : !isSelf ? <Pressable disabled={busy} onPress={() => addFriend(person.userId)} style={styles.smallAction}><Text style={styles.smallActionText}>Add friend</Text></Pressable> : null}
+            <Pressable accessibilityRole="button" accessibilityState={{ disabled: isSelf }} disabled={isSelf} onPress={() => router.push({ pathname: "/users/[id]", params: { id: person.userId } })} style={styles.personLink}><Avatar initials={person.displayName.split(/\s+/).map((part) => part[0]).join("").slice(0, 2).toUpperCase()} imageUrl={getImagePublicUrl("profile-images", person.avatarPath)} size={38} /><View style={styles.personCopy}><Text style={[styles.personName, !isSelf && styles.inlineLink]}>{person.displayName}{isSelf ? " · You" : ""}</Text><Text style={styles.personRole}>{person.role}{person.vehicleType ? ` · ${vehicleLabel(person.vehicleType)}` : ""}</Text></View></Pressable>
+            {!isSelf && <View style={styles.memberActions}>
+              {showChat
+                ? <Pressable accessibilityRole="button" accessibilityLabel={`Chat with ${person.displayName}`} disabled={busy} onPress={() => openFriendChat(person.userId, person.displayName)} style={[styles.smallAction, busy && styles.actionBusy]}>{busy ? <ActivityIndicator size="small" color={colors.forest} /> : <><MessageCircle color={colors.forest} size={13} /><Text style={styles.smallActionText}>Chat</Text></>}</Pressable>
+                : showRespond
+                  ? <Pressable accessibilityRole="button" accessibilityLabel={`Respond to ${person.displayName}'s friend request`} disabled={busy} onPress={() => router.push({ pathname: "/users/[id]", params: { id: person.userId } })} style={styles.smallAction}><Text style={styles.smallActionText}>Respond</Text></Pressable>
+                  : showAddFriend
+                    ? <Pressable accessibilityRole="button" accessibilityLabel={`Add ${person.displayName} as a friend`} disabled={busy} onPress={() => addFriend(person.userId)} style={[styles.smallAction, busy && styles.actionBusy]}><UserPlus color={colors.forest} size={13} /><Text style={styles.smallActionText}>Add friend</Text></Pressable>
+                    : null}
+              {canRemoveMember
+                ? <Pressable accessibilityRole="button" accessibilityLabel={`Remove ${person.displayName} from ride`} disabled={busy} onPress={() => setRemoveTarget({ id: person.userId, name: person.displayName, role: "member" })} style={[styles.smallAction, styles.removeAction, busy && styles.actionBusy]}><UserMinus color="#9B493C" size={13} /><Text style={[styles.smallActionText, styles.removeText]}>Remove</Text></Pressable>
+                : canRemoveAdmin
+                  ? <Pressable accessibilityRole="button" accessibilityLabel={`Remove ${person.displayName} as co-admin`} disabled={busy} onPress={() => setRemoveTarget({ id: person.userId, name: person.displayName, role: "admin" })} style={[styles.smallAction, styles.removeAction, busy && styles.actionBusy]}><UserMinus color="#9B493C" size={13} /><Text style={[styles.smallActionText, styles.removeText]}>Remove admin</Text></Pressable>
+                  : null}
+            </View>}
           </View>;
         })}</View> : <EmptyState icon={Users} title="No members yet" description="Ride owners and approved riders will appear here." /> : <EmptyState icon={ShieldCheck} title="Members are private" description="Request and get approved to see who’s riding." />
           : tab === "Shared seats" ? <SharedSeatsPanel
@@ -688,17 +718,27 @@ export default function RideDetailsScreen() {
             payments={sharePayments}
             confirmations={shareConfirmations}
             onOfferSeats={openOfferDialog}
+            onOpenUser={(targetId) => router.push({ pathname: "/users/[id]", params: { id: targetId } })}
             onConfirmPayment={(bookingId) => void confirmSharePayment(bookingId)}
             busy={busy}
           />
             : requests.length ? <View style={styles.list}>{requests.map((request) => {
               const provider = shareOffers.find((offer) => offer.providerId === request.shareProviderId);
+              const isSelfRequest = request.userId === userId;
               return <View key={request.id} style={styles.personRow}>
-                <Avatar initials={request.riderName.split(/\s+/).map((part) => part[0]).join("").slice(0, 2).toUpperCase()} imageUrl={getImagePublicUrl("profile-images", request.avatarPath)} size={38} />
-                <View style={styles.personCopy}>
-                  <Text style={styles.personName}>{request.riderName}</Text>
-                  <Text style={styles.personRole}>{request.message || "Requested a spot"}{request.vehicleType ? ` · ${vehicleLabel(request.vehicleType)}` : ""}{provider ? ` · Sharing with ${provider.providerName}` : ""}</Text>
-                </View>
+                <Pressable accessibilityRole="button" accessibilityLabel={`View ${request.riderName}'s profile`} disabled={isSelfRequest} onPress={() => router.push({ pathname: "/users/[id]", params: { id: request.userId } })} style={styles.personLink}>
+                  <Avatar initials={request.riderName.split(/\s+/).map((part) => part[0]).join("").slice(0, 2).toUpperCase()} imageUrl={getImagePublicUrl("profile-images", request.avatarPath)} size={38} />
+                  <View style={styles.personCopy}>
+                    <Text style={[styles.personName, !isSelfRequest && styles.inlineLink]}>{request.riderName}</Text>
+                    <Text style={styles.personRole}>
+                      {request.message || "Requested a spot"}
+                      {request.vehicleType ? ` · ${vehicleLabel(request.vehicleType)}` : ""}
+                      {provider ? <>{" · Sharing with "}{provider.providerId !== userId
+                        ? <Text onPress={() => router.push({ pathname: "/users/[id]", params: { id: provider.providerId } })} style={styles.inlineLink}>{provider.providerName}</Text>
+                        : provider.providerName}</> : null}
+                    </Text>
+                  </View>
+                </Pressable>
                 <Pressable accessibilityLabel={`Approve ${request.riderName}`} disabled={busy} onPress={() => review(request, "approved")} style={styles.approveAction}>{busy ? <ActivityIndicator size="small" color={colors.forest} /> : <Check color={colors.forest} size={17} />}</Pressable>
                 <Pressable accessibilityLabel={`Decline ${request.riderName}`} disabled={busy} onPress={() => review(request, "declined")} style={styles.declineAction}><X color={colors.danger} size={16} /></Pressable>
               </View>;
@@ -743,7 +783,12 @@ export default function RideDetailsScreen() {
                 setRequestVehicleType(offer.vehicleType);
               }} style={[styles.shareOption, selected && styles.shareOptionSelected, unavailable && styles.shareOptionDisabled]}>
                 <View style={styles.optionCopy}>
-                  <Text style={styles.optionTitle}>{offer.providerName} · {vehicleLabel(offer.vehicleType)}</Text>
+                  <Text style={styles.optionTitle}>
+                    {offer.providerId !== userId
+                      ? <Text onPress={() => router.push({ pathname: "/users/[id]", params: { id: offer.providerId } })} style={styles.inlineLink}>{offer.providerName}</Text>
+                      : offer.providerName}
+                    {` · ${vehicleLabel(offer.vehicleType)}`}
+                  </Text>
                   <Text style={styles.optionSubtitle}>{offer.remainingSeats} seat{offer.remainingSeats === 1 ? "" : "s"} left · ₹{offer.pricePerSeat.toFixed(2)} per seat · {offer.paymentMethod.toUpperCase()}</Text>
                 </View>
                 {selected && <Check color={colors.forest} size={16} />}
@@ -836,6 +881,7 @@ function SharedSeatsPanel({
   payments,
   confirmations,
   onOfferSeats,
+  onOpenUser,
   onConfirmPayment,
   busy,
 }: {
@@ -847,6 +893,7 @@ function SharedSeatsPanel({
   payments: RideSharePaymentData[];
   confirmations: RideShareConfirmationData[];
   onOfferSeats: () => void;
+  onOpenUser: (userId: string) => void;
   onConfirmPayment: (bookingId: string) => void;
   busy: boolean;
 }) {
@@ -862,7 +909,12 @@ function SharedSeatsPanel({
     </Pressable>
     {offers.length ? <View style={styles.shareList}>{offers.map((offer) => <View key={offer.providerId} style={styles.shareCard}>
       <View style={styles.shareCardMain}>
-        <Text style={styles.optionTitle}>{offer.providerName}{offer.providerId === currentUserId ? " · You" : ""} · {vehicleLabel(offer.vehicleType)}</Text>
+        <Text style={styles.optionTitle}>
+          {offer.providerId !== currentUserId
+            ? <Text onPress={() => onOpenUser(offer.providerId)} style={styles.inlineLink}>{offer.providerName}</Text>
+            : offer.providerName}
+          {offer.providerId === currentUserId ? " · You" : ""} · {vehicleLabel(offer.vehicleType)}
+        </Text>
         <Text style={styles.optionSubtitle}>{offer.remainingSeats} of {offer.offeredSeats} seats left · ₹{offer.pricePerSeat.toFixed(2)} per seat</Text>
         <Text style={styles.optionSubtitle}>Payment: {offer.paymentMethod.toUpperCase()}</Text>
       </View>
@@ -871,7 +923,12 @@ function SharedSeatsPanel({
       <Text style={styles.sectionTitle}>Your seat</Text>
       <View style={styles.shareCard}>
         <View style={styles.shareCardMain}>
-          <Text style={styles.optionTitle}>Shared with {yourSeat.providerName}</Text>
+          <Text style={styles.optionTitle}>
+            {"Shared with "}
+            {yourSeat.providerId !== currentUserId
+              ? <Text onPress={() => onOpenUser(yourSeat.providerId)} style={styles.inlineLink}>{yourSeat.providerName}</Text>
+              : yourSeat.providerName}
+          </Text>
           <Text style={styles.optionSubtitle}>{yourSeat.vehicleType ? vehicleLabel(yourSeat.vehicleType) : "Shared vehicle"}</Text>
           {(yourSeat.pricePerSeat !== null || yourSeat.paymentMethod) && <Text style={styles.optionSubtitle}>
             {yourSeat.pricePerSeat !== null ? `₹${yourSeat.pricePerSeat.toFixed(2)} per seat` : ""}
@@ -885,7 +942,12 @@ function SharedSeatsPanel({
       <Text style={styles.sectionTitle}>Payments to confirm</Text>
       <View style={styles.shareList}>{confirmations.map((confirmation) => <View key={confirmation.bookingId} style={styles.shareCard}>
         <View style={styles.shareCardMain}>
-          <Text style={styles.optionTitle}>{confirmation.passengerName} · ₹{confirmation.fareAmount.toFixed(2)}</Text>
+          <Text style={styles.optionTitle}>
+            {confirmation.passengerId && confirmation.passengerId !== currentUserId
+              ? <Text onPress={() => onOpenUser(confirmation.passengerId)} style={styles.inlineLink}>{confirmation.passengerName}</Text>
+              : confirmation.passengerName}
+            {` · ₹${confirmation.fareAmount.toFixed(2)}`}
+          </Text>
           <Text style={styles.optionSubtitle}>{vehicleLabel(confirmation.vehicleType)} · {confirmation.paymentMethod.toUpperCase()}</Text>
         </View>
         <Pressable accessibilityRole="button" disabled={busy} onPress={() => onConfirmPayment(confirmation.bookingId)} style={styles.confirmPaymentButton}>
@@ -899,7 +961,12 @@ function SharedSeatsPanel({
         const canConfirm = payment.providerId === currentUserId && payment.paymentStatus === "pending";
         return <View key={payment.bookingId} style={styles.shareCard}>
           <View style={styles.shareCardMain}>
-            <Text style={styles.optionTitle}>{payment.passengerName} · ₹{payment.fareAmount.toFixed(2)}</Text>
+            <Text style={styles.optionTitle}>
+              {payment.passengerId !== currentUserId
+                ? <Text onPress={() => onOpenUser(payment.passengerId)} style={styles.inlineLink}>{payment.passengerName}</Text>
+                : payment.passengerName}
+              {` · ₹${payment.fareAmount.toFixed(2)}`}
+            </Text>
             <Text style={styles.optionSubtitle}>{vehicleLabel(payment.vehicleType)} · {payment.paymentMethod.toUpperCase()} · {payment.paymentStatus === "confirmed" ? "Payment confirmed" : "Awaiting provider confirmation"}</Text>
           </View>
           {canConfirm && <Pressable accessibilityRole="button" disabled={busy} onPress={() => onConfirmPayment(payment.bookingId)} style={styles.confirmPaymentButton}>
@@ -924,7 +991,7 @@ const styles = StyleSheet.create({
   tabs: { marginHorizontal: 16, marginBottom: 12, borderBottomWidth: 1, borderBottomColor: colors.line }, tabRow: { flexDirection: "row", gap: 20 }, tab: { paddingBottom: 9 }, activeTab: { borderBottomWidth: 2, borderBottomColor: colors.forest }, tabText: { color: colors.muted, fontSize: 9, fontWeight: "600" }, activeTabText: { color: colors.forest, fontWeight: "800" },
   panel: { marginHorizontal: 16, padding: 15, borderWidth: 1, borderColor: colors.line, borderRadius: 18, backgroundColor: colors.surface }, sectionTitle: { color: colors.ink, fontSize: 12, fontWeight: "800" }, description: { marginTop: 8, color: colors.muted, fontSize: 9, lineHeight: 15 }, detailRow: { minHeight: 36, borderTopWidth: 1, borderTopColor: colors.line, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }, detailLabel: { color: colors.muted, fontSize: 9 }, detailValue: { color: colors.ink, fontSize: 9, fontWeight: "700" },
   routeMapTitle: { marginTop: 12, marginBottom: 8, color: colors.ink, fontSize: 10, fontWeight: "800" }, routeMap: { height: 210, borderRadius: 16 }, routeMapLoading: { height: 170, alignItems: "center", justifyContent: "center", gap: 8, borderRadius: 16, backgroundColor: colors.paleGreen }, routeMapLoadingText: { color: colors.muted, fontSize: 9 }, routeMapError: { padding: 12, color: colors.danger, fontSize: 9, lineHeight: 14, borderRadius: 16, backgroundColor: "#FBF1EB" },
-  list: { marginHorizontal: 16, paddingHorizontal: 12, borderWidth: 1, borderColor: colors.line, borderRadius: 18, backgroundColor: colors.surface }, personRow: { minHeight: 61, borderBottomWidth: 1, borderBottomColor: colors.line, flexDirection: "row", alignItems: "center", gap: 8 }, personLink: { flex: 1, flexDirection: "row", alignItems: "center", gap: 9 }, personCopy: { flex: 1, gap: 3 }, personName: { color: colors.ink, fontSize: 10, fontWeight: "700" }, personRole: { color: colors.muted, fontSize: 8 }, friendState: { color: colors.leaf, fontSize: 8, fontWeight: "700" }, smallAction: { minHeight: 29, paddingHorizontal: 8, borderRadius: 14, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 5, backgroundColor: colors.paleGreen }, smallActionText: { color: colors.forest, fontSize: 8, fontWeight: "700" }, removeAction: { paddingHorizontal: 5 }, removeText: { color: colors.danger }, actionBusy: { opacity: 0.65 }, approveAction: { width: 30, height: 30, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: colors.paleGreen }, declineAction: { width: 30, height: 30, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: "#FBF1EB" },
+  list: { marginHorizontal: 16, paddingHorizontal: 12, borderWidth: 1, borderColor: colors.line, borderRadius: 18, backgroundColor: colors.surface }, personRow: { minHeight: 61, borderBottomWidth: 1, borderBottomColor: colors.line, flexDirection: "row", alignItems: "center", gap: 8 }, personLink: { flex: 1, flexDirection: "row", alignItems: "center", gap: 9 }, personCopy: { flex: 1, gap: 3 }, personName: { color: colors.ink, fontSize: 10, fontWeight: "700" }, inlineLink: { color: colors.forest }, personRole: { color: colors.muted, fontSize: 8 }, friendState: { color: colors.leaf, fontSize: 8, fontWeight: "700" }, memberActions: { flexDirection: "row", alignItems: "center", gap: 6 }, smallAction: { minHeight: 29, paddingHorizontal: 8, borderRadius: 14, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 5, backgroundColor: colors.paleGreen }, smallActionText: { color: colors.forest, fontSize: 8, fontWeight: "700" }, removeAction: { paddingHorizontal: 6, backgroundColor: "#FBF1EB" }, removeText: { color: colors.danger }, actionBusy: { opacity: 0.65 }, approveAction: { width: 30, height: 30, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: colors.paleGreen }, declineAction: { width: 30, height: 30, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: "#FBF1EB" },
   primaryButton: { minHeight: 40, marginTop: 12, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: colors.forest }, primaryText: { color: colors.surface, fontSize: 9, fontWeight: "700" }, chatButton: { minHeight: 40, marginTop: 9, borderRadius: 14, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, backgroundColor: colors.forest }, secondaryButton: { minHeight: 38, marginTop: 12, borderWidth: 1, borderColor: colors.line, borderRadius: 14, alignItems: "center", justifyContent: "center" }, editButton: { flexDirection: "row", gap: 7 }, secondaryText: { color: colors.forest, fontSize: 9, fontWeight: "700" }, dangerButton: { minHeight: 38, marginTop: 12, borderWidth: 1, borderColor: "#EBD6CF", borderRadius: 14, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, backgroundColor: "#FBF1EB" }, dangerText: { color: colors.danger, fontSize: 9, fontWeight: "700" }, error: { marginTop: 9, color: colors.danger, fontSize: 8 }, floatingError: { marginHorizontal: 16, marginBottom: 6, color: colors.danger, fontSize: 8 }, loader: { marginVertical: 26 },
   modalBackdrop: { flex: 1, padding: 20, justifyContent: "center", backgroundColor: "#13251F99" }, modalPanel: { padding: 17, borderRadius: 20, backgroundColor: colors.surface }, modalTitle: { color: colors.ink, fontFamily: "Georgia", fontSize: 20 }, modalMessage: { marginTop: 8, color: colors.muted, fontSize: 9, lineHeight: 14 }, modalActions: { marginTop: 16, flexDirection: "row", justifyContent: "flex-end", gap: 8 }, modalCancel: { minHeight: 36, paddingHorizontal: 12, borderWidth: 1, borderColor: colors.line, borderRadius: 14, justifyContent: "center" }, modalCancelText: { color: colors.ink, fontSize: 9 }, modalConfirm: { minWidth: 86, minHeight: 36, paddingHorizontal: 12, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: colors.danger }, modalPrimary: { backgroundColor: colors.forest }, modalConfirmText: { color: colors.surface, fontSize: 9, fontWeight: "700" },
   sharePanel: { marginHorizontal: 16, gap: 12 }, shareSectionHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 }, shareHint: { marginTop: 5, color: colors.muted, fontSize: 8, lineHeight: 12 }, offerButton: { minHeight: 32, paddingHorizontal: 10, borderWidth: 1, borderColor: colors.line, borderRadius: 12, justifyContent: "center" }, offerButtonDisabled: { opacity: 0.48, backgroundColor: colors.line }, offerButtonTextDisabled: { color: colors.muted }, shareList: { gap: 8 }, shareCard: { minHeight: 60, padding: 12, borderWidth: 1, borderColor: colors.line, borderRadius: 15, flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: colors.surface }, shareCardMain: { flex: 1, gap: 4 }, optionTitle: { color: colors.ink, fontSize: 9, fontWeight: "800" }, optionSubtitle: { color: colors.muted, fontSize: 8 }, emptyShareText: { padding: 15, color: colors.muted, fontSize: 9, borderRadius: 14, backgroundColor: colors.surface }, paymentHeading: { marginTop: 7 }, confirmPaymentButton: { minHeight: 32, paddingHorizontal: 8, borderRadius: 11, alignItems: "center", justifyContent: "center", backgroundColor: colors.forest }, confirmPaymentText: { color: colors.surface, fontSize: 8, fontWeight: "700" },

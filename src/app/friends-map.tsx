@@ -2,9 +2,10 @@ import { useCallback, useRef, useState } from "react";
 import { ArrowLeft, Compass, LocateFixed, MapPin, Minus, Navigation, Plus, Route, Users } from "lucide-react-native";
 import { ActivityIndicator, Modal, Platform, Pressable, StyleSheet, View } from "react-native";
 import { AppText as Text } from "../components/app-text";
-import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
+import { useFocusEffect, useLocalSearchParams } from "expo-router";
 import * as Location from "expo-location";
 import { supabase } from "../lib/supabase";
+import { useAppRouter } from "../lib/navigation";
 import { AppHeader } from "../components/app-header";
 import { Avatar } from "../components/avatar";
 import { EmptyState } from "../components/empty-state";
@@ -26,7 +27,7 @@ function updatedLabel(updatedAt: string) {
 }
 
 export default function FriendsMapScreen() {
-  const router = useRouter();
+  const router = useAppRouter();
   const { friendId: friendIdParam } = useLocalSearchParams<{ friendId?: string }>();
   const { ready, userId } = useAuth();
   const [locations, setLocations] = useState<LiveFriendLocationData[]>([]);

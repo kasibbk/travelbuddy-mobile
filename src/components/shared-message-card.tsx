@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
-import { useRouter } from "expo-router";
 import { Bike, BookOpen, User } from "lucide-react-native";
 import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View } from "react-native";
 import { getImagePublicUrl, loadBlogPost } from "../lib/app-data";
+import { useAppRouter } from "../lib/navigation";
 import { supabase } from "../lib/supabase";
 import { Avatar } from "./avatar";
 import { colors } from "./theme";
@@ -11,7 +11,7 @@ type Props = { userId: string; profileId?: string | null; rideId?: string | null
 type CardData = { title: string; imageUrl: string | null };
 
 export function SharedMessageCard({ userId, profileId, rideId, blogPostId }: Props) {
-  const router = useRouter();
+  const router = useAppRouter();
   const [result, setResult] = useState<{ key: string; card: CardData | null; failed: boolean } | null>(null);
   const key = `${userId}:${profileId ?? ""}:${rideId ?? ""}:${blogPostId ?? ""}`;
 

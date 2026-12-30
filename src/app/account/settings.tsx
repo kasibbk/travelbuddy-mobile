@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import { ArrowLeft, Check, LogOut, ShieldCheck, UserRoundX, UserRoundMinus } from "lucide-react-native";
-import { useRouter } from "expo-router";
 import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { AppText as Text, AppTextInput as TextInput } from "../../components/app-text";
 import { useAuth } from "../../components/auth-provider";
+import { useAppRouter } from "../../lib/navigation";
 import { Avatar } from "../../components/avatar";
 import { useAppFont } from "../../components/font-provider";
 import { colors } from "../../components/theme";
@@ -20,7 +20,7 @@ import { disableLiveLocationSharing, stopLiveLocationTracking } from "../../serv
 type LifecycleAction = "deactivate" | "delete";
 
 export default function AccountSettingsScreen() {
-  const router = useRouter();
+  const router = useAppRouter();
   const { userId, userEmail, signOut } = useAuth();
   const { fontKey, setFontKey, textScale, setTextScale } = useAppFont();
   const [action, setAction] = useState<LifecycleAction | null>(null);

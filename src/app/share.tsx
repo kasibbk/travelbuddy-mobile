@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from "react";
-import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
+import { useFocusEffect, useLocalSearchParams } from "expo-router";
 import { ArrowLeft, Check, Forward, MessageCircle, Search, Users, X } from "lucide-react-native";
 import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { AppText as Text, AppTextInput as TextInput } from "../components/app-text";
@@ -8,6 +8,7 @@ import { Avatar } from "../components/avatar";
 import { EmptyState } from "../components/empty-state";
 import { colors } from "../components/theme";
 import { useAuth } from "../components/auth-provider";
+import { useAppRouter } from "../lib/navigation";
 import {
   BlogPostData,
   ConversationData,
@@ -32,7 +33,7 @@ function getErrorMessage(cause: unknown, fallback: string): string {
 }
 
 export default function ShareScreen() {
-  const router = useRouter();
+  const router = useAppRouter();
   const insets = useSafeAreaInsets();
   const { sourceConversationId: sourceConversationParam, messageId: messageParam, profileId: profileParam, blogPostId: blogPostParam } = useLocalSearchParams<{
     sourceConversationId?: string;
@@ -165,7 +166,7 @@ export default function ShareScreen() {
           : "Could not forward this message.";
         setError(`Could not forward to ${failedTargets.map((conversation) => conversation.title).join(", ")}. ${reason}`);
       } else {
-        if (sourceConversationId) router.replace({ pathname: "/chat/[id]", params: { id: sourceConversationId } });
+        if (sourceConversationId) router.push({ pathname: "/chat/[id]", params: { id: sourceConversationId } });
         else router.back();
       }
     } catch (cause) {

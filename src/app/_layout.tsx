@@ -328,9 +328,9 @@ function RouteGuard() {
         <Stack.Screen name="forgot-password" />
         <Stack.Screen name="reset-password" />
         <Stack.Screen name="(tabs)" />
-        <Stack.Screen name="profile/index" options={{ presentation: "modal" }} />
-        <Stack.Screen name="account/settings" options={{ presentation: "modal" }} />
-        <Stack.Screen name="notifications" options={{ presentation: "modal" }} />
+        <Stack.Screen name="profile/index" />
+        <Stack.Screen name="account/settings" />
+        <Stack.Screen name="notifications" />
         <Stack.Screen name="notifications/[group]" />
         <Stack.Screen name="call/[id]" options={{ gestureEnabled: true }} />
         <Stack.Screen name="location-picker" options={{ presentation: "card" }} />

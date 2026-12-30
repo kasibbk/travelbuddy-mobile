@@ -21,12 +21,8 @@ export type NotificationData = {
 export type NotificationGroup = { key: string; title: string; types: readonly string[] };
 
 export const notificationGroups: NotificationGroup[] = [
-  { key: "friend-requests", title: "Friend requests", types: ["friend_request"] },
-  { key: "friend-updates", title: "Friend updates", types: ["friend_accepted", "friend_declined"] },
-  { key: "ride-requests", title: "Ride requests", types: ["ride_request"] },
-  { key: "ride-request-updates", title: "Ride request updates", types: ["ride_request_update", "ride_request_cancelled"] },
-  { key: "ride-updates", title: "Ride updates", types: ["ride_update"] },
-  { key: "ride-admin", title: "Ride admin", types: ["ride_admin"] },
+  { key: "friends", title: "Friends notifications", types: ["friend_request", "friend_accepted", "friend_declined"] },
+  { key: "rides", title: "Ride notifications", types: ["ride_request", "ride_request_update", "ride_request_cancelled", "ride_update", "ride_admin"] },
   { key: "calls", title: "Calls", types: ["incoming_call"] },
 ];
 
@@ -57,7 +53,7 @@ export async function loadNotificationHistory(userId: string, groupKey: string):
   const history: NotificationData[] = [];
   for (let start = 0; ; start += pageSize) {
     const { data, error } = await supabase.from("notifications")
-      .select("id, type, title, body, data, created_at, read_at")
+      .select("id, type, title, body, data, actor_id, created_at, read_at")
       .eq("user_id", userId)
       .in("type", [...group.types])
       .order("created_at", { ascending: false })
@@ -105,6 +101,7 @@ function mapNotification(row: {
   title: string;
   body: string;
   data: unknown;
+  actor_id?: string | null;
   created_at: string;
   read_at: string | null;
 }): NotificationData {
@@ -112,9 +109,12 @@ function mapNotification(row: {
     ? row.data as Record<string, unknown>
     : {};
   const data: Record<string, string> = {};
-  for (const key of ["conversationId", "rideId", "friendRequestId", "callId"]) {
+  for (const key of ["conversationId", "rideId", "friendRequestId", "callId", "userId", "blogPostId"]) {
     const value = readString(rawData, key);
     if (value) data[key] = value;
+  }
+  if (row.type.startsWith("friend_") && !data.userId && typeof row.actor_id === "string" && row.actor_id) {
+    data.userId = row.actor_id;
   }
   return { id: row.id, type: row.type, title: row.title, body: row.body, data, createdAt: row.created_at, readAt: row.read_at };
 }
@@ -122,7 +122,7 @@ function mapNotification(row: {
 export async function loadNotifications(userId: string, force = false): Promise<NotificationData[]> {
   const cached = await localFirst(userId, notificationsKey, async () => {
     const { data, error } = await supabase.from("notifications")
-      .select("id, type, title, body, data, created_at, read_at")
+      .select("id, type, title, body, data, actor_id, created_at, read_at")
       .eq("user_id", userId)
       .neq("type", "message")
       .order("created_at", { ascending: false })
@@ -268,10 +268,16 @@ export function notificationHref(data: unknown) {
   const conversationId = readString(row, "conversationId");
   const rideId = readString(row, "rideId");
   const callId = readString(row, "callId");
+  const blogPostId = readString(row, "blogPostId");
+  const userId = readString(row, "userId");
   const type = readString(row, "type");
   if (callId) return voiceCallHref(callId);
+  if (type?.startsWith("friend_")) {
+    if (userId) return { pathname: "/users/[id]" as const, params: { id: userId } };
+    return "/(tabs)/friends" as const;
+  }
   if (conversationId) return { pathname: "/chat/[id]" as const, params: { id: conversationId } };
   if (rideId) return { pathname: "/rides/[id]" as const, params: { id: rideId } };
-  if (type?.startsWith("friend_")) return "/(tabs)/friends" as const;
+  if (blogPostId) return { pathname: "/blog/[id]" as const, params: { id: blogPostId } };
   return "/notifications" as const;
 }

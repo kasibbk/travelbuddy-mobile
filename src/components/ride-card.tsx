@@ -15,12 +15,14 @@ type RideCardProps = {
   variant?: "board" | "compact";
   requestState?: RideRequestData;
   viewerIsOwner?: boolean;
+  viewerIsAdmin?: boolean;
   actionPending?: boolean;
   actionDisabled?: boolean;
   actionError?: string;
   chips?: { label: string; tone: ChipTone }[];
   onViewDetails?: () => void;
   onViewMap: () => void;
+  onPressHost?: () => void;
   onRequestSpot?: () => void;
   onCancelRequest?: () => void;
   /** For the screen gallery: show this image URL instead of the stored banner. */
@@ -59,14 +61,14 @@ function Banner({ ride, height, bannerUri, children, onViewMap }: { ride: RideCa
   </View>;
 }
 
-function BoardRideCard({ ride, requestState, viewerIsOwner = false, actionPending = false, actionDisabled = false, actionError = "", onViewDetails, onViewMap, onRequestSpot, onCancelRequest, bannerUri }: RideCardProps) {
+function BoardRideCard({ ride, requestState, viewerIsOwner = false, viewerIsAdmin = false, actionPending = false, actionDisabled = false, actionError = "", onViewDetails, onViewMap, onPressHost, onRequestSpot, onCancelRequest, bannerUri }: RideCardProps) {
   const [start, destination] = splitRoute(ride.route);
   const pending = requestState?.status === "pending";
   const approved = requestState?.status === "approved";
   const onHold = requestState?.status === "on_hold";
   let action: React.ReactNode = null;
   if (viewerIsOwner) action = <StatusChip label="You host" tone="gold" />;
-  else if (approved) action = <StatusChip label="Confirmed" tone="green" />;
+  else if (viewerIsAdmin || approved) action = <StatusChip label="Confirmed" tone="green" />;
   else if (onHold) action = <StatusChip label="On hold" tone="amber" />;
   else if (onRequestSpot) action = <PillButton
     label={pending ? "Cancel request" : "Request"}
@@ -96,7 +98,12 @@ function BoardRideCard({ ride, requestState, viewerIsOwner = false, actionPendin
         <Metric icon={<Users color={colors.muted} size={17} />} text={`${ride.capacity} spots`} />
       </View>
       <View style={styles.footer}>
-        <View style={styles.host}><Avatar initials={initialsOf(ride.host)} size={40} /><Text numberOfLines={1} style={styles.hostName}>{ride.host}</Text></View>
+        {!viewerIsOwner && onPressHost
+          ? <Pressable accessibilityRole="button" accessibilityLabel={`View ${ride.host}'s profile`} hitSlop={6} onPress={(event) => { event.stopPropagation(); haptic.light(); onPressHost(); }} style={styles.host}>
+              <Avatar initials={initialsOf(ride.host)} size={40} />
+              <Text numberOfLines={1} style={[styles.hostName, styles.hostLink]}>{ride.host}</Text>
+            </Pressable>
+          : <View style={styles.host}><Avatar initials={initialsOf(ride.host)} size={40} /><Text numberOfLines={1} style={styles.hostName}>{ride.host}</Text></View>}
         {action}
       </View>
       {!!actionError && <Text accessibilityRole="alert" style={styles.actionError}>{actionError}</Text>}
@@ -149,6 +156,7 @@ const styles = StyleSheet.create({
   footer: { marginTop: 16, paddingTop: 14, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
   host: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: 12 },
   hostName: { flexShrink: 1, color: colors.ink, fontSize: 12, fontWeight: "700" },
+  hostLink: { color: colors.forest },
   actionError: { marginTop: 10, color: colors.danger, fontSize: 9, lineHeight: 13 },
   compactBody: { paddingHorizontal: 18, paddingTop: 14, paddingBottom: 16, flexDirection: "row", alignItems: "center", gap: 10 },
   compactCopy: { flex: 1, minWidth: 0, gap: 6 },

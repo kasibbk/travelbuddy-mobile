@@ -10,6 +10,7 @@ const conversationsKey = "conversations-v7";
 const messageClearEpoch = new Map<string, number>();
 const openRidesKey = "open-rides-v6";
 const userRidesKey = "user-rides-v6";
+const userAdminRideIdsKey = "user-admin-ride-ids-v1";
 const userRideRequestsKey = "user-ride-requests-v2";
 const rideDetailsKey = (rideId: string) => `ride-details-v5:${rideId}`;
 const profileKey = "profile-v2";
@@ -98,6 +99,7 @@ export type SharedRideData = {
 export type AdminRequestData = {
   id: string;
   rideId: string;
+  userId: string;
   rideTitle: string;
   riderName: string;
   avatarPath: string | null;
@@ -150,6 +152,7 @@ export type RideSharePaymentData = {
 
 export type RideShareConfirmationData = {
   bookingId: string;
+  passengerId: string;
   passengerName: string;
   vehicleType: RideVehicleType;
   paymentMethod: RideSharePaymentMethod;
@@ -425,6 +428,7 @@ export async function createRide(input: {
   await Promise.all([
     updateStored<RideCardData[]>(input.creatorId, openRidesKey, (rides) => [...rides, ride].sort((a, b) => a.startsAt.localeCompare(b.startsAt))),
     updateStored<RideCardData[]>(input.creatorId, userRidesKey, (rides) => [...rides, ride].sort((a, b) => a.startsAt.localeCompare(b.startsAt))),
+    updateStored<string[]>(input.creatorId, userAdminRideIdsKey, (ids) => ids.includes(ride.id) ? ids : [...ids, ride.id]),
     writeStored(input.creatorId, rideDetailsKey(ride.id), ride),
   ]);
   return ride;
@@ -572,7 +576,7 @@ export async function reviewRideRequest(requestId: string, decision: "approved" 
   await updateStored<AdminRequestData[]>(adminId, "pending-admin-requests-v2", (requests) => requests.filter((request) => request.id !== requestId));
   if (reviewed?.ride_id) {
     const rideId = reviewed.ride_id;
-    await updateStored<AdminRequestData[]>(adminId, `ride-requests-v3:${rideId}`, (requests) => requests.filter((request) => request.id !== requestId));
+    await updateStored<AdminRequestData[]>(adminId, `ride-requests-v4:${rideId}`, (requests) => requests.filter((request) => request.id !== requestId));
     if (decision === "approved") await refreshStored(loadRideParticipants(rideId, adminId, true), loadConversations(adminId, true));
   }
 }
@@ -607,10 +611,18 @@ export async function loadRideAdmins(rideIds: string[], userId: string, force = 
   return result;
 }
 
+export async function loadUserAdminRideIds(userId: string, force = false): Promise<string[]> {
+  return localFirst(userId, userAdminRideIdsKey, async () => {
+    const { data, error } = await supabase.from("ride_admins").select("ride_id").eq("user_id", userId);
+    if (error) throw error;
+    return [...new Set((data ?? []).map((row) => row.ride_id))];
+  }, { force });
+}
+
 export async function assignRideAdmin(rideId: string, userId: string, assignedBy: string): Promise<void> {
   const { error } = await supabase.rpc("assign_ride_admin", { p_ride_id: rideId, p_user_id: userId });
   if (error) throw error;
-  await refreshStored(loadRideAdmins([rideId], assignedBy, true));
+  await refreshStored(loadRideAdmins([rideId], assignedBy, true), loadUserAdminRideIds(assignedBy, true));
 }
 
 export async function removeRideMember(rideId: string, memberId: string, removedBy: string): Promise<void> {
@@ -628,6 +640,7 @@ export async function removeRideAdmin(rideId: string, adminId: string, removedBy
   if (error) throw error;
   await refreshStored(
     loadRideAdmins([rideId], removedBy, true),
+    loadUserAdminRideIds(removedBy, true),
     loadRideParticipants(rideId, removedBy, true),
     loadConversations(removedBy, true),
   );
@@ -716,6 +729,18 @@ export async function respondToFriendRequest(requestId: string, accept: boolean,
   const { error } = await supabase.rpc("respond_to_friend_request", { p_request_id: requestId, p_accept: accept });
   if (error) throw error;
   await updateStored<FriendData[]>(userId, "friend-requests-v2", (friends) => friends.map((friend) => friend.id === requestId ? { ...friend, status: accept ? "accepted" : "declined" } : friend));
+}
+
+export async function deleteFriendRequest(requestId: string, userId: string): Promise<void> {
+  const { error } = await supabase.rpc("cancel_friend_request", { p_request_id: requestId });
+  if (error) throw error;
+  await updateStored<FriendData[]>(userId, "friend-requests-v2", (friends) => friends.filter((friend) => friend.id !== requestId));
+}
+
+export async function unfriendUser(otherUserId: string, userId: string): Promise<void> {
+  const { error } = await supabase.rpc("unfriend_user", { p_other_user_id: otherUserId });
+  if (error) throw error;
+  await updateStored<FriendData[]>(userId, "friend-requests-v2", (friends) => friends.filter((friend) => !(friend.otherUserId === otherUserId && friend.status === "accepted")));
 }
 
 export type BlockedUserData = {
@@ -1058,7 +1083,7 @@ export async function loadRideParticipants(rideId: string, userId: string, force
 }
 
 export async function loadRideRequests(rideId: string, userId: string, force = false): Promise<AdminRequestData[]> {
-  return localFirst(userId, `ride-requests-v3:${rideId}`, async () => {
+  return localFirst(userId, `ride-requests-v4:${rideId}`, async () => {
     const [{ data: requests, error }, { data: ride, error: rideError }, { data: transportRows, error: transportError }] = await Promise.all([
       supabase.rpc("ride_requests_for_ride", { p_ride_id: rideId }),
       supabase.from("rides").select("title").eq("id", rideId).maybeSingle(),
@@ -1071,6 +1096,7 @@ export async function loadRideRequests(rideId: string, userId: string, force = f
     return ((requests ?? []) as { id: string; ride_id: string; user_id: string; rider_name: string; avatar_path: string | null; message: string; created_at: string }[]).map((request) => ({
       id: request.id,
       rideId: request.ride_id,
+      userId: request.user_id,
       rideTitle: ride?.title ?? "Ride",
       riderName: request.rider_name ?? "Rider",
       avatarPath: request.avatar_path,
@@ -1139,12 +1165,14 @@ export async function loadRideShareConfirmations(rideId: string): Promise<RideSh
   if (error) throw error;
   return ((data ?? []) as {
     booking_id: string;
+    passenger_id: string;
     passenger_name: string;
     vehicle_type: RideVehicleType;
     payment_method: RideSharePaymentMethod;
     fare_amount: number | string;
   }[]).map((row) => ({
     bookingId: row.booking_id,
+    passengerId: row.passenger_id,
     passengerName: row.passenger_name,
     vehicleType: row.vehicle_type,
     paymentMethod: row.payment_method,
@@ -1182,7 +1210,7 @@ export async function cancelRide(rideId: string, userId: string): Promise<void> 
     updateStored<RideCardData[]>(userId, openRidesKey, (rides) => rides.filter((ride) => ride.id !== rideId)),
     updateStored<RideCardData[]>(userId, userRidesKey, markCancelled),
     updateStored<RideCardData | null>(userId, rideDetailsKey(rideId), (ride) => ride && { ...ride, status: "cancelled" }),
-    writeStored(userId, `ride-requests-v3:${rideId}`, [] as AdminRequestData[]),
+    writeStored(userId, `ride-requests-v4:${rideId}`, [] as AdminRequestData[]),
   ]);
   await updateStored<AdminRequestData[]>(userId, "pending-admin-requests-v2", (requests) => requests.filter((request) => request.rideId !== rideId));
 }
@@ -1201,7 +1229,7 @@ export async function startRide(rideId: string, userId: string): Promise<void> {
   if (error) throw error;
   await updateRideStatusCache(rideId, userId, "started");
   await refreshStored(
-    writeStored(userId, `ride-requests-v3:${rideId}`, [] as AdminRequestData[]),
+    writeStored(userId, `ride-requests-v4:${rideId}`, [] as AdminRequestData[]),
     updateStored<AdminRequestData[]>(userId, "pending-admin-requests-v2", (requests) => requests.filter((request) => request.rideId !== rideId)),
   );
 }
@@ -2082,6 +2110,7 @@ export async function syncAll(userId: string): Promise<void> {
     loadFriendRequests(userId, true),
     conversationsPromise,
     loadUserRideRequests(userId, true),
+    loadUserAdminRideIds(userId, true),
     loadUserRides(userId, true).then((rides) => loadRideAdmins(rides.filter((ride) => ride.creatorId === userId).map((ride) => ride.id), userId, true)),
     loadPendingAdminRequests(userId, true),
     loadNotifications(userId, true),

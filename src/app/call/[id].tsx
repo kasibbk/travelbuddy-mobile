@@ -10,6 +10,7 @@ import { EmptyState } from "../../components/empty-state";
 import { useAuth } from "../../components/auth-provider";
 import { colors } from "../../components/theme";
 import { getImagePublicUrl } from "../../lib/app-data";
+import { useAppRouter } from "../../lib/navigation";
 import {
   clearPersistedCallId,
   persistCallId,
@@ -48,6 +49,7 @@ const LIVEKIT_CONNECT_OPTIONS = {
 
 export default function VoiceCallScreen() {
   const router = useRouter();
+  const appRouter = useAppRouter();
   const insets = useSafeAreaInsets();
   const { id: routeId, accept: acceptParam } = useLocalSearchParams<{ id: string; accept?: string }>();
   const callId = typeof routeId === "string" ? routeId : "";
@@ -401,11 +403,17 @@ export default function VoiceCallScreen() {
           <View style={styles.endedIcon}><PhoneOff color={colors.muted} size={28} /></View>
           <Text style={styles.title}>{call.status === "missed" || call.participantStatus === "missed" ? "Missed call" : call.status === "declined" || call.participantStatus === "declined" ? "Call declined" : call.status === "cancelled" ? "Call canceled" : "Call ended"}</Text>
           <Text style={styles.subtitle}>{call.conversationTitle} · {new Date(call.createdAt).toLocaleString()}</Text>
-          <View style={styles.participantList}>{call.participants.map((participant) => <View key={participant.userId} style={styles.participantRow}>
-            <Avatar initials={participant.displayName.split(/\s+/).map((part) => part[0]).join("").slice(0, 2).toUpperCase()} imageUrl={getImagePublicUrl("profile-images", participant.avatarPath)} color={colors.leaf} size={40} />
-            <Text numberOfLines={1} style={styles.participantName}>{participant.displayName}</Text>
-            <Text style={styles.participantStatus}>{participant.status}</Text>
-          </View>)}</View>
+          <View style={styles.participantList}>{call.participants.map((participant) => {
+            const isSelf = participant.userId === userId;
+            const rowContent = <>
+              <Avatar initials={participant.displayName.split(/\s+/).map((part) => part[0]).join("").slice(0, 2).toUpperCase()} imageUrl={getImagePublicUrl("profile-images", participant.avatarPath)} color={colors.leaf} size={40} />
+              <Text numberOfLines={1} style={[styles.participantName, !isSelf && styles.participantLink]}>{participant.displayName}</Text>
+              <Text style={styles.participantStatus}>{participant.status}</Text>
+            </>;
+            return isSelf
+              ? <View key={participant.userId} style={styles.participantRow}>{rowContent}</View>
+              : <Pressable key={participant.userId} accessibilityRole="button" accessibilityLabel={`View ${participant.displayName}'s profile`} onPress={() => appRouter.push({ pathname: "/users/[id]", params: { id: participant.userId } })} style={styles.participantRow}>{rowContent}</Pressable>;
+          })}</View>
           <Pressable accessibilityRole="button" disabled={connecting} onPress={() => void callAgain()} style={styles.primaryButton}>
             {connecting ? <ActivityIndicator size="small" color={colors.surface} /> : <Phone color={colors.surface} size={17} />}
             <Text style={styles.primaryButtonText}>Call again</Text>
@@ -634,6 +642,7 @@ const styles = StyleSheet.create({
   participantList: { width: "100%", marginTop: 24, paddingHorizontal: 14, borderRadius: 22, backgroundColor: colors.surface },
   participantRow: { minHeight: 60, paddingVertical: 8, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line, flexDirection: "row", alignItems: "center", gap: 10 },
   participantName: { flex: 1, color: colors.ink, fontSize: 11, fontWeight: "700" },
+  participantLink: { color: colors.forest },
   participantStatus: { color: colors.muted, fontSize: 9, textTransform: "capitalize" },
   onlineStatus: { color: colors.success, fontSize: 9, fontWeight: "700" },
   pendingStatus: { color: colors.muted, fontSize: 9, fontWeight: "700" },

@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from "react";
-import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
+import { useFocusEffect, useLocalSearchParams } from "expo-router";
 import { ArrowLeft, Check, UserPlus, Users } from "lucide-react-native";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { AppText as Text, AppTextInput as TextInput } from "../../components/app-text";
@@ -8,6 +8,7 @@ import { Avatar } from "../../components/avatar";
 import { EmptyState } from "../../components/empty-state";
 import { colors } from "../../components/theme";
 import { useAuth } from "../../components/auth-provider";
+import { useAppRouter } from "../../lib/navigation";
 import {
   addGroupConversationMembers,
   ConversationData,
@@ -22,7 +23,7 @@ import {
 } from "../../lib/app-data";
 
 export default function ChatMembersScreen() {
-  const router = useRouter();
+  const router = useAppRouter();
   const insets = useSafeAreaInsets();
   const { id: routeId, mode: routeMode } = useLocalSearchParams<{ id: string; mode: "add-user" | "create-group" | "new-chat" }>();
   const mode = routeMode === "create-group" ? "create-group" : routeMode === "new-chat" ? "new-chat" : "add-user";

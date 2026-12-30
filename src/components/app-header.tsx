@@ -1,5 +1,5 @@
 import { createContext, PropsWithChildren, useCallback, useContext, useState } from "react";
-import { useFocusEffect, useRouter } from "expo-router";
+import { useFocusEffect } from "expo-router";
 import { Bell, ChevronRight, MapPin, Settings } from "lucide-react-native";
 import { haptic } from "../lib/haptics";
 import { Pressable, StyleSheet, View } from "react-native";
@@ -8,6 +8,7 @@ import { Avatar } from "./avatar";
 import { colors } from "./theme";
 import { useAuth } from "./auth-provider";
 import { getImagePublicUrl, loadProfile, ProfileData } from "../lib/app-data";
+import { useAppRouter } from "../lib/navigation";
 import { useStoreVersion } from "../lib/store-events";
 import { loadNotifications, NotificationData } from "../lib/notifications";
 
@@ -59,7 +60,7 @@ export function AppTopBar() {
 type AppHeaderFullProps = AppHeaderProps & { showLocation?: boolean };
 
 export function AppHeader({ title, showLocation = false }: AppHeaderFullProps) {
-  const router = useRouter();
+  const router = useAppRouter();
   const { userEmail } = useAuth();
   const { profile, unreadCount } = useContext(AppHeaderContext);
   const initials = profile?.displayName.split(/\s+/).map((part) => part[0]).join("").slice(0, 2).toUpperCase()

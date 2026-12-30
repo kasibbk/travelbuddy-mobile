@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useFocusEffect, useRouter } from "expo-router";
+import { useFocusEffect } from "expo-router";
 import { CalendarDays, Check, ShieldCheck, UserPlus, X } from "lucide-react-native";
 import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
 import { AppText as Text } from "../../../components/app-text";
@@ -14,6 +14,7 @@ import { PageShell } from "../../../components/page-shell";
 import { RideCard } from "../../../components/ride-card";
 import { colors } from "../../../components/theme";
 import { useAuth } from "../../../components/auth-provider";
+import { useAppRouter } from "../../../lib/navigation";
 import { useStoreVersion } from "../../../lib/store-events";
 import {
   AdminRequestData,
@@ -22,6 +23,7 @@ import {
   loadFriendRequests,
   loadPendingAdminRequests,
   loadRideAdmins,
+  loadUserAdminRideIds,
   loadUserRideRequests,
   loadUserRides,
   reviewRideRequest,
@@ -31,10 +33,11 @@ import {
 } from "../../../lib/app-data";
 
 export default function MyRidesScreen() {
-  const router = useRouter();
+  const router = useAppRouter();
   const [tab, setTab] = useState("Active");
   const { ready, userId } = useAuth();
   const [rides, setRides] = useState<RideCardData[]>([]);
+  const [adminRideIds, setAdminRideIds] = useState<string[]>([]);
   const [userRideRequests, setUserRideRequests] = useState<RideRequestData[]>([]);
   const [requests, setRequests] = useState<AdminRequestData[]>([]);
   const [friends, setFriends] = useState<FriendData[]>([]);
@@ -64,6 +67,7 @@ export default function MyRidesScreen() {
     if (!ready) return;
     if (!userId) {
       setRides([]);
+      setAdminRideIds([]);
       setUserRideRequests([]);
       setRequests([]);
       setFriends([]);
@@ -73,12 +77,13 @@ export default function MyRidesScreen() {
     }
     let active = true;
     setError("");
-    Promise.all([loadUserRides(userId), loadUserRideRequests(userId), loadPendingAdminRequests(userId), loadFriendRequests(userId)])
-      .then(async ([userRides, ownRequests, pendingRequests, friendRows]) => {
+    Promise.all([loadUserRides(userId), loadUserRideRequests(userId), loadUserAdminRideIds(userId), loadPendingAdminRequests(userId), loadFriendRequests(userId)])
+      .then(async ([userRides, ownRequests, adminIds, pendingRequests, friendRows]) => {
         const ownedRideIds = userRides.filter((ride) => ride.creatorId === userId).map((ride) => ride.id);
         const adminsByRide = await loadRideAdmins(ownedRideIds, userId);
         if (!active) return;
         setRides(userRides);
+        setAdminRideIds(adminIds);
         setUserRideRequests(ownRequests);
         setRequests(pendingRequests);
         setFriends(friendRows);
@@ -126,10 +131,11 @@ export default function MyRidesScreen() {
     setRefreshing(true);
     setError("");
     try {
-      const [userRides, ownRequests, pendingRequests, friendRows] = await Promise.all([loadUserRides(userId, true), loadUserRideRequests(userId, true), loadPendingAdminRequests(userId, true), loadFriendRequests(userId, true)]);
+      const [userRides, ownRequests, adminIds, pendingRequests, friendRows] = await Promise.all([loadUserRides(userId, true), loadUserRideRequests(userId, true), loadUserAdminRideIds(userId, true), loadPendingAdminRequests(userId, true), loadFriendRequests(userId, true)]);
       const ownedRideIds = userRides.filter((ride) => ride.creatorId === userId).map((ride) => ride.id);
       const adminsByRide = await loadRideAdmins(ownedRideIds, userId, true);
       setRides(userRides);
+      setAdminRideIds(adminIds);
       setUserRideRequests(ownRequests);
       setRequests(pendingRequests);
       setFriends(friendRows);
@@ -161,12 +167,14 @@ export default function MyRidesScreen() {
       {requests.map((request) => {
         const isReviewing = reviewing?.requestId === request.id;
         return <View style={styles.requestRow} key={request.id}>
-          <Avatar initials={request.riderName.split(/\s+/).map((part) => part[0]).join("").slice(0, 2).toUpperCase()} imageUrl={getImagePublicUrl("profile-images", request.avatarPath)} size={36} />
-          <View style={styles.requestInfo}>
-            <Text style={styles.requestName}>{request.riderName}</Text>
-            <Text style={styles.requestMessage}>{request.message || "Requested to join"} · {request.rideTitle}</Text>
-            {!!reviewErrors[request.id] && <Text accessibilityRole="alert" style={styles.requestError}>{reviewErrors[request.id]}</Text>}
-          </View>
+          <Pressable accessibilityRole="button" accessibilityLabel={`View ${request.riderName}'s profile`} disabled={request.userId === userId} onPress={() => router.push({ pathname: "/users/[id]", params: { id: request.userId } })} style={styles.requestProfileLink}>
+            <Avatar initials={request.riderName.split(/\s+/).map((part) => part[0]).join("").slice(0, 2).toUpperCase()} imageUrl={getImagePublicUrl("profile-images", request.avatarPath)} size={36} />
+            <View style={styles.requestInfo}>
+              <Text style={[styles.requestName, request.userId !== userId && styles.personLinkText]}>{request.riderName}</Text>
+              <Text style={styles.requestMessage}>{request.message || "Requested to join"} · {request.rideTitle}</Text>
+              {!!reviewErrors[request.id] && <Text accessibilityRole="alert" style={styles.requestError}>{reviewErrors[request.id]}</Text>}
+            </View>
+          </Pressable>
           <Pressable accessibilityLabel={`Approve ${request.riderName}`} disabled={!!reviewing} onPress={() => reviewRequest(request, "approved")} style={[styles.decisionButton, styles.approveButton, !!reviewing && styles.decisionDisabled]}>
             {isReviewing && reviewing.decision === "approved" ? <ActivityIndicator size="small" color={colors.forest} /> : <Check color={colors.forest} size={17} />}
           </Pressable>
@@ -178,18 +186,24 @@ export default function MyRidesScreen() {
     </View> : <EmptyState icon={ShieldCheck} title="No requests to review" description="Join requests for rides you administer will appear here." /> : tab === "Admins" ? ownedUpcomingRides.length ? <View style={styles.adminList}>
       {ownedUpcomingRides.map((ride) => {
         const admins = rideAdmins[ride.id] ?? [];
-        const adminNames = admins.map((admin) => admin.role === "owner" ? `${admin.name} · owner` : admin.name).join(", ");
         return <View key={ride.id} style={styles.adminRide}>
           <View style={styles.adminRideHeader}><View style={styles.adminRideCopy}><Text numberOfLines={1} style={styles.adminRideTitle}>{ride.title}</Text><Text numberOfLines={1} style={styles.adminRideRoute}>{ride.route}</Text></View><ShieldCheck color={colors.leaf} size={18} /></View>
           <Text style={styles.adminRideMetrics}>{ride.distance} · {ride.duration}</Text>
-          <Text style={styles.adminNames}>{adminNames || "You are the ride owner."}</Text>
+          {admins.length > 0 ? <View style={styles.adminNamesRow}>{admins.map((admin, index) => {
+            const label = admin.role === "owner" ? `${admin.name} · owner` : admin.name;
+            const suffix = index < admins.length - 1 ? ", " : "";
+            return admin.userId === userId
+              ? <Text key={admin.userId} style={styles.adminNames}>{label}{suffix}</Text>
+              : <Pressable key={admin.userId} accessibilityRole="button" accessibilityLabel={`View ${admin.name}'s profile`} onPress={() => router.push({ pathname: "/users/[id]", params: { id: admin.userId } })}><Text style={[styles.adminNames, styles.personLinkText]}>{label}<Text style={styles.adminNames}>{suffix}</Text></Text></Pressable>;
+          })}</View> : <Text style={styles.adminNames}>You are the ride owner.</Text>}
           <Pressable accessibilityRole="button" accessibilityLabel={`Assign a co-admin for ${ride.title}`} onPress={() => setAdminRideId(ride.id)} style={styles.assignButton}><UserPlus color={colors.surface} size={14} /><Text style={styles.assignButtonText}>Assign co-admin</Text></Pressable>
         </View>;
       })}
     </View> : <EmptyState icon={ShieldCheck} title="No rides to manage" description="Upcoming rides you created will appear here for co-admin assignment." /> : visibleRides.length ? <View style={styles.rideList}>
       {visibleRides.map((ride) => {
         const requestStatus = userRideRequests.find((request) => request.rideId === ride.id)?.status;
-        return <RideCard key={ride.id} variant="compact" chips={rideChips(ride, userId, requestStatus)} ride={ride} onViewDetails={() => router.push({ pathname: "/rides/[id]", params: { id: ride.id } })} onViewMap={() => router.push({ pathname: "/rides/[id]/map", params: { id: ride.id } })} />;
+        const isAdmin = adminRideIds.includes(ride.id);
+        return <RideCard key={ride.id} variant="compact" chips={rideChips(ride, userId, requestStatus, isAdmin)} ride={ride} onViewDetails={() => router.push({ pathname: "/rides/[id]", params: { id: ride.id } })} onViewMap={() => router.push({ pathname: "/rides/[id]/map", params: { id: ride.id } })} />;
       })}
     </View> : <EmptyState icon={CalendarDays} title={tab === "Past" ? "No past rides yet" : "No active rides yet"} description="Rides you create, administer, or are approved to join will appear here." />}
 
@@ -197,13 +211,13 @@ export default function MyRidesScreen() {
   </PageShell>;
 }
 
-function rideChips(ride: RideCardData, userId: string | null | undefined, requestStatus?: RideRequestData["status"]): { label: string; tone: ChipTone }[] {
+function rideChips(ride: RideCardData, userId: string | null | undefined, requestStatus?: RideRequestData["status"], isAdmin = false): { label: string; tone: ChipTone }[] {
   const chips: { label: string; tone: ChipTone }[] = [];
   if (ride.status === "started") chips.push({ label: "Live", tone: "live" });
   else if (ride.status === "cancelled") chips.push({ label: "Cancelled", tone: "red" });
   else if (ride.status === "completed") chips.push({ label: "Ended", tone: "grey" });
   else if (ride.status === "expired") chips.push({ label: "Expired", tone: "grey" });
-  else if (ride.creatorId !== userId && requestStatus === "on_hold") chips.push({ label: "On hold", tone: "amber" });
+  else if (ride.creatorId !== userId && !isAdmin && requestStatus === "on_hold") chips.push({ label: "On hold", tone: "amber" });
   else if (ride.creatorId !== userId) chips.push({ label: "Confirmed", tone: "green" });
   if (ride.creatorId === userId) chips.push({ label: "Host", tone: "gold" });
   return chips;
@@ -222,8 +236,8 @@ const styles = StyleSheet.create({
   rideList: { gap: 18, paddingHorizontal: 16 },
   requestPanel: { marginHorizontal: 16, padding: 15, borderWidth: 1, borderColor: colors.line, borderRadius: 20, backgroundColor: colors.surface },
   requestHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" }, eyebrow: { color: colors.muted, fontSize: 8, fontWeight: "800", letterSpacing: 0.8 }, panelTitle: { marginTop: 4, color: colors.ink, fontFamily: "Georgia", fontSize: 21 }, helper: { marginTop: 8, marginBottom: 11, color: colors.muted, fontSize: 9, lineHeight: 14 },
-  requestRow: { minHeight: 57, borderTopWidth: 1, borderTopColor: colors.line, flexDirection: "row", alignItems: "center", gap: 8 }, requestInfo: { flex: 1, gap: 3 }, requestName: { color: colors.ink, fontSize: 10, fontWeight: "700" }, requestMessage: { color: colors.muted, fontSize: 7 }, requestError: { color: colors.danger, fontSize: 7 },
+  requestRow: { minHeight: 57, borderTopWidth: 1, borderTopColor: colors.line, flexDirection: "row", alignItems: "center", gap: 8 }, requestProfileLink: { flex: 1, flexDirection: "row", alignItems: "center", gap: 8 }, requestInfo: { flex: 1, gap: 3 }, requestName: { color: colors.ink, fontSize: 10, fontWeight: "700" }, personLinkText: { color: colors.forest }, requestMessage: { color: colors.muted, fontSize: 7 }, requestError: { color: colors.danger, fontSize: 7 },
   decisionButton: { width: 32, height: 32, borderRadius: 14, alignItems: "center", justifyContent: "center" }, approveButton: { backgroundColor: colors.paleGreen }, declineButton: { backgroundColor: "#FBF1EB" }, decisionDisabled: { opacity: 0.55 },
-  adminList: { gap: 10, paddingHorizontal: 16 }, adminRide: { padding: 13, borderWidth: 1, borderColor: colors.line, borderRadius: 18, backgroundColor: colors.surface }, adminRideHeader: { flexDirection: "row", alignItems: "center", gap: 8 }, adminRideCopy: { flex: 1, gap: 4 }, adminRideTitle: { color: colors.ink, fontSize: 11, fontWeight: "700" }, adminRideRoute: { color: colors.muted, fontSize: 8 }, adminRideMetrics: { marginTop: 8, color: colors.forest, fontSize: 8, fontWeight: "700" }, adminNames: { marginTop: 10, color: colors.muted, fontSize: 8, lineHeight: 13 }, assignButton: { minHeight: 35, marginTop: 10, borderRadius: 14, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 6, backgroundColor: colors.forest }, assignButtonText: { color: colors.surface, fontSize: 9, fontWeight: "700" },
+  adminList: { gap: 10, paddingHorizontal: 16 }, adminRide: { padding: 13, borderWidth: 1, borderColor: colors.line, borderRadius: 18, backgroundColor: colors.surface }, adminRideHeader: { flexDirection: "row", alignItems: "center", gap: 8 }, adminRideCopy: { flex: 1, gap: 4 }, adminRideTitle: { color: colors.ink, fontSize: 11, fontWeight: "700" }, adminRideRoute: { color: colors.muted, fontSize: 8 }, adminRideMetrics: { marginTop: 8, color: colors.forest, fontSize: 8, fontWeight: "700" }, adminNamesRow: { marginTop: 10, flexDirection: "row", flexWrap: "wrap", alignItems: "center" }, adminNames: { color: colors.muted, fontSize: 8, lineHeight: 13 }, assignButton: { minHeight: 35, marginTop: 10, borderRadius: 14, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 6, backgroundColor: colors.forest }, assignButtonText: { color: colors.surface, fontSize: 9, fontWeight: "700" },
   loader: { marginVertical: 26 },
 });
